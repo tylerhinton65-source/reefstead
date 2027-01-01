@@ -13,7 +13,7 @@ function inPodOf(b,p){
 
 /* things to use: where they are, what they say, what they do */
 const podUse=[
-  {at:POD.spots.bed,n:'Sleep',f:()=>sleepNow()},
+  {at:POD.spots.bed,get n(){return WARM.bed()},f:()=>sleepNow()},
   {at:POD.spots.bench,n:'Use the workbench',f:()=>NEEDS.bench()},
   {at:POD.spots.sink,n:'Drink',f:()=>NEEDS.podDrink()},
   {at:POD.spots.food,n:'Eat',f:()=>NEEDS.podEat()},

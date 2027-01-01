@@ -38,6 +38,8 @@ const CRAFT={
   pasta:{f:.6,warm:.6,p:3,uses:{wheat:1,tomato:1},how:'Cook',txt:'A big plate of pasta. Fills you up and keeps you warm.'},
   pie:{f:.65,warm:.7,p:4,uses:{apple:2,wheat:1},how:'Bake',txt:'Still warm. The best thing to eat before a cold dive.'},
   hotfish:{f:.55,warm:.4,txt:'Hot from the grill, with lemon.'},
+  crab:{raw:1,txt:'From your fish trap. Steam it in a kitchen. PAM checked: it isn\'t her crab.'},
+  hotcrab:{f:.6,warm:.5,p:2,uses:{crab:1},how:'Steam',txt:'Steamed in the shell, with lemon. Worth the mess.'},
   hotcorn:{f:.4,warm:.3,txt:'Hot, a little burnt, perfect.'},
   juiceo:{f:.05,w:.5,p:2,uses:{orange:2},how:'Press',cold:1,txt:'Freshly pressed. A big drink to take along.'},
   juicea:{f:.05,w:.5,p:2,uses:{apple:2},how:'Press',cold:1,txt:'Sweet and cold. A big drink to take along.'},
@@ -64,11 +66,11 @@ function rules(){
   }
 }
 rules();
-const IDS=Object.keys(RULES),COOK=['bread','soup','pasta','pie','soupc','salad','tart','hotfish','hotcorn','juiceo','juicea','lemonade'],{KINDS,BINS,COOKED}=FOODKIT;
+const IDS=Object.keys(RULES),COOK=['bread','soup','pasta','pie','soupc','salad','tart','hotfish','hotcrab','hotcorn','juiceo','juicea','lemonade'],{KINDS,BINS,COOKED}=FOODKIT;
 // what a plant in a bed gives you. No bed in a game grows anything else (NOW in farming.js)
 const GIVES={tomato:'tomato',corn:'corn',wheat:'wheat',orange:'orange',apple:'apple',lemon:'lemon',carrot:'carrot',berry:'berry',lettuce:'lettuce',gold:'gold'};
-// what a kitchen makes in this game. A dish shows once you have found the seeds for it, or have what goes in
-const meals=()=>COOK.filter(k=>play?Object.keys(RULES[k].uses).every(c=>raw(c)>0||SEEDS.knows(c)):PLAIN[k].uses);
+// what a kitchen makes in this game. A dish shows once you have found the seeds for it, or have what goes in, and crab once you have caught one
+const meals=()=>COOK.filter(k=>k=='hotcrab'&&!raw('crab')&&!TRAPS.caught.has('crab')?false:play?Object.keys(RULES[k].uses).every(c=>raw(c)>0||SEEDS.knows(c)):PLAIN[k].uses);
 const worth=k=>RULES[k].p||1,name=(k,n=2)=>n==1?KINDS[k].one:KINDS[k].n.toLowerCase();
 const zero=()=>Object.fromEntries(IDS.map(k=>[k,0]));
 let bag=zero(),store=zero(),water=0,had=false,pan=null; // had: you have had a bottle before. pan: what is cooking

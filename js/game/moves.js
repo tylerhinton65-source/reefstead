@@ -3,11 +3,11 @@
    Before Dec 26: Tadpole 7 and 9, and every sub 16 and 38 in dev mode. */
 const PACE={
   swim:[4,5],       // survival, with just your hands
-  scooter:[4.6,5.8], // survival, with the dive scooter
+  scooter:[6,7.5],  // survival, with the dive scooter: half as fast again as your hands (Tyler, Jan 1 2027). Before that 4.6 and 5.8
   free:[8.5,11],    // dev mode and the sandbox, fast was 17 until Dec 26
   // the subs in dev mode, to cross the map quickly. The Tadpole stays the slow one
   dev:{tadpole:[8.5,13],minnow:[16,38],manatee:[16,34]},
-  tadpole:[6.7,8],  // keep the first number above the scooter's fast one
+  tadpole:[7.8,9.4], // keep the first number above the scooter's fast one. Before Jan 1 2027 6.7 and 8
   minnow:[10,14],
   manatee:[8,11]
 };

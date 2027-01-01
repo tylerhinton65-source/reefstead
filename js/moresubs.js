@@ -105,7 +105,7 @@ const tadParts=[
   {at:[0,1.27,-1.075],mk(k){const g=new T.PlaneGeometry(.3,.17,14,4).translate(-.15,0,0),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=-p.getX(i)/.3;p.setY(i,p.getY(i)*(1-x*.85));p.setZ(i,S(x*7)*.022*x)}g.computeVertexNormals();for(const f of[0,PI])k.add(g.clone(),'#ff8a4d',.06,f?k.m(0,0,-.002,0,0,0,1,1,1).multiply(new T.Matrix4().makeRotationY(0)):null,K.FAB);const b=g.clone().toNonIndexed(),q=b.attributes.position.array,n=b.attributes.normal.array;for(let i=0;i<q.length;i+=9)for(let j=0;j<3;j++){const a=q[i+3+j];q[i+3+j]=q[i+6+j];q[i+6+j]=a}for(let i=0;i<n.length;i++)n[i]*=-1;k.add(b,'#ff8a4d',.06,null,K.FAB)},an:(o,t,v=0)=>{o.rotation.y=PI/2*-1+S(t*1.7)*.22+S(t*4.1)*.07*Math.min(1,Math.abs(v))}},
 ];
 const tadpole={name:'Tadpole',hull:tadHull,cockpit:tadIn,pilot:k=>within(k,k.m(0,.43,-.74),()=>pilot(k,{suit:COR,hands:[.13,-.1,-.19]})),parts:tadParts,screens:[],lamps:TL,beam:.75,bubble:{at:[0,DM.y,DM.z],r:DM.r,cap:DM.cap,up:1},seat:[0,.79,-.07],
-  handling:{top:3.6,fast:4.8,drag:.95,turn:1.25,quick:3,push:2.6,bank:.26,tilt:.45,lift:3.2,slip:1.6,limit:68},cam:5.3,near:1.15,body:{w:1.15,h:.95,l:1.7},cut:[.72,1.28,1.2],bow:1.3,lights:[{at:[0,1.0,-.12],c:0xffdcae,i:.9,d:2}],
+  handling:{top:3.6,fast:4.8,drag:.95,turn:1.25,quick:3,push:2.6,bank:.2,tilt:.45,lift:3.2,slip:1.6,limit:68},cam:5.3,near:1.15,body:{w:1.15,h:.95,l:1.7},cut:[.72,1.28,1.2],bow:1.3,lights:[{at:[0,1.0,-.12],c:0xffdcae,i:.9,d:2}],
   prop:[[0,.1,-1.5]],size:{length:3.2,width:2.05,height:2}};
 
 /* =====================================================================================

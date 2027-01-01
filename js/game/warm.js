@@ -15,7 +15,7 @@
    WARM.S          w warmth and h health, both 0 to 1, aid: how many bandages you carry
    WARM.meal(k)    a hot meal: k of the bar at once, and you cool down half as fast for a while after
    WARM.hurt(k,why)   a bump, k of your health. Nothing in older games, dev mode, a sub or indoors. `why` is said if it empties the bar
-   WARM.bedtime()  beds work now.  WARM.sleep(end)  a night's sleep, until morning. end(): what else happens when you wake
+   WARM.bedtime()  it is night.  WARM.bed()  what a bed says: it works from 4 pm.  WARM.sleep(end)  a night's sleep, until morning. end(): what else happens when you wake
    WARM.drop()     leaves what you carry in a bag right here (survival.js calls it when you black out)
    Saved as `wm`: w, h, b (bandages), c and r (seconds left of a hot meal and of being rested), d the bags. */
 const CRAFT={
@@ -257,48 +257,68 @@ function bandage(){
   save();
   return true
 }
-// the station: it looks after you for nothing, and makes as many bandages as you have kelp for
-function treat(){
-  const hurt=S.h<.97,room=TUNE.most-S.aid,n=G.dev?room:Math.max(0,Math.min(room,Math.floor(GEAR.S.kelp/TUNE.kelp)));
-  if(!on())return say('You feel fine.');
+// how many you can make right now, and making them. The menu of the station is in firstaid.js
+const can=()=>G.dev?TUNE.most-S.aid:Math.max(0,Math.min(TUNE.most-S.aid,Math.floor(GEAR.S.kelp/TUNE.kelp)));
+function roll(n){
+  n=Math.min(n,can());
+  if(n<1)return 0;
+  if(!G.dev)GEAR.S.kelp-=n*TUNE.kelp;
+  S.aid+=n;
+  SOUND.play('stored');
+  say(`You made ${n} bandage${n>1?'s':''}. Each one is half a health bar.`);
+  resHud();
+  show();
+  save();
+  return n
+}
+// the station makes you well again, for free. True if you needed it
+function patch(){
+  if(S.h>=.97)return false;
   S.h=1;
-  if(n>0){
-    if(!G.dev)GEAR.S.kelp-=n*TUNE.kelp;
-    S.aid+=n;
-    SOUND.play('stored');
-    resHud()
-  }else SOUND.pick();
-  const b=n>0?`You made ${n} bandage${n>1?'s':''}`:'';
-  say(hurt?`Patched up, good as new.${b?` ${b}.`:''}`:b?`${b}. Each one is half a health bar.`:room<=0?`You carry ${TUNE.most} bandages, which is all you can.`:`A bandage takes ${TUNE.kelp} kelp. Pick some from the tall plants outside.`);
+  SOUND.pick();
+  say('Patched up, good as new.');
   GUIDE.note('aid');
   show();
-  save()
+  save();
+  return true
 }
-ITEMS.aid.use=treat;
 ITEMS.heater.text=ITEMS.heatbig.text=q=>heaterText(q);
 // what it can do for you right now. Without kelp nothing seemed to happen (Tyler, Dec 31 2026: "I cant use the first aid station, can i make
 // bandages there?")
 ITEMS.aid.verb=()=>{
   if(!D.dry)return'';
   if(!on())return'First aid';
-  const k=Math.floor(GEAR.S.kelp),n=G.dev?TUNE.most-S.aid:Math.min(TUNE.most-S.aid,Math.floor(k/TUNE.kelp));
-  if(n>0)return`Make ${n} bandage${n>1?'s':''}${G.dev?'':`, ${n*TUNE.kelp} kelp`}`;
-  return S.h<.97?'Get patched up':S.aid>=TUNE.most?`First aid, you carry ${TUNE.most} bandages`:`Bandages take ${TUNE.kelp} kelp, you have ${k}`
+  if(S.h<.97)return'Get patched up';
+  return can()?'Make bandages':S.aid>=TUNE.most?`First aid, you carry ${TUNE.most} bandages`:`Bandages take ${TUNE.kelp} kelp, you have ${Math.floor(GEAR.S.kelp)}`
 };
 
 /* ---- a night's sleep ---- */
 const MORNING=.3;
-const bedtime=()=>city.time>.68||city.time<.24;
+const SUNSET=.68,AFTERNOON=.585; // 7 pm and 4 pm on the clock
+const bedtime=()=>city.time>SUNSET||city.time<.24;
+/* You can go to bed from 4 pm, so you can skip to the next day when you want to get somewhere (Tyler, Jan 1 2027: "Lets make it so you cant go
+   to bed before say 7pm? Or should we let people so they can get onto the next day"). The hours before sunset cost the food and water they
+   would have cost at home, and nobody sleeps through a storm: a storm is never skipped */
+const sleepy=()=>city.time>=AFTERNOON||city.time<.24;
+const stormy=()=>{const w=WEATHER.S;return w.phase=='warn'?WEATHER.TUNE.warn-w.t+WEATHER.TUNE.blow:w.phase=='blow'?WEATHER.TUNE.blow-w.t:0}; // seconds
+const bed=()=>!G.craft?'Sleep':stormy()?'Too stormy to sleep':sleepy()?'Sleep until morning':'You can sleep from 4 pm';
+const NEED={food:900,water:720}; // seconds a full bar lasts (needs.js), half as fast at home
+const cost=k=>TUNE.hungry+(city.time<.24?0:Math.max(0,SUNSET-city.time))*CRAFT.day/2/NEED[k];
 const untilMorning=()=>((MORNING-city.time)%1+1)%1*CRAFT.day;
 function sleep(end,q){
   if(G.out||NAP.on)return false;
-  if(!bedtime()){say('You\'re not tired. Beds are for the night, from sunset on.');return false}
+  if(!sleepy()){say('You\'re not tired yet. You can go to bed from 4 pm.');return false}
+  if(stormy()){
+    const m=Math.ceil(stormy()/60);
+    say(`Nobody sleeps through a storm like this. It passes in about ${m} minute${m>1?'s':''}.`);
+    return false
+  }
   const dry=D.dry&&!D.in&&!D.camp&&!D.sub,h=dry&&POWER.baseAt(D.p),heat=dry&&warmAt(D.p);
   G.out=2; // nothing can happen to you in bed
   NAP.sleep(q,()=>{
     if(G.out!=2)return;
     G.out=0;
-    const secs=untilMorning(),out=POWER.skip(secs),lost=heat&&out.has(h.g),warm=!dry||heat&&!lost;
+    const secs=untilMorning(),eats={food:cost('food'),water:cost('water')},out=POWER.skip(secs),lost=heat&&out.has(h.g),warm=!dry||heat&&!lost;
     city.time=MORNING;
     jump=null;
     grow(secs);
@@ -312,7 +332,7 @@ function sleep(end,q){
     NEEDS.draw(); // sea grapes that grew back overnight
     if(end)end();
     const N=NEEDS.S;
-    for(const k of['food','water'])N[k]=Math.min(N[k],Math.max(TUNE.breakfast,N[k]-TUNE.hungry));
+    for(const k of['food','water'])N[k]=Math.min(N[k],Math.max(TUNE.breakfast,N[k]-eats[k]));
     S.h=warm?1:Math.max(S.h,.7);
     S.w=warm?1:.3;
     S.rest=warm?TUNE.rest:0;
@@ -496,6 +516,6 @@ function wake(){
   sense();
   show()
 }
-return{TUNE,S,sense,level,meal,hurt,red,pace,step,bandage,treat,bedtime,sleep,drop,carries,take,marks,urgent,wake,heated,heat,isHeat,goal,shortText,heaterText,nightly,show,dump,load,
+return{TUNE,S,sense,level,meal,hurt,red,pace,step,bandage,bedtime,bed,sleep,can,patch,roll,drop,carries,take,marks,urgent,wake,heated,heat,isHeat,goal,shortText,heaterText,nightly,show,dump,load,
   get on(){return on()},get bags(){return bags},get at(){return at},get temp(){return temp},get over(){return over}}
 })();
