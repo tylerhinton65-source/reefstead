@@ -13,7 +13,7 @@ const sets=[0,1].map(hi=>{
   if(hi&&coarse)return null;
   const k=MANATEEKIT.build(!!hi),o={};
   for(const n of['body','arm']){
-    const c=L.length*(n=='arm'?2:1),im=o[n]=new T.InstancedMesh(k[n].geo(),mDolphin,c);
+    const c=L.length*(n=='arm'?2:1),im=o[n]=new T.InstancedMesh(k[n].geo(),mHide,c);
     im.geometry.setAttribute('wv',new T.InstancedBufferAttribute(new Float32Array(c*3),3).setUsage(T.DynamicDrawUsage));
     im.frustumCulled=false;
     im.visible=false;
