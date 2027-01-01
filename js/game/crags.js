@@ -89,7 +89,10 @@ const tuft=(()=>{
   return g
 })();
 const CK=k=>({g:CORALKIT[k].g,hi:coarse?null:CORALKIT[k].hi,mat:CORALKIT[k].mat});
-const WK=(k,mat=mRock)=>{const g=new Kit;(CLIFFS.B[k]||PLACES.species[k]).mk(g,coarse);return{g:weld(g.geo()),hi:null,mat}};
+const WK=(k,mat=mRock)=>{
+  const M=CLIFFS.B[k]||PLACES.species[k],two=!!CLIFFS.B[k]&&!coarse,mk=low=>{const g=new Kit;M.mk(g,low);return weld(g.geo())};
+  return{g:mk(coarse||two),hi:two?mk(false):null,mat} // what grows on cliffs has a plainer model for far away
+};
 const TOP=(u,y,i)=>u>.72&&y>3&&!i,WALL=(u,y,i)=>Math.abs(u)<.45&&y>1.5&&!i,IN=(u,y,i)=>i&&u>.55,ROOF=(u,y,i)=>i&&u<-.45;
 const WARM=['#ff7f9f','#ff9d6c','#ffd07a','#ff8a5c'],COOL=['#8f7bf0','#5fc0e6','#b58cff','#58d3b4'],ALL=[...WARM,...COOL],GOLD=['#e8a13c','#d9c25a','#b7c04a','#ff8a4d'];
 // model, how many for each 1000 m2 of stone, size from, to, where, how upright, colours, seen from

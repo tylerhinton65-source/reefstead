@@ -226,7 +226,7 @@ const tooSteep=k=>`Too steep for a calm ride. A track may climb ${Math.round(TRA
   Math.max(Math.round(k*100),Math.round(TRACK.STEEP*100)+1)}. Try stations further apart, or closer to the same height`;
 function lay(a,b){
   const c=cost(a,b),no=lack(c);
-  if(no.length)return say(`This track needs ${no.map(q=>q[0]+' more '+q[1]).join(' and ')}`);
+  if(no.length)return say(`This track needs ${no.map(q=>q[0]+' more '+q[1]).join(' and ')}${STORES.small(c)}`);
   const l=addL(a,b,null,null,true);
   if(l&&!l.pts)return say(tooSteep(l.steep));
   if(!l)return say('No clear way through. Try moving one of the stations');

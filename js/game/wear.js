@@ -42,7 +42,7 @@ function turn(k){
   if(v===undefined)return;
   if(v)away.add(k);else away.delete(k);
   LOOT.count();
-  G.air=Math.min(G.air,airMax()+(G.snack||0));
+  G.air=Math.min(G.air,airMax());
   SOUND.pick();
   save()
 }

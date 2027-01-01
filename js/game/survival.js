@@ -49,7 +49,7 @@ const short=t=>{
   if(!G.story||G.dev||!COST[t])return'';
   const L=RK.map((k,i)=>[COST[t][i]-G.res[k],k]).filter(a=>a[0]>0);
   L.push(...HAUL.lack(t));
-  return L.length?'Needs '+L.map(a=>`${a[0]} more ${a[1]}`).join(' and '):''
+  return L.length?'Needs '+L.map(a=>`${a[0]} more ${a[1]}`).join(' and ')+STORES.small(COST[t]):''
 };
 const pay=(t,d)=>{if(G.story&&COST[t]&&!(G.dev&&d>0)){RK.forEach((k,i)=>G.res[k]=Math.max(0,G.res[k]-COST[t][i]*d));HAUL.pay(t,d);resHud()}};
 const need=t=>solo()?0:G.story&&t=='spire'?20:TYPES[t].need;
@@ -237,10 +237,14 @@ function gather(dt){
       G.cool=.42/LOOT.n.cut;
       const far=best.k=='glass';
       if(far&&CARRY.full())return CARRY.tell();
+      if(!(far&&CARRY.on())&&STORES.full(best.k))return STORES.tell(best.k);
       best.hp--;
       let n=best.hp<=0?1+(NEEDS.has('claw')?1:0)+LOOT.n.lump:1;
       if(far)n=CARRY.take('glass',n);
-      else G.res[best.k]+=n;
+      else{
+        n=Math.min(n,STORES.room(best.k));
+        G.res[best.k]+=n
+      }
       GUIDE.note('cut',n,best.k);
       VOICE.dug(best.k,n);
       const m=bits[best.k].find(m=>m.userData.t>=1)||bits[best.k][0];
@@ -275,14 +279,15 @@ function survive(dt){
   if(!G.out)WARM.step(dt);
   FOOD.step(dt,U.uT.value);
   if(G.out)return;
-  const p=D.p,mx=airMax()+(G.snack||0),
+  const p=D.p,mx=airMax(),
     // outside, only right beside the pod, an air plant or your rooms: power, stations and docks give no air
     full=SURFACE.air||WILDS.air||CAMP.near(p,AIRBY)||PAINTED.air||NOOKS.air||UNDER.air||BELOW.air||inS()||D.in||ride||city.b.some(b=>givesAir(b)&&Math.hypot(b.x-p.x,b.z-p.z)<TYPES[b.t].r+AIRBY&&p.y<b.y+TYPES[b.t].h+AIRBY),
     near=full||D.dry||nearBase(p,AIRBY);
   if(near){
     // seconds of air for each second. Twice as fast up in the open air (Tyler, Dec 31 2026). A base without power, or without an oxygen
-    // generator, fills all of it too, only slower: it used to stop half way, and Tyler thought it was broken
-    G.air=Math.min(mx,G.air+dt*(SURFACE.air?120:full||SUPPORT.fresh(p)?60:15));
+    // generator, fills all of it too, only slower. With too little oxygen in the base (under 16%, life.js) it stops half way
+    const top=!full&&SUPPORT.breathing>1?Math.max(G.air,mx/2):mx;
+    G.air=Math.min(top,G.air+dt*(SURFACE.air?120:full||SUPPORT.fresh(p)?60:15));
     G.warn=0;
   }
   else{
@@ -296,7 +301,7 @@ function survive(dt){
   $('sTank').textContent=clock(G.air);
   $('dTank').className=G.air<=LOWAIR()?'low':'';
   FROST.show(FILM.on?0:WARM.frost());
-  $('red').style.opacity=Math.max(WARM.red(),clamp((16-G.air)/16,0,1))*(.6+.25*Math.sin(U.uT.value*5))
+  $('red').style.opacity=Math.max(WARM.red(),SUPPORT.breathing>1?.4:0,clamp((16-G.air)/16,0,1))*(.6+.25*Math.sin(U.uT.value*5))
 }
 function blackout(why=`You blacked out. ${reeled()}`){
   G.out=1;

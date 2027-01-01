@@ -381,6 +381,13 @@ goalbeds:[
 goalmore:[
   'One day, somebody is going to want to live here. They\'ll want a bed.'
 ],
+// with the survival rules people are up to you: offered once, after the carrier (Tyler, Jan 1 2027)
+company:[
+  'You\'ve built all of this on your own. You can keep going solo, or invite some people to live here. If you\'d like company, build an arrivals dock. If not, I won\'t mention it again.'
+],
+goalfeed:[ // once the dock stands. True: GUIDE, company
+  'Before anyone moves in, let\'s grow enough food for them. One full grow plot feeds three people, with some to spare.'
+],
 goaldock:[
   'Now build an arrivals dock near your base. People come down to it in a diving bell. It\'s much nicer than it sounds.'
 ],
@@ -388,7 +395,7 @@ goalpeople:[
   'When the base is ready, people will ask to move in. You decide who gets a yes. No interviews, no HR, just you.'
 ],
 goalstore:[
-  'Let\'s build a warehouse. It lets the base store food and materials.'
+  'Let\'s build a warehouse. It gives us more room for materials, and it keeps our seeds.'
 ],
 goalpower:[
   'We have a room. It\'s dark, and there\'s nothing to breathe, but it\'s ours. Let\'s get it some power. A turbine will do it, or solar with a battery for the nights.'
@@ -485,13 +492,13 @@ signalride:[
   'Now that you have wheels, sort of, there\'s a beacon out past the sand, calling to nobody. Go and have a look. It might be a clue about Atlantis.'
 ],
 goalsilk:[
-  'Right, new plans. The Tadpole needs kelp silk, and there\'s none of it round here. Head for the Tall Kelp, and swim along the golden ones. The silk comes with you.'
+  'Right, new plans. We can build a Tadpole, a small submarine. It needs kelp silk first, and there\'s none of it round here. Head for the Tall Kelp, and look for the golden ones.'
 ],
 goaltadpole:[
   'That\'s the silk sorted. Build a sub dock, and make yourself a Tadpole. It carries twice what you can, and it never complains about its back.'
 ],
 goalcarrier:[
-  'The base can look after itself for a while. There\'s another beacon, very far out on the sand. Whatever it is, it\'s big. Go and have a look.'
+  'I\'m picking up another beacon, very far out on the sand, and deep. Whatever it is, it\'s big. Take food, water, and a camp to sleep in.'
 ],
 /* the Magpie: arriving, the first of the ten finds, and the last (parts… is said by js/game/tech.js) */
 goalrelic:[

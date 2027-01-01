@@ -36,10 +36,10 @@ function tick(c,dt){
   if((c.sniff=(c.sniff||0)-dt)<=0){
     c.sniff=.5;
     p0.set(c.p.x,c.p.y+1.62,c.p.z);
-    c.fresh=c.out?byPod(c.p)?1:0:POWER.roomOn(p0)?SUPPORT.airOn(p0):0
+    c.fresh=c.out?byPod(c.p)?1:0:SUPPORT.airOn(p0)
   }
   if(c.fresh>n.air)n.air=Math.min(c.fresh,n.air+dt/8);
-  else if(c.out)n.air=Math.max(0,n.air-dt/TUNE.air)
+  else if(c.out||!c.fresh)n.air=Math.max(0,n.air-dt/TUNE.air) // also inside, when there is too little oxygen in the base
 }
 const low=c=>c.out&&c.nd&&c.nd.air<TUNE.gasp&&!c.fresh;
 

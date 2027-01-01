@@ -10,7 +10,7 @@ const TUNE={air:90,fill:3}; // seconds of air in one, and seconds to fill one up
 const IDS=['pony','pony2'];
 let n=0,t=0;
 const have=()=>IDS.filter(id=>GEAR.has(id)).length;
-const top=()=>airMax()+(G.snack||0);
+const top=()=>airMax();
 const left=()=>n?`${n} pony tank${n>1?'s':''} left`:'Your pony tank'+(have()>1?'s are':' is')+' empty now';
 function breathe(){
   n--;

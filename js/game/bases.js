@@ -12,7 +12,7 @@ function trouble(h){
   if(leak&&h.own.includes(leak.m))return leak.state=='leak'?'Water is coming in':'A wall is about to leak';
   if(TROUBLE.cut(g))return'Fuse blown';
   if(!g.on&&(g.gen.length||lives(h)))return'No power';
-  if(!a.free&&a.level<.3&&a.make<a.use&&lives(h))return'Oxygen running low';
+  if(!a.free&&SUPPORT.grade(a.level)&&lives(h))return`Oxygen is ${SUPPORT.percent(a)}`;
   if(g.on&&g.full!=null&&g.full<.12&&g.make<g.use)return'Battery almost empty';
   return''
 }
@@ -24,8 +24,8 @@ function list(){
     return{h,n:h.name,d,here:h==at,people:lives(h),bad:trouble(h),x:to[0],z:to[1]}
   })
 }
-const stores=()=>[...RK.map(k=>({k,n:RN[k],v:G.dev?'∞':G.res[k],c:RCOL[k]})),
-  ...HAUL.row().filter(r=>!/\//.test(r[1])).concat(GEAR.row()).map(([n,v,c])=>({k:n,n,v,c}))];
+const stores=()=>[...RK.map(k=>({k,n:RN[k],v:G.dev?'∞':G.res[k],c:RCOL[k],full:STORES.full(k)})),
+  ...HAUL.row().filter(r=>!/\//.test(r[1])).concat(GEAR.row()).map(([n,v,c,k])=>({k:n,n,v,c,full:!!k&&STORES.full(k)}))];
 
 /* ---- beside the bar: another base needs you ---- */
 const chip=mk('button'),name=mk('b'),what=mk('span');
@@ -71,7 +71,7 @@ function row(q,again){
   r.append(mk('h3','',q.n,mk('small','',q.here?'You are here':toFeet(q.d)+' away')),
     gauge('p','Power',`${POWER.kw(g.use)}/${POWER.kw(g.make)} kW`,g.use/Math.max(g.use,g.make,1),!g.on?'low':bat?'bat':''),
     gauge('b','Battery',g.full==null?'None':Math.round(g.full*100)+'%',g.full||0,g.full!=null&&bat?g.full<.15?'low':'bat':''),
-    gauge('o','Oxygen',Math.floor(a.level*100+.01)+'%',a.level,!a.free&&a.make<a.use&&q.people?'low':''),
+    gauge('o','Oxygen',SUPPORT.percent(a),a.level,a.free?'':['',q.people?'bat':'','low'][SUPPORT.grade(a.level)]),
     mk('p',q.bad?'bad':'',q.bad||(q.people?`${q.people} ${q.people==1?'person':'people'}`:'Nobody lives here yet')));
   if(!q.here)r.append(mark('base:'+q.n,again));
   return r
@@ -92,7 +92,7 @@ function page(again){
     i.style.background=q.c;
     S.append(mk('span','',i,mk('b','',q.v),mk('small','',q.n)))
   }
-  e.append(mk('h4','','In your stores ',mk('small','','all your bases share them')),S);
+  e.append(mk('h4','','In your stores ',mk('small','','all your bases share them'+(G.dev||!G.story?'':`, with room for ${STORES.cap()} of each`))),S);
   return e
 }
 return{list,trouble,page,stores,step}
