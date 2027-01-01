@@ -175,7 +175,8 @@ function shells(p,less){
   for(const b of city.b)more(b.g,p.distanceTo(b.g.position)-TYPES[b.t].r);
   for(const q of base.it)if(ITEMS[q.t].big)more(q.g,p.distanceTo(q.g.position)-ITEMS[q.t].w/2);
   // the boat stands alone in the open, where thin rails show for longer
-  if(SHIP.b)more(SHIP.model,(p.distanceTo(SHIP.model.position)-12)/(level>1?1:1.7))
+  if(SHIP.b)more(SHIP.model,(p.distanceTo(SHIP.model.position)-12)/(level>1?1:1.7));
+  if(VISIT.b)more(VISIT.b.g,(p.distanceTo(VISIT.b.g.position)-14)/(level>1?1:1.7))
 }
 function work(){
   const t0=performance.now();

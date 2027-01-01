@@ -255,7 +255,7 @@ function dimmer(){
   }
 }
 function theirs(){
-  const s=new Set([SHIP.model,...base.m.map(m=>m.g),...city.b.map(b=>b.g),...base.it.map(i=>i.g),...FARAWAY.L.map(e=>e.mesh)]);
+  const s=new Set([SHIP.model,...(VISIT.b?[VISIT.b.g]:[]),...base.m.map(m=>m.g),...city.b.map(b=>b.g),...base.it.map(i=>i.g),...FARAWAY.L.map(e=>e.mesh)]);
   for(const d of decor)if(d.hi)s.add(d.hi); // the detailed ones, only drawn close to you
   return s
 }

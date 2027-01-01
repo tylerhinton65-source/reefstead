@@ -34,7 +34,7 @@ function list(){
   const add=(id,kind,n,x,y,z,near)=>L.push({id,kind,n,x,y,z,near});
   const site=(x,z)=>PLACES.sites.find(b=>Math.hypot(b.x-x,b.z-z)<20);
   if(next){
-    const b=site(next.x,next.z),ship=SHIP.b&&Math.hypot(SHIP.b.x-next.x,SHIP.b.z-next.z)<20;
+    const b=site(next.x,next.z),ship=[SHIP.b,VISIT.b].some(o=>o&&Math.hypot(o.x-next.x,o.z-next.z)<20);
     add('goal','goal',next.n,next.x,ship?62:H(next.x,next.z)+(b?Math.min(TYPES[b.t].h||8,16):5),next.z,b?26:14)
   }
   for(const w of WAYPOINTS.L)add('way:'+w.i,'way',w.n,w.x,H(w.x,w.z)+5,w.z,14);
@@ -43,6 +43,7 @@ function list(){
   for(const b of WEATHER.marks())add(b.id,'washed','Old chest',b.x,b.y+2,b.z,5);
   const h=podB();
   if(h)add('home','home',SHIP.b?'Your boat':'Your pod',h.x,SHIP.b?62:h.y+4,h.z,12);
+  if(VISIT.b&&VISIT.met)add('society','place','Lost Cities Society',VISIT.b.x,64,VISIT.b.z,16);
   if(CAMP.b)add('camp','home','Your camp',CAMP.b.x,CAMP.b.y+5,CAMP.b.z,12);
   for(const q of POWER.bases||[]){
     if(!q.name||!q.pts.length)continue;

@@ -69,7 +69,10 @@ const darkSay=()=>dusky()?'Sleep until the sun is back':make(GEN(),'Bring your p
 // everything from the Magpie is found, but not handed in: that opens the most, so it goes before whatever step you are at.
 // It happens when you go home early and fetch the rest later
 const bring=()=>now().in>7&&MAGPIE.carrying()&&MAGPIE.goal();
-const bringSay=q=>q[0]+(D.boat?'':wayHome());
+const bringSay=q=>q[0]+wayHand();
+// where that is: the boat of the Lost Cities Society (js/game/society.js). In a game where everything is open it is still home
+const handAt=()=>TECH.ready()&&VISIT.b?VISIT.b:podB();
+const wayHand=()=>VISIT.on?'':handAt()==podB()?wayHome():LEAKS.way(VISIT.b.x,VISIT.b.z);
 const darkTip=h=>`Your base needs ${kw(h.g.use)} kW and makes ${kw(h.g.make)}. `+
   (dusky()?'A battery keeps power for the night':short(GEN())?needsMore(missing(GEN())):`Add ${aGen()} close by`);
 const SANDS=DEPOSITS.L.find(d=>d.k=='sand');
@@ -284,8 +287,8 @@ const STEPS=[
     say:()=>far(ship())>CLOSE*1.6?'Collect artifacts from the Magpie'+LEAKS.way(ship().x,ship().z):seek()[0],
     tip:()=>MAGPIE.follow()?'Follow the humming':shown>600&&found()&&shown%40>20?'Or go home, and come back for the rest':found()?seek()[1]:shown>45?'Try the captain\'s cabin, at the back':'Swim in through the hole in her side'},
   {id:'home',in:7,done:()=>GEAR.open&&!MAGPIE.carrying(),
-    say:()=>MAGPIE.goal()&&MAGPIE.carrying()?MAGPIE.goal()[0]+(D.boat?'':wayHome()):'Take your artifacts home'+wayHome(),
-    tip:()=>TECH.ready()?'For the Lost Cities Society':''},
+    say:()=>MAGPIE.goal()&&MAGPIE.carrying()?MAGPIE.goal()[0]+wayHand():'Take your artifacts home'+wayHome(),
+    tip:()=>TECH.ready()?'Talk to Ada, on the green boat near yours':''},
 
   // machines first, people after (Tyler, Dec 28 2026: "lets not do that until the mines are set up"). A mine with power needs nobody
   {id:'store',in:8,want:()=>PIECES.depotS?['depotS','depot']:'depot',done:()=>DEPOT.all().length>0,wait:480,
@@ -589,8 +592,8 @@ const shelf=()=>{const w=want()[0];return w?Object.keys(TABS).find(k=>TABS[k].in
 // where to go, for the heading strip and the maps
 // a deposit or the kelp silk, for the marker on the screen
 const dig=()=>id=='mine'?SANDS:id=='mine2'?ore():id=='silk'&&!CARRY.full()?SILK.first():null;
-const signal=()=>!on()?null:bring()&&!D.boat&&podB()?podB():dig()?dig():id=='home'&&!D.boat&&!GEAR.inBase()?podB():id=='signal'||id=='relic'||id=='back'?ship():id=='ruins'?ruins():now().boat&&!D.boat&&!GEAR.inBase()&&!TECH.target()&&podB()?podB():null;
-const sign=()=>id=='home'||on()&&bring()?'Your '+podWord():on()&&dig()?id=='silk'?'Kelp silk':dig().n||'Deposit':id=='ruins'?'Ruins':id=='back'?'Galleon':now()&&now().boat?'Workshop':id=='relic'?'Magpie':G.craft?'Strange hum':'Beacon';
+const signal=()=>!on()?null:bring()&&!(handAt()==podB()?D.boat:VISIT.on)?handAt():dig()?dig():id=='home'&&TECH.ready()?VISIT.on?null:VISIT.b:id=='home'&&!D.boat&&!GEAR.inBase()?podB():id=='signal'||id=='relic'||id=='back'?ship():id=='ruins'?ruins():now().boat&&!D.boat&&!GEAR.inBase()&&!TECH.target()&&podB()?podB():null;
+const sign=()=>id=='home'||on()&&bring()?TECH.ready()?'Lost Cities Society':'Your '+podWord():on()&&dig()?id=='silk'?'Kelp silk':dig().n||'Deposit':id=='ruins'?'Ruins':id=='back'?'Galleon':now()&&now().boat?'Workshop':id=='relic'?'Magpie':G.craft?'Strange hum':'Beacon';
 
 /* ---- saves: `gd` is only there while there are steps left ---- */
 const dumpG=()=>on()?{gd:{s:id,c:cut,v:5,...(slept?{n:1}:{})}}:{};

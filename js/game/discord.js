@@ -15,6 +15,7 @@ function line(){
   if(menuUp||SAVES.paused())return sent||'Packing for the bottom of the sea';
   if(ride)return ride.kind=='train'?'Riding a train under the sea':'Along for the ride in a submarine';
   if(!D.on)return'Building a city under the sea';
+  if(VISIT.on)return'Visiting the Lost Cities Society';
   if(D.camp)return'Camping at the bottom of the sea';
   if(D.boat)return'On a small boat, out of office';
   if(!ATLANTIS.hid&&close(ATLANTIS,230))return'Exploring Atlantis. It was real!';

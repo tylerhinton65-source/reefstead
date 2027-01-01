@@ -504,13 +504,10 @@ goalrelic:[
   'A pirate galleon. Of course it is. Have a look around the ship, and see if you can find any ancient technology or blueprints.'
 ],
 partsfirst:[
-  'That\'s no pirate treasure. It\'s an ancient artifact, much older than the ship. Find all ten, and the Lost Cities Society will trade you new technology for them.'
+  'That\'s no pirate treasure. It\'s an ancient artifact, much older than the ship. The Lost Cities Society will want to see this. They\'re scientists who look for drowned cities, and their boat is anchored near yours. Bring them all ten, and they\'ll trade you blueprints for new technology.'
 ],
 partsall:[
-  'That\'s all ten. I\'m so impressed. Take them back to the boat, and we\'ll send them to the Lost Cities Society.'
-],
-packopen:[ // handed in, at any landmark
-  'The Lost Cities Society has your artifacts. The scientists are beside themselves. They sent you plans for new technology.'
+  'That\'s all ten. I\'m so impressed. Take them to the Lost Cities Society. Their boat is the green one near yours, and I\'ve marked it for you.'
 ],
 /* her story, Tyler's own words (Dec 29 2026): change nothing here without asking. Told by js/lore.js, set up in js/game/galleon.js: swimming in, the two
    books of the captain's log (the same words are in js/galleon.js), and then the humming, which leads to the relic */
@@ -612,6 +609,28 @@ teller:{
   all:'All of it? Oh! Are you buying a house?',
   boat:'Honestly? Smarter.',
   fee:'There\'s a four dollar withdrawal fee. And a nine dollar fee for leaving with it.'
+},
+/* Ada, on the boat of the Lost Cities Society (js/game/society.js). Short, because Tyler cut the letters they used to send: "its too wordy" (Jan 1 2027).
+   meet, then deal: the first visit. some, none, more: you come with a few, with nothing, or there is nothing left to bring. A pack is handed in with the
+   landmark's own line and then next…: where to go after it */
+ada:{
+  meet:'Oh, company! I\'m Ada, from the Lost Cities Society. We look for cities the sea took, and we think Atlantis is one of them.',
+  deal:'Bring me any ancient artifacts you find, and I\'ll trade you blueprints for them.',
+  some:'Ooh, that is old. Find me the rest of them, and the blueprints are yours.',
+  none:'Hello again! Nothing old for me yet? No hurry. It\'s been waiting for three thousand years.',
+  more:'Hello again! Your artifacts are on the shelf inside. I say good morning to them.',
+  galleon:'All ten! No pirate ever made these. I\'d hug you, but you\'re very wet. Here are your blueprints.',
+  wreck:'Ten more! Two of our professors stopped speaking over the last ones. Here are your blueprints.',
+  atlantis:'Twenty artifacts, from Atlantis. I need to sit down. Here, take the blueprints. Take all of them.',
+  harbor:'You found the harbor! These are wonderful. Here are your blueprints.',
+  babylon:'Cuttings from the Hanging Gardens, and they\'re still alive! Here are your blueprints.',
+  cave:'These glow all by themselves. I\'m keeping one as a night light. Here are your blueprints.',
+  nextwreck:'And look, this star plate is a chart. Something very big lies there, far out on the sand. I\'ve put it on your map.',
+  nextring:'Do you hear that? They\'re humming. Five notes, and something far out in the east hums them back. It\'s on your map.',
+  nextatlantis:'And we know where Atlantis is. It\'s real, and it\'s on your map. You quit your job for this. Go!',
+  nextharbor:'Everyone who moved to Atlantis sailed from the same harbor. I\'ve put it on your map.',
+  nextbabylon:'Here\'s an odd one. An old bill, for two hundred palm trees, shipped to a garden on a mountain. It\'s on your map.',
+  nextend:'That was the last lost city we know of. So the next one is all yours to find.'
 },
 dealer:{
   hey:'Hey there! Let me guess. You just quit your job.',
