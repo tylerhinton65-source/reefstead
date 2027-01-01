@@ -158,7 +158,7 @@ float relief(vec3 w,vec3 o){
   if(kd(27.)||kd(28.))return(gRk>.01?gRk*cliff(w):0.)+(gRk<.99?(1.-gRk)*sandy(w.xz):0.);
   if(kd(7.)){vec2 p=w.xz;float n=vn(p*.16)*6.+vn(p*.5)*1.6;return .05*sin(p.x*1.1+p.y*2.3+n)+.016*sin(p.x*3.1+p.y*5.7+n*2.)+.012*vn(p*7.)+.005*vn(p*26.);}
   if(kd(8.)){return .3*v3(o*1.4)+.12*v3(TW*o*4.)+.035*v3(TW*o*13.)-.05*smoothstep(.55,.62,v3(o*2.6+9.));}
-  if(kd(9.)){float z=maze(o);return .034*z*(2.-z);}if(kd(10.))return .003*polyp(o)+.03*v3(o*4.)+.05*min(abs(v3(TW*o*6.4+v3(o*2.3+1.7)*1.4)-.5),.13);if(kd(13.))return .05*v3(o*9.)+.03*v3(o*23.);if(kd(14.))return .012*v3(o*22.);
+  if(kd(9.)){float z=maze(o);return .034*z*(2.-z);}if(kd(10.))return .003*polyp(o)+.02*v3(o*4.)+.007*v3(TW*o*29.);if(kd(13.))return .05*v3(o*9.)+.03*v3(o*23.);if(kd(14.))return .012*v3(o*22.);
   if(kd(16.)){if(abs(vMk.y-16.)>.05)return 0.;vec3 p=o*vec3(1.);float g=abs(vNo.y)>.6?v3(vec3(o.x*34.,o.y,o.z*1.8)):v3(vec3((o.x+o.z)*2.,o.y*30.,o.z*2.));float e=abs(vNo.y)>.6?smoothstep(.465,.5,abs(fract(o.x*4.6)-.5)):0.;return .0007*g-.0028*e;}
   if(kd(17.)){vec2 q=abs(vNo.y)>.6?o.xz:abs(vNo.x)>.6?o.zy:o.xy;return .0004*sin(q.x*560.)*sin(q.y*560.)+.005*v3(o*9.);}
   if(kd(18.)){vec2 q=fract(o.xz*7.)-.5;return .006*(1.-smoothstep(.2,.3,length(q)));}
@@ -261,7 +261,8 @@ void surf(inout vec3 c){
       pit*=1.+near*.9*(polyp(vO*2.2)-.3);
     }
     c=mix(pit,top,h)*mix(.55,1.,smoothstep(-.35,.35,vUp));}
-  if(kd(10.)){float z=polyp(vO),q=1.-smoothstep(.05,.35,max(dotO.x,max(dotO.y,dotO.z))*38.);float m=v3(vO*2.3+1.7),w=abs(v3(TW*vO*6.4+m*1.4)-.5);c*=mix(1.,mix(.96,1.14,z),q)*mix(.68,1.1,smoothstep(.2,.8,m))*(.85+.18*smoothstep(0.,.14,w));}
+  // coral skin: soft patches, a fine grain that is darker in its hollows, and the little mouths
+  if(kd(10.)){float px=max(dotO.x,max(dotO.y,dotO.z)),z=polyp(vO),q=1.-smoothstep(.05,.35,px*38.),m=v3(vO*2.3+1.7),g=v3(TW*vO*29.);c*=mix(1.,mix(.95,1.2,z),q)*mix(.76,1.1,smoothstep(.2,.8,m))*mix(1.,.88+.22*smoothstep(.2,.75,g),1.-smoothstep(.15,.6,px*29.));}
   // fish scales: rounded, each overlapping the one behind it, with a soft outline, a deeper shade of the fish's own color, that fades out with distance
   if(kd(11.)){
     float big=vMk.z>100.?44.:15.; // small ones on the barracudas
