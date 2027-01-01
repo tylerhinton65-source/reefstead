@@ -303,9 +303,11 @@ function uncover(){
     const a=R()*2*PI,d=28+R()*55,x=+(h.x+Math.sin(a)*d).toFixed(1),z=+(h.z+Math.cos(a)*d).toFixed(1),y=H(x,z);
     if(y>30||Math.abs(H(x+1.5,z)-y)+Math.abs(H(x,z+1.5)-y)>.7||n<220&&[[0,0],[1.4,0],[-1.4,0],[0,1.4],[0,-1.4]].some(q=>grassy(x+q[0],z+q[1],y))||taken(x,z)||solidAt(x,y+.8,z)||AROUND.top(x,z,1)-y>.6)continue;
     put({x,y:+y.toFixed(2),z,r:+(R()*6.28).toFixed(2),i:10+(R()*9|0),c:6+(R()*7|0)});
+    PINS.show('washed:'+finds[finds.length-1].id);
     dirtyShadow=true;
+    if(busyNow())return true;
     VOICE.say('stormfind');
-    say('The storm moved the sand, and an old chest is sticking out of it somewhere near home');
+    say('The storm moved the sand, and an old chest is sticking out of it. Look for the marker');
     return true
   }
   return false
@@ -334,7 +336,9 @@ NEAR.L.push(()=>{
   }
   return b
 });
-const marks=()=>finds.map(q=>({id:'washed:'+q.id,x:q.x,y:q.y,z:q.z}));
+// no marker and no word about it while the tutorial still leads to the first ship: the chest just lies there (Tyler, Dec 31 2026)
+const busyNow=()=>!!G.craft&&!G.dev&&!!GUIDE.at&&!GUIDE.reached('home');
+const marks=()=>busyNow()?[]:finds.map(q=>({id:'washed:'+q.id,x:q.x,y:q.y,z:q.z}));
 
 /* ---- every frame ---- */
 function step(dt){
