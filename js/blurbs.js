@@ -24,8 +24,8 @@ coincase:'Blue velvet, and a place for each old coin you find in the sea.',
 // tools
 multi:'Cuts iron, sand and copper loose. You have had it from day one.',
 // rooms
-domeS:'One small round room with walls all round and a glass eye on top. Windows are free. Fills your air tank once it has power and oxygen.',
-domeC:'A round room under a glass eye, with a door in the middle of each side if you like. Windows are free.',
+domeS:'One small round room with walls all round and a glass eye on top. A window costs 1 sand. Fills your air tank once it has power and oxygen.',
+domeC:'A round room under a glass eye, with a door in the middle of each side if you like. A window costs 1 sand.',
 domeM:'A round room with big windows under a glass eye. A good first home.',
 domeL:'A big round room under a glass roof, with walls to put furniture against. Windows can go in any of them.',
 domeF:'A glass farm dome with beds inside. Plant something, let it grow, and pick it.',
@@ -216,6 +216,7 @@ locker:'A place for everybody\'s things.',
 desk:'A desk. No one will ever ask you for a report here.',
 // kitchen
 workbench:'Make tools and gear at home, without going back to the boat. Finds can be brought here too.',
+fountain1:'A cool drink straight from the water filter. Nothing to take along, so drink up.',
 kitchen:'A whole kitchen in one piece. Grill your corn and fish here, and bake bread.',
 kcount:'A counter with drawers. Lines up with the other kitchen pieces.',
 kdoors:'A counter with doors. Lines up with the other kitchen pieces.',

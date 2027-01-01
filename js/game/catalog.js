@@ -58,7 +58,8 @@ const tabPic=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TABPIC[k
 const CATALOG=(()=>{
 let find='',front=true; // front: the page with a card for each shelf
 // other words people may type
-const ALSO={t_books:'read',t_row:'read library',t_globe:'world map office',t_scope:'telescope',t_type:'office write',t_scan:'office',t_mug:'office jerry coffee',t_jelly:'office joke',t_lamp:'light',t_vase:'flower plant',t_cacti:'cactus plant',t_bonsai:'plant',t_shelf:'bookshelf empty',t_ledges:'bookshelf empty',t_case:'bookshelf shelves empty',t_side:'empty cabinet dresser',t_plinth:'pedestal column empty',t_low:'coffee table empty',t_round:'side table empty night stand',
+const ALSO={fountain1:'drink thirst tap',kfrid:'refrigerator cold food storage',ckfrid:'refrigerator cold food storage',
+t_books:'read',t_row:'read library',t_globe:'world map office',t_scope:'telescope',t_type:'office write',t_scan:'office',t_mug:'office jerry coffee',t_jelly:'office joke',t_lamp:'light',t_vase:'flower plant',t_cacti:'cactus plant',t_bonsai:'plant',t_shelf:'bookshelf empty',t_ledges:'bookshelf empty',t_case:'bookshelf shelves empty',t_side:'empty cabinet dresser',t_plinth:'pedestal column empty',t_low:'coffee table empty',t_round:'side table empty night stand',
 paint:'color colour wallpaper wood tiles carpet marble lighting lamp mood decorate',csofa:'couch round',clong:'couch round',cbench:'seat round',cshelf:'shelf books round',clow:'shelf books round',ckitch:'round cook',cisl:'round stools island',cdesk:'round computer',cbed:'round sleep',cnook:'round sleep',cward:'round closet locker',ctv:'round screen',cplant:'round flowers',cbooth:'round eat table seat',
   domeM:'house room round',domeC:'house room round medium',domeS:'house room round bedroom',domeL:'house room round glass big',domeF:'food grow round',roomS:'house',roomM:'house',roomL:'house',grand:'skyline glass',round:'skyscraper skyline',long:'skyscraper skyline',wide:'skyscraper skyline terrace',oval:'skyscraper skyline homes flats balcony',twist:'skyscraper skyline',spire:'skyscraper skyline',lift:'lift',hatch:'door',bulkhead:'door',
   heater:'warm warmth heating stove radiator cold',heatbig:'warm warmth heating stove radiator cold',aid:'health medicine doctor bandage heal',
@@ -371,5 +372,5 @@ function draw(){
   quick()
 }
 function none(v){empty.hidden=!v}
-return{draw,tell,folded,list,parts,place,none,go,home,up,cards,used,starOf,star,get front(){return front&&!words(find).length},get stars(){return mine.star},search:s=>{find=inp.value=s;return list()}}
+return{faces:Object.values(FACES).join(' ').split(' '),draw,tell,folded,list,parts,place,none,go,home,up,cards,used,starOf,star,get front(){return front&&!words(find).length},get stars(){return mine.star},search:s=>{find=inp.value=s;return list()}}
 })();

@@ -17,8 +17,8 @@ Object.assign(COST,{
   domeL:[21,20,3],
   domeF:[9,12,2],
   hatch:[3,2,0],
-  pano:[0,6,0],
-  win:[0,3,0],
+  pano:[0,1,0], // a window is cheap, so people build a lot of them (Tyler, Jan 1 2027)
+  win:[0,1,0],
   solid:[0,0,0], // free: rooms come with solid walls, and you choose where the doors go
   stairs:[8,0,0],
   ladder:[3,0,0],
@@ -68,6 +68,7 @@ Object.assign(COST,{
   plantp:[1,2,0],
   art:[1,1,0],
   workbench:[8,3,3],
+  fountain1:[1,0,1],
   battery:[6,3,4],
   batbig:[28,16,14],
   pylon:[3,0,1],
@@ -87,7 +88,7 @@ const TABS={
   tall:['Towers and dome','round','long','wide','oval','twist','spire','grand','lift'],
   power:['Power','turbine','solar','solarbig','geo','battery','batbig','pylon'],
   bell:['Arrivals','pad'],
-  farm:['Life support','oxygen','filter','tidefilter','heater','heatbig','aid','domeF','farmdome','bigdome','plotq','plotsq','bedgrow','potgrow','ftree','seaplot','foodbox'],
+  farm:['Life support','oxygen','filter','fountain1','tidefilter','heater','heatbig','aid','domeF','farmdome','bigdome','plotq','plotsq','bedgrow','potgrow','ftree','seaplot','foodbox'],
   ...VENUES.TABS,
   ...FURNITURE.TABS,
   ...TRINKETS.TABS,
@@ -397,6 +398,17 @@ const inHall=(c,h,a)=>{
   if(Math.abs(c.x)<h&&Math.abs(c.z)<h)return true;
   return E.some((o,d)=>o=='door'&&al(d)>=0&&Math.abs(c.x*DZ[d]-c.z*DX[d])<a)
 };
+/* The last half metre of a corridor before a room is as narrow as the doorway. Without it you could stand with your face in the
+   door frame, and look right through it at the sea (Tyler, Jan 1 2027) */
+const jamb=c=>{
+  for(let d=0;d<4;d++){
+    const al=c.x*DX[d]+c.z*DZ[d];
+    if(al<2.05||Math.abs(c.x*DZ[d]-c.z*DX[d])<=Math.max(.58,.58+(2.25-al)*1.2)||edge(c.m,c.i,c.k,d)!='door')continue;
+    const o=at3(c.i+DX[d],c.k+DZ[d],c.l,c.m.y0);
+    if(o&&!HALL(o.t))return true
+  }
+  return false
+};
 // which end of a corridor a point on its skin belongs to; the sides are only glass
 const hallSide=(c,out)=>{
   const s=shapeAt(c.m,c.i,c.k);
@@ -488,7 +500,8 @@ function floorAt(x,z,y){
   return best
 }
 const NEAR_IT=Math.max(5,...Object.values(ITEMS).filter(d=>!d.out||d.solidIn).map(d=>Math.hypot(d.w||0,d.d||0)/2+.3)); // nothing indoors reaches further than this
-function canStand(x,z,y){
+// up: how high you are jumping or standing above the floor. Only you have that, so only you get onto a bed (PERCH in moves.js)
+function canStand(x,z,y,up){
   const c=cellAt(x,y+.2,z);
   if(!c||SUPPORT.mast(c.m,x,z,.24)||!MONO.stand(c,x,z)||!QUAY.stand(c.m,x,z)||!SKY.stand(c.m,x,z))return false;
   const{m}=c;
@@ -497,7 +510,7 @@ function canStand(x,z,y){
     if(Math.abs(q.u)>.82||q.h<y-.95||q.h>y+.65)return false;
     return q.s>.6&&q.s<9.4||rampSide(m,q.s).e=='door'
   }
-  if(HALL(m.t)){if(!inHall(c,1.18,.82,0))return false}else
+  if(HALL(m.t)){if(!inHall(c,1.18,.82,0)||!BRIDGE.is(m)&&jamb(c))return false}else
     for(let d=0;d<4;d++){
       const al=c.x*DX[d]+c.z*DZ[d];
       if(al<1.86)continue;
@@ -519,7 +532,9 @@ function canStand(x,z,y){
     }
     if(q.t=='ladder'){if(q.i==c.i&&q.k==c.k&&q.l==c.l-1&&Math.abs(q.y0-m.y0)<.05&&Math.abs(c.x-DX[q.d]*1.5)<.68&&Math.abs(c.z-DZ[q.d]*1.5)<.68)return false;continue}
     if(d.flat||d.wall||q.out&&!d.solidIn)continue;
-    if(inRect(q,x,z,.24))return false
+    // a piece you are moving is in your hands: where it stood is free (Tyler, Jan 1 2027: "having trouble moving around")
+    if(bp&&(q==bp.from||bp.on&&bp.on.includes(q)))continue;
+    if(inRect(q,x,z,.24)&&!(up&&PERCH.top(q.t)&&PERCH.top(q.t)<=up+.06))return false
   }
   const f=floorAt(x,z,y);
   return f!=null&&f>y-.95
@@ -658,19 +673,19 @@ function walk(dt){
     wish.multiplyScalar(v);
     D.v.y=0;
     D.v.lerp(wish,footing(D.v,wish.x,wish.z,dt));
-    if(!canStand(p.x,p.z,D.feet))unstick(p);
+    if(!canStand(p.x,p.z,D.feet,hopY))unstick(p);
     const n=Math.max(1,Math.ceil(D.v.length()*dt/.08));
     for(let i=0;i<n;i++)for(const a of['x','z']){
       const o=p[a];
       p[a]+=D.v[a]*dt/n;
-      if(!canStand(p.x,p.z,D.feet)||railing(a=='x'?o:p.x,a=='z'?o:p.z,p.x,p.z,D.feet)){p[a]=o;D.v[a]*=.2}else{const g=floorAt(p.x,p.z,D.feet);if(g!=null)D.feet=clamp(mix(D.feet,g,Math.min(1,dt/n*14)),g-.2,g+.8)}
+      if(!canStand(p.x,p.z,D.feet,hopY)||railing(a=='x'?o:p.x,a=='z'?o:p.z,p.x,p.z,D.feet)){p[a]=o;D.v[a]*=.2}else{const g=floorAt(p.x,p.z,D.feet);if(g!=null)D.feet=clamp(mix(D.feet,g,Math.min(1,dt/n*14)),g-.2,g+.8)}
     }
     const g=floorAt(p.x,p.z,D.feet);
     if(g!=null)D.feet=clamp(mix(D.feet,g,Math.min(1,dt*14)),g-.2,g+.8); // never far behind on steep steps
-    const up=hopStep(dt,true);
+    const on=PERCH.at(p.x,p.z,D.feet),up=hopStep(dt,true,on,on?2.6:4.4);
     p.y=D.feet+EYE+up;
     sp=D.v.length();
-    if(!up)D.stride=(D.stride||0)+sp*dt
+    if(up<=on)D.stride=(D.stride||0)+sp*dt
   }
   cam.position.copy(p);
   cam.position.y+=Math.abs(Math.sin((D.stride||0)*1.75))*.035*Math.min(1,sp/3)-.01;
@@ -1623,5 +1638,6 @@ function partThumb(t,size){
   k.lookAt(c);
   const pic=snap(g,k,{size,ground:0xb8b0a0,hemi:1.5,sun:0xfff4e0,bright:2.2,from:[5,8,7]});
   if(done)done();
+  if(PIECES[t])g.traverse(o=>{if(o.isMesh)o.geometry.dispose()}); // built for this picture alone: don't leave it on the graphics card
   return pic
 }
