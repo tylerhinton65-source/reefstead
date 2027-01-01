@@ -142,8 +142,7 @@ waterlow:[
   'The water filter has stopped, and its tank is nearly empty. It needs power to make more.'
 ],
 thirsty:[
-  'You look thirsty. Time for a drink. Not the ocean, please.',
-  'Don\'t forget to drink something. I\'d bring it over, if I had arms.'
+  'You\'re getting thirsty. Make sure to get something to drink soon.'
 ],
 hungry:[
   'That was either your stomach or a whale. Let\'s get you some food.',
@@ -516,7 +515,14 @@ packopen:[ // handed in, at any landmark
 /* her story, Tyler's own words (Dec 29 2026): change nothing here without asking. Told by js/lore.js, set up in js/game/galleon.js: swimming in, the two
    books of the captain's log (the same words are in js/galleon.js), and then the humming, which leads to the relic */
 magpie:[
-  'Wow. This ship has seen better days. Do you think any of them made it after the storm? There\'s no one left down here.'
+  'Wow. This ship has seen better days.'
+],
+// the storm is something you work out: after 5 artifacts and after 8 (Tyler, Dec 31 2026)
+magpiestorm:[
+  'Look at all this damage. It looks like it got hit by a storm.'
+],
+magpiesouls:[
+  'Do you think any of them made it after the storm? There\'s no one left down here.'
 ],
 magpielog1:[
   'We found a treasure hidden in a cave in Crete, and a mysterious artifact with it. I have never seen anything like it. It just won\'t stop humming.'

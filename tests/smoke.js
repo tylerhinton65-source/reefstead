@@ -117,6 +117,10 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const S=heard.filter(t=>['magpie','magpielog1','magpielog2','magpiehum'].some(n=>LINES[n][0]==t));
     want(S.join()==[LINES.magpie[0],LINES.magpie[0],LINES.magpielog1[0],LINES.magpielog2[0],LINES.magpiehum[0]].join(),'told in the wrong order: '+S.map(t=>t.slice(0,30)));
     want(MAGPIE.follow()&&MAGPIE.hum()<far*.7,'the humming does not swell');want(F.dump().said.magpiehum&&F.dump().pl.got.includes('galleon5'),'the story is not saved');
+    // the storm: not a word with 4 artifacts, a guess with 5, the crew with 8, and no guess once the log has told it
+    {const C=TECH.count,T0=TECH.tree;let n=4;TECH.count=()=>n;TECH.tree=()=>true;try{const told=s=>!!F.G.said[s],begin=s=>{F.G.said=s;VOICE.reset()};L.forEach(q=>{q.got=false});
+      begin({magpie:1});stay([0,7,-2],12);want(!told('magpiestorm'),'the storm after 4 artifacts');n=5;stay([0,7,-2],12);want(told('magpiestorm')&&!told('magpiesouls'),'5 artifacts: '+Object.keys(F.G.said));n=8;stay([0,7,-2],25);want(told('magpiesouls'),'nothing after 8 artifacts');
+      last='';heard.length=0;begin({magpie:1,magpielog1:1,magpielog2:1,magpiehum:1});n=5;stay([0,7,-2],12);want(told('magpiestorm')&&!heard.includes(LINES.magpiestorm[0]),'she guesses what the log said')}finally{TECH.count=C;TECH.tree=T0}}
     F.load(was);VOICE.reset();return{heard:heard.length,fail:bad.length?bad.join('; '):0}`);
   // the carrier's story: always in the same order, also for somebody who goes straight to the cold room, and the end only when all is found
   await run('carrier story',`const was=F.dump(),A=CARRIER,vox=document.getElementById('vox'),N=[1,2,3,4,5,6,7].map(i=>'fleet'+i),T=LOOT.items.filter(q=>q.where=='wreck'&&q.d.t=='part'),bad=[],want=(ok,s)=>{if(!ok)bad.push(s)};
