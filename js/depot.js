@@ -7,7 +7,7 @@ const{PIECES,ITEMS}=ROOMS,HUL='#dbe3e2',PET='#8399a0',PEARL='#e3e8e6',INK='#1d3a
 const PAD=5.02,HIGH=5.3;             // how high the pad is above the floor, and the whole building
 const CREWS={depotS:3,depot:6};      // how many mine drones each warehouse has room for (Tyler, Dec 28 2026)
 const BAY=.75,ROWS=[.16,.94,1.72];   // a rack: how wide one bin is, and where the three shelves are
-const GOODS={iron:['Iron','#c2552f'],sand:['Sand','#e3c67c'],copper:['Copper','#2a9f83'],food:['Food','#7fb04a'],goods:['Goods','#d9789a']};
+const GOODS={iron:['Iron','#c2552f'],sand:['Sand','#e3c67c'],copper:['Copper','#2a9f83'],food:['Seeds','#7fb04a'],goods:['Goods','#d9789a']};
 
 /* ---------- the roof: a pad on a smooth stem, with four ribs that run down to the corners ---------- */
 // e: how far the walls are from the middle
@@ -172,16 +172,18 @@ function rack(k,c,n=4){
     })
   }
 }
-// what is in a bin of food
+// what is in a bin of seeds
 function produce(){
-  const k=new MODELS.Kit;
+  const k=new MODELS.Kit,P=[[0,0],[.1,0],[.125,.03],[.128,.11],[.1,.165],[.078,.19],[.095,.215]];
   k.indoor=true;
-  for(let i=0;i<20;i++){
-    const h=MODELS.hash,x=((i%5)-2)*.115+(h(i,1)-.5)*.04,z=((i/5|0)-1.5)*.15+(h(i,2)-.5)*.05,c=['#d8453a','#f08a2c','#6fa83f','#f2c230'][(i*7+(i/5|0))%4];
-    k.sp(.075+h(i,3)*.018,x,.17+h(i,4)*.05,z,c,0,1,.92,1,10);
-    if(i%3==0)k.st([x,.24,z],[x+.01,.29,z],.008,'#4a7a35',4)
+  // six little sacks, open at the top, each with other seeds in it
+  for(let i=0;i<6;i++){
+    const h=MODELS.hash,x=(i%3-1)*.205+(h(i,1)-.5)*.02,z=((i/3|0)-.5)*.29+(h(i,2)-.5)*.03,c=Object.values(PLOTS.GRAIN)[[0,2,6,4,7,1][i]];
+    k.la(P,x,.03,z,i%2?'#d8b987':'#c9a673',0,16,17);
+    k.to(.082,.006,x,.216,z,i%3?'#e2603f':'#2a9f83',0,PI/2,0,TAU,14);
+    k.sp(.084,x,.225,z,c,0,1,.42,1,10);
+    k.fine(()=>{for(let j=0;j<9;j++){const a=j*2.4,r=.066*Math.sqrt(j/9);k.sp(.012,x+S(a)*r,.258-r*.16,z+C(a)*r,c,0,1,.7,1.2,5)}})
   }
-  k.bx(.6,.12,.62,0,.08,0,'#5f8f3a');
   return k
 }
 
@@ -310,7 +312,7 @@ function courier(){
 
 /* ---------- the pieces ---------- */
 const H=PI/2;
-for(const t in GOODS)ITEMS['rack'+t]={n:GOODS[t][0]+' shelves',w:3.2,d:.92,h:2.82,mk:k=>rack(k,GOODS[t][1]),fit:g=>DEPOT.fill(t,g)};
+for(const t in GOODS)ITEMS['rack'+t]={n:t=='food'?'Seed shelves':GOODS[t][0]+' shelves',w:3.2,d:.92,h:2.82,mk:k=>rack(k,GOODS[t][1]),fit:g=>DEPOT.fill(t,g)};
 for(const t of['iron','sand','copper'])ITEMS['bins'+t]={n:'Small '+GOODS[t][0].toLowerCase()+' shelves',w:1.6,d:.92,h:2.82,mk:k=>rack(k,GOODS[t][1],2),fit:g=>DEPOT.fill(t,g,few)};
 Object.assign(ITEMS,{
   sbay:{n:'Small delivery station',w:1.24,d:1.24,h:2.98,round:1,mk:bayS,dyn:[{mk:k=>crate(k,0,0,0,.5,.36,.4,'#d9622f'),an(){}}],fit:g=>{g.userData.an[0][0].position.y=.42}},

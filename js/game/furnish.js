@@ -48,7 +48,8 @@ const STYLES={
   cook:{n:'Kitchen',f:n=>[
     ['group','kitchen'],['mid','table'],...(n>1?[['mid','kisl']]:[]),...(n>2?[['mid','table']]:[]),['clock'],...extras(n)]},
   live:{n:'Living room',f:n=>[
-    ['group','living'],...(n>1?[['wall','shelf'],['wall','tank']]:[]),['wall','lampf','corner'],
+    // without the plans for a television everybody sits round a table instead
+    ...(TECH.no('tv')?[['wall','sofa'],['mid','coffee'],['wall','armch','corner']]:[['group','living']]),...(n>1?[['wall','shelf'],['wall','tank']]:[]),['wall','lampf','corner'],
     ...(n>2?[['wall','sofal','corner'],['chat'],['wall','shelf'],['wall','armch','corner'],['wall','lampf','corner']]:[]),...extras(n)]},
   dorm:{n:'Dorm',f:n=>[
     ...some(n*2,['group','bunks']),['wall','locker'],['wall','lampf','corner'],['rug','rug2'],...extras(n)]},
@@ -267,12 +268,12 @@ function planner(R,rnd){
       if(L.length&&L[0].v>-1.9)put(t,L[0].L[0].x,L[0].L[0].z,0)
     },
     pot(){
-      const fresh=POTS.filter(t=>!have(t));
-      step.wall(pick(fresh.length?fresh:POTS),rnd()<.45?'window':'corner')
+      const open=POTS.filter(t=>!TECH.no(t)),fresh=open.filter(t=>!have(t));
+      step.wall(pick(fresh.length?fresh:open),rnd()<.45?'window':'corner')
     },
     pic(){
-      const fresh=PICS.filter(t=>!have(t));
-      hang(pick(fresh.length?fresh:PICS),1.68)
+      const open=PICS.filter(t=>!TECH.no(t)),fresh=open.filter(t=>!have(t));
+      if(open.length)hang(pick(fresh.length?fresh:open),1.68)
     },
     clock(){if(!have('clock'))hang('clock',2)}
   };

@@ -234,7 +234,7 @@ function air(){
 }
 const eats=()=>base.it.some(q=>ITEMS[q.t].eat&&works(q));
 // a new game on its way to its first small town: nobody waits for happiness or for tomorrow, only for what there is to build
-const young=()=>G.fh>0&&COLONY.here&&COLONY.L.length<TUNE.town&&beds()>=COLONY.L.length&&has('clean')&&eats();
+const young=()=>G.fh>0&&COLONY.here&&COLONY.L.length<TUNE.town&&beds()>=COLONY.L.length&&(G.craft||has('clean')&&eats());
 // the oxygen the whole small town will need, you too
 const airTown=()=>{
   const h=POWER.bases.find(h=>h.g.on&&SUPPORT.air(h).make),a=h&&SUPPORT.air(h);
@@ -295,7 +295,7 @@ function goal(){
   const n=COLONY.L.length;
   if(G.dev||!COLONY.here||POWER.dim())return null; // nothing counts in the dark, so power comes first
   if(GUESTS.ask.length)return[GUESTS.word(),100]; // the message about them is easy to miss, and nobody else asks meanwhile
-  if(n>=TUNE.town)return null;
+  if(n>=TUNE.town||G.craft)return null; // with the survival rules the town grows as you like, and the panel says what helps
   if(!MORALE.boats()){
     const v=MORALE.now.v,need=MORALE.TUNE.steps[1][0];
     return[`New people come when happiness is ${need}, and it is ${v}. ${cheer()}`,v/need*100]
@@ -321,7 +321,7 @@ function dream(){
    seconds the goal line goes on without it. After the Magpie it is the step `tower` in guide.js */
 const TOP={galleon:'round',wreck:'stop',atlantis:'grand',harbor:'shops'},HEAD=900;
 function headline(){
-  if(!TECH.tree()||G.dev||GUIDE.at)return null;
+  if(!TECH.tree()||G.dev||GUIDE.at||G.craft&&!COLONY.here)return null; // on your own there is no town to build
   const l=Object.keys(TOP).filter(l=>LOOT.made.has('pack-'+l)).pop(),t=l&&ROUND.now(TOP[l]);
   if(!t||TECH.no(t)||built(t)||built(TOP[l])||(G.said['top'+l]||0)>HEAD)return null;
   top=l;

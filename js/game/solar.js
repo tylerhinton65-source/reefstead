@@ -58,6 +58,8 @@ function step(dt){
     if(!SOLARKIT.SHAPE[b.t])continue;
     face(b.g,b,b.faced?Math.min(1,dt*1.5):1);
     b.faced=any=true;
+    // far away the silver lines are thinner than a pixel and would flicker, so there the cells are plain
+    if(cam.position.distanceTo(b.g.position)>(level>1?28:42))b.g.userData.an[0][0].traverse(o=>{if(o.userData.fine)o.visible=false});
     if(swims)bump(b)
   }
   // their shadows are drawn again after every few degrees

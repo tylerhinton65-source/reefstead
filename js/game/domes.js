@@ -156,7 +156,8 @@ const V={
     side(['cksink','ckstove']),[['kitchen',0]]],
   nook:[side(['ckfrid','cksink','ckstove']),side(['cksink','ckstove'])], // for a small dome, so a table fits too
   tv:[[['ctv',0],['rug',0,0,1.75],['coffee',0,0,1.75],['csofaS',0,4,3.3]],[['ctv',0],['rug',0,0,1.7],['coffee',0,0,1.7],['sofa',0,4,3.05]],
-    [['ctv',0],['sofa2',0,4,2.5]],[['tv',0],['sofa2',0,4,2.3]]],
+    [['ctv',0],['sofa2',0,4,2.5]],[['tv',0],['sofa2',0,4,2.3]],
+    [['csofa',0],['coffee',0,0,1.75]],[['sofa',0],['coffee',0,0,1.6]]], // and without the plans for a television
   sofa:[[['csofa',0]],[['sofa2',0]],[['armch',0]]],
   long:[[['clong',0]],[['csofa',0]],[['sofa2',0]]],
   bench:[[['cbench',0]],[['armch',0]]],
@@ -255,10 +256,12 @@ function plan(m,style,seed,skip){
     const L=[...new Set(Q.flatMap(q=>covers(m,q)))],more=L.filter(n=>!full.has(n)).length;
     return L.some(n=>panes.has(n))||more&&full.size+more>most?-1:more
   };
+  // what is still locked is left out, and a group without its main piece makes room for the next one
+  const may=q=>!TECH.no(q[0]),groups=list=>list.filter(L=>L.every(q=>may(q)||ITEMS[q[0]].flat));
   // must: the one thing this room is for goes in front of glass rather than not at all
   function wall(list,must){
     const from=rnd()*TAU;
-    for(const any of must?[0,1]:[0])for(const L of list){
+    for(const any of must?[0,1]:[0])for(const L of groups(list)){
       let b=null;
       for(let i=0;i<72;i++){
         const a=from+i/72*TAU,Q=onWall(L,a);
@@ -275,15 +278,16 @@ function plan(m,style,seed,skip){
     if(!list)return;
     const a=Math.floor(rnd()*8)*PI/8;
     for(let i=0;i<8;i++){
-      const r=a+i*PI/8,Q=list.map(([t,x,z,q])=>({t,x:X+x*Math.cos(r)+z*Math.sin(r),z:Z-x*Math.sin(r)+z*Math.cos(r),r:r+q*PI/2}));
+      const r=a+i*PI/8,Q=list.filter(may).map(([t,x,z,q])=>({t,x:X+x*Math.cos(r)+z*Math.sin(r),z:Z-x*Math.sin(r)+z*Math.cos(r),r:r+q*PI/2}));
       if(free(Q,1))return put(Q)
     }
   }
+  const pots=POTS.filter(t=>!TECH.no(t));
   rnd();
   for(const[j,[k,a,c=1]]of STYLES[style](n).entries()){
     if(k=='mid')mid(a);
     else if(k=='wall')for(let i=0;i<c;i++)wall(a,!j&&!i);
-    else for(let i=0;i<a;i++)wall(one(POTS[Math.floor(rnd()*POTS.length)]))
+    else for(let i=0;i<a;i++)wall(one(pots[Math.floor(rnd()*pots.length)]))
   }
   return out
 }
