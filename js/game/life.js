@@ -158,7 +158,7 @@ function status(h){
   return[
     WATER.status(g),
     ripe?`Food: ${ripe} ready`:L.length?'Food: growing':FARMING.idle()?'Food: not planted':'Food: none'
-  ].map(s=>s.replace(/ /g,'\u00a0')).join('  ')
+  ].filter(Boolean).map(s=>s.replace(/ /g,'\u00a0')).join('  ')
 }
 const TEXT={
   oxygen:`Makes air for ${OXYGEN} people in this base. Close by, it fills your tank outside too.`,

@@ -1,4 +1,4 @@
-/* ---------- Grow plots you place yourself, and the seed pouch: what they look like ----------
+/* ---------- Grow plots you place yourself, and a pouch of seeds: what they look like ----------
    Tyler, Dec 29 2026: farming "where you place the plots and put the seeds in". The rules are in js/game/farming.js (what grows in a plot)
    and js/game/seeds.js (the seeds, and putting them in the soil). One global: PLOTS. Load after life.js and furniture.js.
    In ITEMS a plot is anything with `grow`: the places [x,z] where one plant each can stand, on soil that lies gy high.
@@ -22,7 +22,7 @@ const wavy=(g,h)=>{
 };
 
 /* ---- a pot for one plant ---- */
-ITEMS.potgrow={n:'Planter pot',w:.56,d:.56,h:.6,round:1,grow:[[0,0]],gy:.4,mk(k){
+ITEMS.potgrow={n:'Planter pot',w:.56,d:.56,h:.6,round:1,pot:1,grow:[[0,0]],gy:.4,mk(k){
   k.la([[0,.03],[.17,.03],[.19,.05],[.245,.33],[.275,.35],[.28,.42],[.262,.435],[.24,.42],[.232,.38],[0,.38]],0,0,0,CORAL,0,40,GLOSS);
   k.to(.249,.009,0,.31,0,TEAL,.9,PI/2,0,TAU,40);
   k.add(wavy(new T.CircleGeometry(.236,24).rotateX(-PI/2),.008),SOIL,0,k.m(0,.396,0),20);

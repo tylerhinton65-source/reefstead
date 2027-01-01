@@ -341,7 +341,8 @@ addEventListener('keydown',e=>{
   if(D.sub){if(e.code=='Space'||e.code.startsWith('Arrow'))e.preventDefault();return}
   if(!D.on&&!ride&&!e.repeat&&TOOLBAR.key(e.code))return;
   if(ride&&TRAIN.c){if(e.code=='Space'||e.code.startsWith('Arrow'))e.preventDefault();return}
-  if(e.code=='KeyV'&&!e.repeat&&(aerial()||!D.on)){D.on?diveOut():diveIn();return}
+  // only the mask button goes up in a story game: V was too easy to hit by accident (Tyler, Jan 1 2027). V still brings you back
+  if(e.code=='KeyV'&&!e.repeat&&(!G.story||!D.on)){D.on?diveOut():diveIn();return}
   if(!D.on||ride)return;
   if(e.code=='Space'||e.code.startsWith('Arrow'))e.preventDefault();
   if(e.repeat)return;
@@ -539,6 +540,13 @@ function drawTray(){
     i.alt='';
     s.textContent=open(k)?d.name:`${d.need} residents`;
     b.append(i,s);
+    // this list is for the view from above, and it has to say what is locked as well (Tyler, Jan 1 2027)
+    if(G.story&&TECH.no(k)){
+      LOCKS.mark(b,k);
+      b.setAttribute('aria-label',d.name+', locked');
+      b.onclick=()=>say(TECH.no(k));
+      return b
+    }
     if(G.story&&open(k)&&COST[k]){
       const c=document.createElement('div');
       c.className='cost';

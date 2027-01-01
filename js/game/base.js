@@ -305,7 +305,7 @@ function itemG(t){
 }
 // what grows in a plot, all of it or only the plant at place `one`, around where that stands. Four plants of a kind take turns
 function cropB(t,c,s,one){
-  const d=ITEMS[t],z=d.zoom||(d.out?1.55:d.big?1.25:1),j=one==null?t+c+s:'one'+c+s+one%4+z+!!d.out;
+  const d=ITEMS[t],z=d.pot&&CROPS[c].tree?.72:d.zoom||(d.out?1.55:d.big?1.25:1),j=one==null?t+c+s:'one'+c+s+one%4+z+!!d.out;
   if(CB[j])return CB[j];
   const k=new Kit;
   k.indoor=!d.out;
@@ -702,7 +702,7 @@ function walk(dt){
     lampR.position.lerp(RAMP(c.m.t)?va.set(p.x,p.y+.6,p.z):va.set(c.i*CE,c.m.y0+c.l*LV+2.1,c.k*CE),Math.min(1,dt*5));
     lampR.intensity=mix(lampR.intensity,mix(11,12,day)*(POWER.on(c.m)||EVERLIGHT.near(p)?1:.06)*(HALL(c.m.t)?.5:1),Math.min(1,dt*4))
   }
-  $('sDep').textContent=toFeet(Math.max(1,62-p.y),1);
+  $('sDep').textContent=depthText(p.y);
   HANDS.step(dt,t,0,innerWidth<innerHeight);
   baseAim(dt);
   homeMark()

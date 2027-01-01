@@ -58,7 +58,7 @@ const HEAD=.8; // the way every turbine faces: into the one current that runs th
 const flow=(x,z)=>ss(.32,.68,fbm(x*.021+50,z*.021+9));   // 0 calm water, 1 strong current
 const HEAT=60; // a geothermal plant, day and night
 const makes=(t,x,z,d=day*WEATHER.sun())=>t=='geo'?HEAT:t=='turbine'?Math.round(8+8*flow(x,z)):SUN[t]?Math.round(SUN[t]*d):0;
-// new games start with the sun alone: the turbine comes with the Magpie's pack (tech.js)
+// new games start with the sun alone: the turbine comes with the aircraft carrier's pack (tech.js)
 const late=()=>!!G.craft&&!!TECH.no('turbine');
 const first=()=>late()?'solar':'turbine',RAFT=SOLARKIT.word, // solar panel, or solar raft
   word=()=>late()?'a '+RAFT:'a turbine',either=()=>late()?'a '+RAFT:'a turbine or a '+RAFT;
@@ -481,7 +481,7 @@ function show(){
   if(g.full!=null){
     const d=g.make-g.use,cap=holds(g.bat),left=g.full*cap;
     cell(PE.b,Math.round(g.full*100)+'%',g.full,0,1,d<0?g.full<.15?'low':'bat':'',
-      `${kwh(left)}/${kwh(cap)} kWh`+(d<0&&g.on?`, ${Math.max(1,Math.round(left/-d/HOUR))} h left`:g.full<.995&&(d>0||!g.on&&g.make)?', filling':''))
+      `${kwh(left)}/${kwh(cap)} kWh`+(d<0&&g.on?`, ${Math.max(1,Math.round(left/-d/HOUR))} h left`:''))
   }
   PE.o.s.hidden=!h.rooms;
   if(h.rooms){
@@ -533,8 +533,8 @@ function dim(){
 function dusk(cost){
   if(!G.craft||GUIDE.at||city.time<.42||city.time>.68)return null;
   if(!grids.some(g=>g.rooms&&g.on&&g.own.some(q=>WARM.isHeat(q.t))&&nightLack(g)>0))return null;
-  const t=TECH.no('turbine')?'battery':'turbine',c=cost(t);
-  return short(t)?c:[t=='turbine'?'Build a current turbine before dark, or the heaters go off':'Build a battery before dark, or the heaters go off',c[1]]
+  const t=late()?grids.some(g=>g.rooms&&mean(g)<g.use)?sun():store():'turbine',c=cost(t);
+  return short(t)?c:[`Build a ${(TYPES[t]?TYPES[t].name:PN(t)).toLowerCase()} before dark, or the heaters go off`,c[1]]
 }
 function goal(cost){
   const has=t=>city.b.filter(b=>b.t==t).length;
@@ -567,6 +567,11 @@ document.body.classList.toggle('solo',SOLO);
 const MEAN=7.6/14;
 const mean=g=>g.old+g.gen.reduce((a,b)=>a+(SUN[b.t]?SUN[b.t]*MEAN:makes(b.t,b.x,b.z)),0);
 // kWh a base will be short of in one night, with its batteries full
+/* A town on sun and batteries alone, before the carrier's pack brings the turbine: once it is big, the Magpie's large ones are what to
+   build, or you would be asked for eight small ones in a row */
+const most=f=>Math.max(0,...grids.filter(g=>g.rooms).map(f));
+const store=()=>!TECH.no('batbig')&&most(nightLack)>STORE*3?'batbig':'battery';
+const sun=()=>!TECH.no('solarbig')&&most(g=>g.use-mean(g))>SUN.solar*MEAN*2?'solarbig':'solar';
 const nightLack=g=>(g.use-g.old-g.gen.reduce((a,b)=>a+(SUN[b.t]?0:makes(b.t,b.x,b.z)),0))*NIGHT-holds(g.bat);
-return{kw,charged,pace,skip,under,at:()=>D.on&&!D.sub&&!ride&&!D.in?(q=>q&&kin(q))(here())||null:null,cell,nightLack,dusk,mean,first,word,dim,dark:mDark,mats:[mPaneOff,mLeafOff],isBat,isSun:t=>!!SUN[t],HEAD,step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){return aimText},get bases(){return bases},get ends(){return ends},dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
+return{kw,charged,pace,skip,under,at:()=>D.on&&!D.sub&&!ride&&!D.in?(q=>q&&kin(q))(here())||null:null,cell,nightLack,dusk,mean,store,sun,first,word,dim,dark:mDark,mats:[mPaneOff,mLeafOff],isBat,isSun:t=>!!SUN[t],HEAD,step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){return aimText},get bases(){return bases},get ends(){return ends},dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
 })();
