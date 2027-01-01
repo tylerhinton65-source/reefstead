@@ -39,20 +39,21 @@ const PACKS={
 };
 /* Most of what makes a home nicer waits for a landmark too (Tyler, Jan 1 2027: "The majority of our blueprints should be restricted at this
    point"). Open from the start: rooms, windows, sun power, batteries, air, water, heat, farming, mines, a small warehouse, beds, and one
-   plain piece of each kind of furniture. Only in games with `tree` 4. The tutorial needs nothing from this list. Your first subs, the
-   arrivals dock and the dorm come with the carrier (Tyler, same day): until then you live alone */
+   plain piece of each kind of furniture. Only in games with `tree` 4. The tutorial needs nothing from this list. What only waits with
+   the survival rules is in CRAFTED */
 const MORE={
   galleon:['tv','tank','sofa2','sofal','cdesk','clock','art','artc','artw','rug2','sign','t_shelf','t_side','t_low','t_globe','t_scope','t_hour','t_bottle',
-    't_type','t_books','t_row','t_lamp','t_candles','t_lantern','depot','rackfood','binsiron','binssand','binscopper','sbay','cart'],
-  wreck:['tadpole','quay','silker','pad','dorm','dormR','dormC','kdoors','kcorn','kwall','kshel','kisl','ckdoors','ckitch','cisl','cbooth',
+    't_type','t_books','t_row','t_lamp','t_candles','t_lantern','depot','rackfood','binsiron','binssand','binscopper'],
+  wreck:['kdoors','kcorn','kwall','kshel','kisl','ckdoors','ckitch','cisl','cbooth',
     'flood','lampo','t_radio','t_pens','t_cup','t_photo','t_clock'],
   atlantis:['seaplot','cbed','cnook','cward','clong','cshelf','ctv','mfount','mdiver','artm','t_plinth','t_case','t_round','t_ledges','t_snow','t_glassjar'],
-  harbor:['maker','rackgoods','towels','artp','t_cookies','t_tea','t_chess','t_sub','t_whale','t_octo','t_cradle','t_game','t_music','t_diver','t_plane'],
+  harbor:['maker','sbay','cart','rackgoods','towels','artp','t_cookies','t_tea','t_chess','t_sub','t_whale','t_octo','t_cradle','t_game','t_music','t_diver','t_plane'],
   babylon:['monst','snake','palm','cactus','ftree','cplant','gbed','gpot','cbench','clow','t_cacti','t_bonsai','t_fruit','t_vase','t_coral','t_shells']
 };
 // with the survival rules power from the sea and far cables wait as well: the pylon for the Magpie (Tyler, Dec 30 2026), the turbine for the
 // carrier (Jan 1 2027). Without those rules the turbine is the first power there is
-const CRAFTED={pylon:'galleon',turbine:'wreck'};
+// The first sub and everything for colonists wait for the carrier too (Tyler, Jan 1 2027): the time before it is survival craft, on your own
+const CRAFTED={pylon:'galleon',turbine:'wreck',tadpole:'wreck',quay:'wreck',silker:'wreck',pad:'wreck',dorm:'wreck',dormR:'wreck',dormC:'wreck'};
 const SIZES=/^(c[a-z]+)[SLWF]$/; // curved pieces come in four sizes (js/curved.js), all locked together
 const plain=id=>id.replace(SIZES,'$1');
 const moreOf=id=>G.tree>3?Object.keys(MORE).find(l=>MORE[l].includes(plain(id))):undefined;
@@ -90,7 +91,7 @@ function settle(){
   G.tree=4
 }
 // everything a landmark opens in a new game
-const given=l=>[...PACKS[l].opens.filter(id=>!moreOf4(id)),...MORE[l]||[],...Object.keys(CRAFTED).filter(id=>CRAFTED[id]==l)];
+const given=l=>[...PACKS[l].opens.filter(id=>!CRAFTED[id]),...MORE[l]||[],...Object.keys(CRAFTED).filter(id=>CRAFTED[id]==l)];
 const moreOf4=id=>Object.values(MORE).some(L=>L.includes(plain(id)));
 // opened by something that opened it when this game began
 const kept=id=>{

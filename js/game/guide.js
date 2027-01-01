@@ -613,7 +613,7 @@ function loadG(s){
   line=null
 }
 const nth=n=>STEPS.findIndex(s=>s.id==n);
-return{step,home,goal,paint,note,wants,shelf,signal,sign,dump:dumpG,load:loadG,STEPS,get at(){return id},get unpicked(){return!!id&&!picked&&nth(id)<=nth('pick')},get won(){return won>0},
+return{step,home,goal,paint,note,wants,shelf,signal,sign,dump:dumpG,load:loadG,STEPS,fits,get at(){return id},get unpicked(){return!!id&&!picked&&nth(id)<=nth('pick')},get won(){return won>0},
   // the clock stands still until the first dive
   get early(){return on()&&['crate','deck'].includes(id)&&!!D.boat},
   // why you can't dive yet, or '': first the crate, then PAM finishes what she is saying (Tyler, Dec 31 2026: no jumping off "before PAM is done talking")
