@@ -206,7 +206,8 @@ const mine=()=>TECH.tree()?!TECH.opened('galleon'):carrying();
 const has=n=>()=>TECH.tree()&&TECH.count('galleon')>=n;
 LORE.add('galleon',[
   {say:'magpie',when:()=>GALLEON.indoors(local.x,local.y,local.z)},
-  {say:'magpielog1',log:1,after:'magpie',title:'PAM reads the captain\'s log'},
+  {say:'magpiefound',log:1,after:'magpie',title:'PAM',skip:()=>LORE.said('magpielog1')},
+  {say:'magpielog1',log:1,after:'magpiefound',title:'PAM reads the captain\'s log'},
   // no word about the storm before half of the artifacts are found (Tyler, Dec 31 2026). The captain's log may have told it by then
   {say:'magpiestorm',after:'magpie',when:has(5),skip:()=>LORE.said('magpielog2')},
   {say:'magpielog2',log:2,after:'magpielog1',title:'PAM reads the captain\'s log'},
