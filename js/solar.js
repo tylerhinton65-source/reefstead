@@ -29,7 +29,7 @@ function rim(k,s,x,r,b){
 /* the foot: a low drum the cables plug into, a collar with a thin line of light, and a mast. s: how large, top: where the joint sits */
 function foot(k,s,top){
   inside(k,k.m(0,0,0,0,0,0,s,s,s),()=>{
-    k.la([[0,1.02],[.95,1],[1.5,.9],[2,.66],[2.34,.2],[2.46,-1]],0,0,0,HUL,0,48);
+    k.la([[0,1.02],[.95,1],[1.5,.9],[2,.66],[2.34,.2],[2.42,-1],[0,-1]],0,0,0,HUL,0,48);
     k.to(1.99,.05,0,.69,0,COR,0,PI/2,0,TAU,48);
     k.to(1.2,.03,0,.985,0,TEA,1,PI/2,0,TAU,40);
     k.fine(()=>{

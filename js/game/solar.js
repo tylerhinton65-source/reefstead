@@ -63,5 +63,7 @@ function step(dt){
   // their shadows are drawn again after every few degrees
   if(any&&fell.angleTo(sunAt)>.09){fell.copy(sunAt);dirtyShadow=true}
 }
-const api={step,hold:h=>face(h.g,null,1),moves:false,get sun(){return sunAt}};
+const api={step,hold:h=>face(h.g,null,1),moves:false,
+  // for its picture in the build menu: turned to you
+  pose(g,t){if(!SOLARKIT.floats&&SOLARKIT.SHAPE[t])g.userData.an[0][0].rotation.set(.75,0,0)},get sun(){return sunAt}};
 return api})();
