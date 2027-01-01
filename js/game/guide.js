@@ -171,7 +171,7 @@ const STEPS=[
     say:()=>needs('oxygen'),tip:()=>needsTip('oxygen','It fits inside or beside your base')},
   // the evening gets cold, and a cold night is the first real trouble: warmth comes before water
   {id:'heat',in:3,cr:1,piece:'heater',want:'heater',done:()=>has('heater')&&lit()&&!!COLONY.runs('heater'),wait:900,
-    say:()=>needs('heater'),tip:()=>needsTip('heater','One keeps six rooms warm')},
+    say:()=>needs('heater'),tip:()=>needsTip('heater','One keeps five rooms warm')},
   {id:'tide',in:3,cr:1,piece:'tidefilter',want:'tidefilter',done:()=>COLONY.here||tide(),wait:900,
     say:()=>!lit()?'Bring your power back':placed('tidefilter')?'Give your water filter power':make('tidefilter','Build a water filter outside'),
     tip:()=>!lit()?`Add ${aGen()} or a battery close by`:placed('tidefilter')?'Move it closer, or make more power':hint('tidefilter','On the sand, close to your base')},
