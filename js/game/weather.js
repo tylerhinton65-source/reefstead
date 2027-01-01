@@ -274,8 +274,8 @@ function put(q){
   q.g=LOOT.box('chest');
   q.a=q.o?1:0;
   lid(q);
-  q.g.position.set(q.x,q.y-.24,q.z);
-  q.g.rotation.set(.2,q.r,.24);
+  q.g.position.set(q.x,q.y-.04,q.z);
+  q.g.rotation.set(.12,q.r,.13);
   scene.add(q.g);
   finds.push(q)
 }

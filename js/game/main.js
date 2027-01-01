@@ -12,11 +12,11 @@ const dump=()=>({
   ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...CARRY.dump(),...CARGO.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...WEATHER.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...TRAPS.dump(),...PINS.dump(),...WARM.dump(),...PONY.dump(),...WEAR.dump(),...GUIDE.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
-  ...(G.story?{nd:NEEDS.dump(),...FOOD.dump(),...SEEDS.dump(),inv:INV.dump(),...SUPPORT.dump(),...CAMP.dump()}:{}),
+  ...(G.story?{nd:NEEDS.dump(),...FOOD.dump(),...SEEDS.dump(),inv:INV.dump(),...SUPPORT.dump(),...CAMP.dump(),...VISIT.dump()}:{}),
   wl:WILDS.dump(),
   ...WAYPOINTS.dump(),
   subs:fleet.map(e=>[e.i,...e.s.p.toArray(),e.s.yaw,...ABOARD.dump(e)].map(v=>+v.toFixed(2))),
-  ...(G.story?{story:1,...(SHIP.b?{boat:1}:{}),...(INTRO.due?{of:1}:{}),res:{...G.res},air:G.air,p:[...(FILM.was||D).p.toArray(),(FILM.was||D).yaw].map(v=>+v.toFixed(2)),in:D.in&&!D.camp?1:0,told:G.told,told3:G.told3,kit:G.kit,hello:G.hello,said:{...G.said},...(G.tree?{tree:G.tree}:{}),...(G.domes?{dm:2}:{}),...(G.show?{city:G.show}:{}),...CHIMES.dump(),...NOOKS.dump(),...VEIL.dump(),...BONES.dump(),...UNDER.dump()}:{})
+  ...(G.story?{story:1,...(SHIP.b?{boat:1}:{}),...(INTRO.due?{of:1}:{}),res:{...G.res},air:G.air,p:(VISIT.spot()||[...(FILM.was||D).p.toArray(),(FILM.was||D).yaw]).map(v=>+v.toFixed(2)),in:D.in&&!D.camp?1:0,told:G.told,told3:G.told3,kit:G.kit,hello:G.hello,said:{...G.said},...(G.tree?{tree:G.tree}:{}),...(G.domes?{dm:2}:{}),...(G.show?{city:G.show}:{}),...CHIMES.dump(),...NOOKS.dump(),...VEIL.dump(),...BONES.dump(),...UNDER.dump()}:{})
 });
 function save(){if(!menuUp)SAVES.write()}
 /* Older saves were made when hills stood round the home reef. Rooms keep their height and get longer legs, buildings find the ground
@@ -92,6 +92,7 @@ function load(s){
   city.all=!!s.all;
   city.time=s.time??.3;
   SHIP.set(G.story&&s.boat);
+  VISIT.set(G.story,s);
   const B=s.b.map(a=>TYPES[a[0]]?addB(...a,false):null);
   MONO.adopt(B);
   QUAY.adopt(B);
@@ -371,6 +372,7 @@ function step(dt){
   NEAR.step();
   podStep(dt);
   SHIP.step(dt,t);
+  VISIT.step(dt,t);
   CAMP.step(dt);
   if(D.on||ride)U.uC.value.copy(cam.position);else U.uC.value.set(V.x,900,V.z);
   if(hold)for(const[m,f]of hold.g.userData.an)f(m,t);
@@ -536,7 +538,7 @@ function step(dt){
   ABOARD.step(dt);
   fleetStep(dt,t);
   WAKE.step(dt);
-  SURFACE.update(dt,t,{on:D.on&&!ride&&(!D.in||D.boat)&&!D.dry,above:D.boat,time:city.time,day});
+  SURFACE.update(dt,t,{on:D.on&&!ride&&(!D.in||D.boat||VISIT.on)&&!D.dry,above:D.boat||VISIT.on,time:city.time,day});
   WEATHER.look();
   GULLS.step(dt,t);
   UNDER.step(dt,t);

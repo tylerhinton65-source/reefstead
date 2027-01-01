@@ -81,7 +81,7 @@ function page(again){
   e.id='invBases';
   for(const q of L)e.append(row(q,again));
   if(h){
-    const d=Math.hypot(h.x-D.p.x,h.z-D.p.z),r=mk('div','metal small base gauge',mk('h3','',SHIP.b?'Your boat':'Your pod',mk('small','',D.in?'You are here':toFeet(d)+' away')),
+    const d=Math.hypot(h.x-D.p.x,h.z-D.p.z),r=mk('div','metal small base gauge',mk('h3','',SHIP.b?'Your boat':'Your pod',mk('small','',D.in&&!D.camp?'You are here':toFeet(d)+' away')),
       mk('p','','Air, a bed and a workshop'));
     if(!D.in)r.append(mark('home',again));
     e.append(r)

@@ -176,6 +176,7 @@ function image(src){
 
 /* ---- where you are: the base whose stores stand open, or null out at sea ---- */
 function where(){
+  if(VISIT.on)return'The Lost and Found';
   if(D.in)return SHIP.b?'Your boat':'Your pod';
   const h=POWER.at();
   return h&&h.rooms?h.name||'Outpost':null
