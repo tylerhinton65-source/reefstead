@@ -137,6 +137,7 @@ function hudDraw(dt,t){
   }
   const marks=[];
   if(SHIP.b&&!inn)marks.push([SHIP.b.x,SHIP.b.z,'#ff8a5c',toFeet(p.distanceTo(SHIP.b.g.position)),1]);
+  if(VISIT.b&&VISIT.met&&!inn)marks.push([VISIT.b.x,VISIT.b.z,'#ffe08a',toFeet(Math.hypot(VISIT.b.x-p.x,VISIT.b.z-p.z)),0]);
   if(CAMP.b&&!inn){const d=Math.hypot(CAMP.b.x-p.x,CAMP.b.z-p.z);if(d>5)marks.push([CAMP.b.x,CAMP.b.z,'#ff8a5c',toFeet(d),0])}
   if(G.story||feetL.length||city.b.length){const[d,b]=homeOf(p);if(b&&!b.top&&!inn&&d>4)marks.push([b.x,b.z,'#ff8a5c',toFeet(d),1])}
   for(const e of fleet)if(e!=D.sub){const q=e.s.p,d=p.distanceTo(q);if(d>e.d.body.l+3)marks.push([q.x,q.z,'#6ff5e2',toFeet(d),0])}
@@ -178,7 +179,7 @@ function hudDraw(dt,t){
   x.lineTo(w/2,5);
   x.fill();
   x.font='700 17px Saira,sans-serif';
-  x.fillText(D.boat?'Sea level':toFeet(Math.max(1,62-p.y),1)+' deep',w/2,h-4);
+  x.fillText(D.boat||VISIT.on?'Sea level':depthText(p.y)+' deep',w/2,h-4);
   x.shadowBlur=0;
   const c=$('cut'),bz=beam.m.visible&&G.tgt;
   c.style.opacity=bz?1:0;

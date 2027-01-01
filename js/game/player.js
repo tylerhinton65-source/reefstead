@@ -50,7 +50,7 @@ function solidMap(id,like=id){
   }
   return VX[id]={a,W,Hh}
 }
-function solidAt(x,y,z){if(BELOW.deep)return BELOW.solid(x,y,z);return SHIP.solid(x,y,z)&&SHIP.b||CRAG.solid(x,y,z)||CAMP.solid(x,y,z)||solidIn(PLACES.sites,x,y,z)||solidIn(city.b,x,y,z)||ATLANTIS.solid(x,y,z)||GALLEON.solid(x,y,z)||CARRIER.solid(x,y,z)||PAINTED.solid(x,y,z)||CHIMES.solid(x,y,z)||NOOKS.solid(x,y,z)||BONES.solid(x,y,z)||HARBOR.solid(x,y,z)||BABYLON.solid(x,y,z)||UNDER.solid(x,y,z)}
+function solidAt(x,y,z){if(BELOW.deep)return BELOW.solid(x,y,z);return SHIP.solid(x,y,z)&&SHIP.b||VISIT.solid(x,y,z)||CRAG.solid(x,y,z)||CAMP.solid(x,y,z)||solidIn(PLACES.sites,x,y,z)||solidIn(city.b,x,y,z)||ATLANTIS.solid(x,y,z)||GALLEON.solid(x,y,z)||CARRIER.solid(x,y,z)||PAINTED.solid(x,y,z)||CHIMES.solid(x,y,z)||NOOKS.solid(x,y,z)||BONES.solid(x,y,z)||HARBOR.solid(x,y,z)||BABYLON.solid(x,y,z)||UNDER.solid(x,y,z)}
 function solidIn(L,x,y,z){
   for(const b of L){
     if(b.m||TYPES[b.t].own)continue; // a base piece: baseSolid knows it. Atlantis, the galleon, the carrier and the harbor: their own solid
@@ -262,6 +262,8 @@ function aimSpot(){
 function dive(dt){
   if(podGo)return podGlide(dt);
   if(SHIP.go)return SHIP.glide(dt);
+  if(VISIT.go)return VISIT.glide(dt);
+  if(VISIT.on)return VISIT.walk(dt);
   if(CAMP.go)return CAMP.sliding(dt);
   if(D.camp)return CAMP.walk(dt);
   if(D.boat)return SHIP.walk(dt);
@@ -314,7 +316,7 @@ function dive(dt){
   if(sp>3&&R()<dt*sp*1.1)bubble(p.x-fw.x*1.1,p.y-.7,p.z-fw.z*1.1,1,.25);
   D.breath-=dt;
   if(D.breath<0){D.breath=4+R()*2;SOUND.breath();bubble(p.x+fw.x*.7,p.y-.15,p.z+fw.z*.7,5,.18)}
-  $('sDep').textContent=toFeet(Math.max(1,62-p.y),1);
+  $('sDep').textContent=depthText(p.y);
   baseAim(dt);
   if(G.story)gather(dt);
   homeMark();

@@ -67,8 +67,8 @@ grand:'A giant glass dome with a great tree in the middle and balconies all arou
 pyr:'A pyramid you can walk into, with your story on its walls.',
 // power
 turbine:'Makes power day and night from the current. Some spots are stronger than others.',
-solar:'Floats on the surface and makes power by day. Add a battery for the night.',
-solarbig:'Big panels that follow the sun. A lot of power by day, none at night.',
+solar:(SOLARKIT.floats?'Floats on the surface':'Turns to the sun')+' and makes power by day. Add a battery for the night.',
+solarbig:(SOLARKIT.floats?'Big panels that follow':'A large flower of panels that follows')+' the sun. A lot of power by day, none at night.',
 geo:'A lot of power, day and night, but only on top of a hot vent.',
 battery:'Keeps spare power for the night. One is about right for a small base.',
 batbig:'A whole bank of batteries, for a city that never sleeps.',

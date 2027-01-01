@@ -63,8 +63,7 @@ function list(v=!D.menu,first){ // first: from the page with all the shelves
     if(D.card)closeCard();
     if(bp||hold)cancel();
     if(G.story&&!base.m.length)tab='rooms';
-    tab=GUIDE.shelf()||tab;
-    if(GUIDE.shelf())CATALOG.go(tab);else if(first)CATALOG.home();
+    if(first)CATALOG.home(); // never straight to the piece that glows: you may be after something else (Tyler, Jan 1 2027)
     unlock()
   }
   D.menu=v;
@@ -254,7 +253,7 @@ function goal(w){
   if(FIX.sealed().length)return['Your room needs a door. '+FIX.HOWDOOR(),100];
   if(!base.m.some(m=>m.old)&&!city.b.some(b=>POWER.isGen(b.t))){
     const t=POWER.first();
-    return short(t)?w(t):[up(how(`Power and air, then the ${t=='solar'?'solar raft':'turbine'}`)),100]
+    return short(t)?w(t):[up(how(`Power and air, then the ${t=='solar'?SOLARKIT.word:'turbine'}`)),100]
   }
   return null
 }

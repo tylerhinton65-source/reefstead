@@ -20,9 +20,12 @@ const SAVES=(()=>{
   const own=n=>{const L=list().map(g=>nameOf(g.s));let q=n,i=2;while(L.includes(q))q=n+' '+i++;return q};
   // Seconds played in this game, saved as `pt`. Pausing, menus and photo mode don't count. Games from before start from what hunger counted
   let played=0;
-  // Two groups in the list while the game is being made: real playthroughs, and quick tests. Saved as `keep`, 1 or 0.
-  // Nobody has to sort: a save point starts with the playthroughs, everything else with the tests
-  const kept=s=>!!(s.keep??s.point);
+  /* Three groups in the list while the game is being made, each in its own color (Tyler, Dec 29 2026 and Jan 1 2027): real playthroughs, good
+     places to test from, and the rest. Saved as `keep`: 1, 2 or 0. Nobody has to sort: a save point starts with the playthroughs, all else with
+     the rest. Nothing moves or goes away by itself */
+  const GROUP=[[1,'Playthroughs','The games you are really playing','play'],[2,'Good for testing','Places to start a test from','test'],
+    [0,'Everything else','Quick tries and old games','rest']];
+  const kept=s=>s.keep??(s.point?1:0),groupOf=v=>GROUP.find(q=>q[0]==v)||GROUP[2];
   let keep; // what the game on the screen has
   const clock=dt=>{if(!menuUp&&cur)played+=Math.min(dt,1)};
   const timeOf=s=>s.pt??(s.nd&&s.nd.t)??0;
@@ -47,7 +50,7 @@ const SAVES=(()=>{
   }
 
   const journal=()=>{const j=$('jr');return!!j&&!j.hidden};
-  const shut=()=>{INV.toggle(false,true);if(WILDS.open)WILDS.toggle(false);if(journal())LOOT.toggle(false);if(CREW.open)CREW.toggle(false);TECH.toggle(false)};
+  const shut=()=>{INV.toggle(false,true);if(WILDS.open)WILDS.toggle(false);if(journal())LOOT.toggle(false);if(CREW.open)CREW.toggle(false)};
   // Put a game on screen. If it will not open, its save is left alone and play goes on in a new one.
   function show(s,k,n){
     busy=true;
@@ -61,7 +64,7 @@ const SAVES=(()=>{
     G.snack=0;
     try{load(s)}catch(e){console.error(e);ok=false;load(s.story?START_STORY:START)}
     played=ok?timeOf(s):0;
-    keep=ok&&k?s.keep:undefined; // a game that starts from a save point is a test until you move it
+    keep=ok&&k?s.keep:undefined; // a game that starts from a save point stays with the rest until you move it
     cur=ok&&k||newKey();
     name=ok&&n||newName(s.story);
     busy=false;
@@ -183,10 +186,13 @@ const SAVES=(()=>{
     if(!put(k,{...q,keep:v}))return note(FULL);
     if(k==cur)keep=v;
     draw();
-    note(`"${nameOf(q)}" is now with the ${v?'playthroughs':'test saves'}.`)
+    note(`"${nameOf(q)}" is now in ${groupOf(v)[1]}.`)
   }
   function draw(){
-    const L=list(),box=$('svList'),top=box.scrollTop;
+    // the game a save belongs to, by name. Points from before they kept that are called after it
+    const L=list(),names=new Map(L.filter(g=>!g.s.point).map(g=>[g.k,nameOf(g.s)])),
+      family=({k,s})=>s.point?names.get(s.from)||s.game||nameOf(s).replace(/ save point( \d+)?$/,''):nameOf(s);
+    const box=$('svList'),top=box.scrollTop;
     const card=({k,s})=>{
       const a=document.createElement('article'),i=document.createElement('input'),t=document.createElement('span'),r=document.createElement('div'),here=k==cur&&(!menuUp||home);
       i.value=nameOf(s);
@@ -199,10 +205,14 @@ const SAVES=(()=>{
         put(k,{...q,name:v})||note(FULL)
       };
       const rooms=s.base&&s.base.m?s.base.m.length:0,n=s.b.length;
-      t.textContent=[s.story?'Survival':'Sandbox',s.point?'save point':here?'playing now':'',ago(s.at),timeOf(s)?'played '+span(timeOf(s)):'',rooms?`${rooms} room${rooms>1?'s':''}`:n>1?`${n} buildings`:''].filter(Boolean).join(', ');
+      a.className=groupOf(kept(s))[3];
+      const b=document.createElement('b');
+      b.textContent=span(timeOf(s));
+      t.append(...timeOf(s)?[b,' played, ']:[],[rooms?`${rooms} room${rooms>1?'s':''}`:n>1?`${n} buildings`:'',ago(s.at),s.story?'':'sandbox',here?'playing now':s.point?'save point':''].filter(Boolean).join(', '));
       r.className='row';
       const p=document.createElement('button'),x=document.createElement('button');
       p.textContent=here?'Resume':'Play';
+      if(s.point)p.title='Starts a new game from here. The save point stays as it is';
       p.className='go';
       p.onclick=()=>open(k);
       x.textContent='Delete';
@@ -216,23 +226,41 @@ const SAVES=(()=>{
         note(`"${nameOf(s)}" deleted.`,()=>{try{localStorage.setItem(...back)}catch(e){return note(FULL)}draw();note('It is back.')})
       };
       const m=document.createElement('button');
-      m.textContent=kept(s)?'To test saves':'To playthroughs';
-      m.onclick=()=>move(k,kept(s)?0:1);
+      const to=document.createElement('div');
+      m.textContent='Move';
+      m.setAttribute('aria-expanded',false);
+      to.className='to';
+      to.hidden=true;
+      to.append('Move to',...GROUP.filter(q=>q[0]!=groupOf(kept(s))[0]).map(([v,n,,c])=>{
+        const b=document.createElement('button');
+        b.textContent=n;
+        b.className=c;
+        b.onclick=()=>move(k,v);
+        return b
+      }));
+      m.onclick=()=>m.setAttribute('aria-expanded',!(to.hidden=!to.hidden));
       r.append(p,m,x);
-      a.append(i,t,r);
+      a.append(i,t,r,to);
       return a
     };
-    const group=(n,why,G)=>{
+    const group=([v,n,why,c])=>{
+      const G=L.filter(g=>groupOf(kept(g.s))[0]==v);
       const h=document.createElement('h3'),b=document.createElement('small');
+      h.className=c;
       h.textContent=`${n} (${G.length})`;
       b.textContent=why;
       h.append(b);
-      return[h,...G.map(card)]
+      // save points stand right under each other with the game they are from, the newest game first
+      const F=new Map;
+      for(const g of G){const f=family(g);F.has(f)?F.get(f).push(g):F.set(f,[g])}
+      return[h,...[...F].flatMap(([f,M])=>{
+        if(M.length<2)return M.map(card);
+        const t=document.createElement('h4');
+        t.textContent=`${f}: ${M.length} saves`;
+        return[t,...M.map(card)]
+      })]
     };
-    box.replaceChildren(...L.length?[
-      ...group('Playthroughs','Good places to come back to',L.filter(g=>kept(g.s))),
-      ...group('Test saves','Everything else',L.filter(g=>!kept(g.s)))
-    ]:[]);
+    box.replaceChildren(...L.length?GROUP.flatMap(group):[]);
     box.scrollTop=top;
     if(menuUp)labels()
   }
@@ -313,12 +341,37 @@ const SAVES=(()=>{
     if(f)restore(await f.text());
     e.target.value=''
   };
-  $('mSave').onclick=()=>{
-    const ok=write()&&put(newKey(),{...dump(),name:name+' save point',at:Date.now()-1,pt:Math.round(played),point:1});
-    if(!ok)return say(FULL),$('menu').hidden=true;
-    $('mSave').textContent='Saved';
-    setTimeout(()=>$('mSave').textContent='Save game',1500)
-  };
+  /* Save game: the moment you are at gets a name and a group right there, so a save point is easy to find again (Tyler, Jan 1 2027) */
+  const at=$('svAt'),as=$('svName'),told=$('svTold');
+  function ask(){
+    if(!write()||!cur)return say(FULL),void($('menu').hidden=true);
+    told.textContent=`Keeps the game exactly as it is now, ${span(played)} in. Your game also goes on saving by itself.`;
+    as.value=own(`${name}, ${span(played)}`.slice(0,40));
+    at.classList.remove('done');
+    at.hidden=false;
+    as.focus();
+    as.select()
+  }
+  // v: which group, 1 or 2
+  function point(v){
+    const n=own(as.value.trim()||`${name}, ${span(played)}`),s={...dump(),name:n,at:Date.now()-1,pt:Math.round(played),point:1,keep:v,from:cur,game:name};
+    if(!put(newKey(),s))return void(told.textContent=FULL);
+    told.textContent=`Saved as "${n}". It is in Saved games, in ${groupOf(v)[1]}.`;
+    at.classList.add('done');
+    $('svOk').focus()
+  }
+  const shutAt=()=>{at.hidden=true};
+  $('mSave').onclick=ask;
+  $('svKeep').onclick=()=>point(1);
+  $('svTest').onclick=()=>point(2);
+  $('svNo').onclick=$('svOk').onclick=shutAt;
+  $('svSee').onclick=()=>{shutAt();openList()};
+  // what you type is for the name, not for the game
+  at.addEventListener('keydown',e=>{
+    e.stopPropagation();
+    if(e.key=='Escape')shutAt();
+    if(e.key=='Enter'&&e.target==as&&as.value.trim())point(1)
+  });
 
   /* Pausing */
   let was=false,stale=true,since=0,relock=false,ours=false;
@@ -336,7 +389,7 @@ const SAVES=(()=>{
     since=performance.now()
   }
   function resume(){
-    $('menu').hidden=$('saves').hidden=true;
+    $('menu').hidden=$('saves').hidden=$('svAt').hidden=true;
     if(relock&&!menuUp)lock()
   }
   $('mResume').onclick=$('shade').onclick=resume;
@@ -351,7 +404,7 @@ const SAVES=(()=>{
       was=p;
       stale=true;
       SOUND.hide(p);
-      if(p){save();$('mTime').textContent='Played '+span(played);$('mSave').textContent='Save game';$('mUnstuck').hidden=!D.on||INTRO.on}else relock=false
+      if(p){save();$('mTime').textContent='Played '+span(played);$('mUnstuck').hidden=!D.on||INTRO.on}else relock=false
     }
     if(p&&stale){stale=false;fx.draw()}
     return p
@@ -370,7 +423,7 @@ const SAVES=(()=>{
     ours=had=false;
     if(!asked&&D.on&&!ride&&!FILM.on&&!SHOTS.on){relock=true;pause()}
   });
-  const busyScreen=()=>ride||hold||bp||sel||mode||D.card||D.on&&D.menu||WILDS.open||journal()||CREW.open||TECH.open||FOOD.open||AID.open||PLANTER.on||$('top').style.visibility=='hidden';
+  const busyScreen=()=>ride||hold||bp||sel||mode||D.card||D.on&&D.menu||WILDS.open||journal()||CREW.open||FOOD.open||AID.open||PLANTER.on||$('top').style.visibility=='hidden';
   // a ride goes on where you paused it, so Escape never puts you off the train
   const onTrain=()=>TRAIN.c&&!D.card&&$('top').style.visibility!='hidden';
   // the mouse was refused just now: ask once more, unless something else is on the screen by now

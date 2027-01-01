@@ -1078,6 +1078,7 @@ const cast=(k,f)=>dry(k,()=>k.fine(f)),dyn=[
 
 const B={
   LOW,SOLE,BACK,KEEL,hull,deck,nose,dyn,fly,lid:0,
+  bits:{sheet,skin,slab,door,rope,dry,rr,lantern}, // for the other boat (js/society.js)
   mk(k){
     shell(k);
     platform(k);
