@@ -40,7 +40,7 @@ const TUNE={
   room:.6,        // a room without a heater keeps you between here by day
   roomnight:.3,   // and here at night
   hot:14,         // metres from a hot vent where the water is warm
-  low:.35,        // first warning
+  low:.3,         // first warning, once until you have been warm again (Tyler, Dec 31 2026)
   meal:240,       // seconds a hot meal keeps you warm, times k
   slow:.85,       // swimming speed while you are frozen through
   // health: seconds from full to empty when a bar is at zero
@@ -84,7 +84,7 @@ const byHome=p=>{
   const b=podB();
   return!!b&&Math.hypot(b.x-p.x,b.z-p.z)<TUNE.near||feetL.some(q=>Math.hypot(q.x-p.x,q.z-p.z)<TUNE.near)
 };
-const night=p=>(1-day)*(UNDER.deep||BELOW.deep||PAINTED.air?0:byHome(p)?TUNE.nighthome:TUNE.night);
+const night=p=>CLOCK.cold(city.time,day)*(UNDER.deep||BELOW.deep||PAINTED.air?0:byHome(p)?TUNE.nighthome:TUNE.night);
 /* A heater with power is enough for WARMS rooms; corridors come free. With more rooms than that the whole base slowly gets chilly (Tyler,
    Dec 31 2026: "one for every 5 rooms or so and have PAM say the base is starting to get chilly", "have it drain slowly though in that
    situation"). It sinks to the share of the rooms the heaters can take, at the lowest CHILLY, so it is a nudge and never hurts.
@@ -182,7 +182,7 @@ function step(dt){
   // warmth
   if(at=='warm'&&S.w>cosy)S.w=Math.max(cosy,S.w-dt/TUNE.chilly);
   else if(at=='warm'||at=='sub')S.w=toward(S.w,cosy,dt/(at=='sub'?TUNE.sub:TUNE.heat));
-  else if(at=='room')S.w=toward(S.w,mix(TUNE.roomnight,TUNE.room,day),dt/TUNE.lose);
+  else if(at=='room')S.w=toward(S.w,mix(TUNE.room,TUNE.roomnight,CLOCK.cold(city.time,day)),dt/TUNE.lose);
   else if(over)S.w=Math.max(0,S.w-dt*over/TUNE.lose*(S.meal?.5:1));
   else if(bare&&S.w>TUNE.floor)S.w=Math.max(TUNE.floor,S.w-dt/TUNE.bare*(S.meal?.5:1));
   else S.w=Math.min(bare?TUNE.floor:1,S.w+dt/TUNE.sea);
@@ -208,12 +208,13 @@ function words(){
   // one word about the night in a whole game, before the first sunset and wherever you are (Tyler, Dec 31 2026)
   if(!G.said.dusk&&city.time>.635&&city.time<.72&&VOICE.say('dusk'))told.dusk=500;
   eve=now;
-  if(at!='sea'){if(S.w>.6)told.low=told.zero=0;return}
+  if(S.w>.6)told.low=told.zero=0;
+  if(at!='sea')return;
   if(S.w<TUNE.low&&over)chill=true;
   // what the meter is for, once in a game. In the tutorial `goalfins2` says it, once you have gathered and have your builder: never two things to do at once
   if(bare&&S.w<.8&&!G.said.chilly&&GUIDE.reached('room'))VOICE.say('chilly');
   if(S.w<=0)return void tell('zero',`You're freezing, and it hurts your health. ${way()}`,40,'colder','cold');
-  if(S.w<TUNE.low&&over)return void tell('low',`You're getting very cold. ${way()}`,60,'cold','cold');
+  if(S.w<TUNE.low&&over)return void tell('low',`You're getting very cold. ${way()}`,1e6,'cold','cold');
   // a word before it goes wrong: evening far from home, or water your wetsuit is not made for
   if(city.time>.655&&city.time<.8&&suits()<1.5&&!byHome(D.p))return void tell('dusk','Night is coming, and the sea gets cold. Time to swim home to bed',500);
   if(lvl-suits()>.2&&over)tell(lvl>1.4?'cold':'cool',
@@ -275,7 +276,15 @@ function treat(){
 }
 ITEMS.aid.use=treat;
 ITEMS.heater.text=ITEMS.heatbig.text=q=>heaterText(q);
-ITEMS.aid.verb=()=>D.dry?'First aid':'';
+// what it can do for you right now. Without kelp nothing seemed to happen (Tyler, Dec 31 2026: "I cant use the first aid station, can i make
+// bandages there?")
+ITEMS.aid.verb=()=>{
+  if(!D.dry)return'';
+  if(!on())return'First aid';
+  const k=Math.floor(GEAR.S.kelp),n=G.dev?TUNE.most-S.aid:Math.min(TUNE.most-S.aid,Math.floor(k/TUNE.kelp));
+  if(n>0)return`Make ${n} bandage${n>1?'s':''}${G.dev?'':`, ${n*TUNE.kelp} kelp`}`;
+  return S.h<.97?'Get patched up':S.aid>=TUNE.most?`First aid, you carry ${TUNE.most} bandages`:`Bandages take ${TUNE.kelp} kelp, you have ${k}`
+};
 
 /* ---- a night's sleep ---- */
 const MORNING=.3;

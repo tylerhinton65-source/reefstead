@@ -30,8 +30,64 @@ const M={
    k.bx(1.01,.03,.6,0,.1,0,'#33231a',0,0,0,0,16);k.fine(()=>{for(let i=0;i<16;i++)k.cy(.045,.045,.012,.2+hs(i,1,2)*.26,.122+(i%4)*.011,-.24+hs(i,5,3)*.36,'#e0b04a',.1,12,(hs(i,2,7)-.5)*.5,0,(hs(i,4,9)-.5)*.5,2)});
    k.bx(1.2,.07,.8,0,.05,0,'#5a4028',0,0,0,0,16);k.fine(()=>{for(const s of[-1,1]){k.add(new T.TorusGeometry(.1,.018,8,20),'#b98a3c',0,k.m(s*.6,.3,0,0,PI/2),2);for(const x of[-.44,0,.44])for(const y of[.12,.42])k.sp(.022,x,y,s*.395,'#c9ced2',0,1,1,1,8)}})},
   lid(k){const g=new T.CylinderGeometry(.37,.37,1.15,22,1,false,-PI/2,PI);g.rotateZ(PI/2).rotateX(-PI/2);g.scale(1,.72,1);k.add(g,'#8a6540',0,k.m(0,.02,.36),16);k.bx(1.15,.04,.74,0,.01,.36,'#5a4028',0,0,0,0,16);k.bx(.98,.012,.57,0,-.014,.36,'#3a2820',0,0,0,0,17);for(const x of[-.44,0,.44]){const b=new T.CylinderGeometry(.385,.385,.09,22,1,false,-PI/2,PI);b.rotateZ(PI/2).rotateX(-PI/2);b.scale(1,.72,1);k.add(b,'#5b626a',0,k.m(x,.02,.36),2)}k.rb(.17,.2,.05,.03,0,-.03,.745,'#b98a3c',0,0,2);k.cy(.025,.025,.03,0,-.04,.78,'#2a1c12',0,10,PI/2)}},
- case:{hinge:.46,back:-.36,base(k){k.rb(1.2,.46,.76,.1,0,.24,0,'#d9622f',0,0,1);k.rb(1.06,.03,.62,.06,0,.47,0,'#1b2a30');k.bx(1.22,.09,.1,0,.24,.36,'#16242b');for(const s of[-1,1]){k.rb(.12,.5,.82,.04,s*.5,.25,0,'#2c3f47',0,0,2);k.rb(.05,.09,.34,.02,s*.64,.3,0,'#c4ced1',0,0,2)}k.fine(()=>{for(let i=0;i<5;i++)k.bx(.07,.055,.012,-.2+i*.1,.24,.415,'#f3c33b',0,0,0,.5)})},
-  lid(k){k.rb(1.2,.2,.76,.1,0,.1,.36,'#e9efe9',0,0,1);for(const s of[-1,1]){k.rb(.12,.23,.82,.04,s*.5,.1,.36,'#2c3f47',0,0,2);k.rb(.1,.14,.04,.015,s*.28,-.02,.745,'#c4ced1',0,0,2)}k.rb(.4,.03,.16,.05,0,.215,.36,P.TEA,0,.9);k.fine(()=>{for(let i=0;i<4;i++)k.bx(.03,.012,.5,-.12+i*.08,.205,.36,'#c3cbc7')})}},
+ // a tub with walls and a floor, lined with foam that has a place cut out for everything (Tyler, Dec 31 2026)
+ case:{hinge:.46,back:-.36,
+  base(k){
+    const OR='#d9622f',DK='#2c3f47',FOAM='#31525a',PIT='#14262c',ST='#c4ced1';
+    for(const e of[-1,1]){
+      k.rb(1.2,.44,.07,.03,0,.24,e*.345,OR,0,0,1);
+      k.rb(.07,.44,.74,.03,e*.565,.24,0,OR,0,0,1);
+      // the lining, lower than the rim
+      k.bx(1.06,.33,.03,0,.235,e*.297,FOAM);
+      k.bx(.03,.33,.6,e*.517,.235,0,FOAM);
+      // bands over the outside only
+      for(const f of[-1,1])k.rb(.12,.49,.045,.02,e*.43,.25,f*.395,DK,0,0,2);
+      k.rb(.12,.045,.8,.02,e*.43,.03,0,DK,0,0,2);
+      k.rb(.05,.09,.34,.02,e*.625,.3,0,ST,0,0,2);
+      // a rubber edge all round
+      k.bx(1.19,.022,.045,0,.462,e*.352,PIT);
+      k.bx(.045,.022,.72,e*.572,.462,0,PIT)
+    }
+    k.rb(1.14,.05,.7,.03,0,.045,0,OR,0,0,1);
+    k.bx(1.04,.06,.58,0,.115,0,PIT);
+    // the foam stands between the cut outs, so they are really deep
+    for(const[w,d,x,z]of[[1.04,.07,0,-.255],[1.04,.06,0,.262],[.07,.5,-.485,0],[.07,.5,.485,0],[.06,.5,-.1,0],[.52,.055,.19,.02],[.05,.24,.2,.15]])
+      k.bx(w,.17,d,x,.17,z,FOAM);
+    k.bx(1.22,.09,.03,0,.24,.386,'#16242b');
+    k.fine(()=>{
+      for(let i=0;i<5;i++)k.bx(.07,.055,.012,-.2+i*.1,.24,.405,'#f3c33b',0,0,0,.5);
+      // what nobody needed any more: a flask, a coil of cord and a folded cloth
+      k.cap(.062,.2,-.29,.205,.03,'#8fb9c2',0,PI/2,.35);
+      k.cy(.04,.04,.05,-.245,.205,.17,ST,0,12,PI/2,.35,0,2);
+      for(let i=0;i<3;i++)k.to(.075+.012*i,.016,.33,.16+i*.022,.145,i%2?'#f3c33b':'#e0a92c',0,PI/2,0,TAU,18);
+      k.rb(.4,.05,.15,.02,.19,.16,-.115,'#e9efe9',.05,0);
+      k.rb(.36,.04,.13,.02,.19,.2,-.115,'#d9622f',-.06,0)
+    })
+  },
+  lid(k){
+    const W='#e9efe9',DK='#2c3f47',FOAM='#31525a',ST='#c4ced1';
+    k.rb(1.2,.06,.76,.03,0,.175,.36,W,0,0,1);
+    for(const e of[-1,1]){
+      k.rb(1.2,.17,.06,.025,0,.095,.36+e*.35,W,0,0,1);
+      k.rb(.06,.17,.74,.025,e*.57,.095,.36,W,0,0,1);
+      for(const f of[-1,1])k.rb(.12,.21,.045,.02,e*.43,.1,.36+f*.395,DK,0,0,2);
+      k.rb(.12,.04,.82,.02,e*.43,.215,.36,DK,0,0,2);
+      k.rb(.1,.14,.04,.015,e*.22,-.02,.765,ST,0,0,2)
+    }
+    // quilted lining, sunk in, with a net pocket and a card in it
+    k.bx(1.08,.03,.64,0,.135,.36,FOAM);
+    k.rb(.4,.03,.16,.05,0,.215,.36,P.TEA,0,.9);
+    k.fine(()=>{
+      for(let i=0;i<4;i++)k.bx(.03,.012,.5,-.12+i*.08,.208,.36,'#c3cbc7');
+      for(let i=0;i<3;i++)k.bx(1.06,.008,.01,0,.118,.2+i*.16,'#22404a');
+      for(let i=0;i<5;i++)k.bx(.01,.008,.62,-.36+i*.18,.118,.36,'#22404a');
+      k.bx(.3,.008,.2,-.25,.112,.42,'#f4ecd6');
+      for(let i=0;i<4;i++)k.bx(.2-.05*(i%2),.004,.012,-.25,.106,.36+i*.04,'#5b7680');
+      k.bx(.46,.016,.02,-.25,.104,.3,'#d9622f');
+      for(let i=0;i<8;i++)k.st([-.47+i*.063,.1,.3],[-.47+i*.063,.1,.6],.004,'#c4ced1',4);
+      for(let i=0;i<4;i++)k.st([-.48,.099,.37+i*.07],[-.02,.099,.37+i*.07],.004,'#c4ced1',4)
+    })
+  }},
  shell:{hinge:.1,back:-.42,base(k){const g=new T.SphereGeometry(.62,34,12,0,TAU,PI/2,PI/2),p=g.attributes.position;for(let i=0;i<p.count;i++){const a=Math.atan2(p.getX(i),p.getZ(i)),f=1+.08*S(a*9);p.setXYZ(i,p.getX(i)*f,p.getY(i)*.5+.32,p.getZ(i)*f*.75)}g.computeVertexNormals();k.add(g,'#d98fa6',0,null,8);k.cy(.56,.5,.05,0,.3,0,'#f3cfe0',.12,34,0,0,0);k.sp(.13,0,.38,.06,'#fff4fb',.75,1,1,1,20);k.lamp(0,.4,.06,'#ffd9f0',.7)},
   lid(k){const g=new T.SphereGeometry(.62,34,12,0,TAU,0,PI/2),p=g.attributes.position;for(let i=0;i<p.count;i++){const a=Math.atan2(p.getX(i),p.getZ(i)),f=1+.08*S(a*9);p.setXYZ(i,p.getX(i)*f,p.getY(i)*.55,p.getZ(i)*f*.75+.42)}g.computeVertexNormals();k.add(g,(x,y)=>new T.Color(S(y*46)>.1?'#e79ab0':'#b8607e'),0,k.m(0,.24,0),8)}},
  print(k){ // a blueprint sheet that glows
