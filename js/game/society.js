@@ -1,14 +1,16 @@
-/* ---------- The boat of the Lost Cities Society: afloat near yours, with Ada aboard, who trades blueprints for artifacts ----------
+/* ---------- The boat of the Lost Cities Society: far out at sea, with Ada aboard, who trades blueprints for artifacts ----------
    Tyler, Jan 1 2027: "I vote we add another boat not too far from us that has someone from that society and talk to them about this, and
-   have them give us the blueprints". It took the place of a letter at the workshop.
+   have them give us the blueprints". It took the place of a letter at the workshop. A few hours later: "put the boat with the scientist
+   person further away, like really far away it should be a trip to get there". So it lies 1,020 m out in the Ember Ridge, over warm water
+   and 520 m from the carrier, where Ada sends you next. Ada has a guest bunk, so nobody has to swim home in the cold of the night.
    It is there in every story game (model js/society.js). You climb aboard over the swim step, walk about on deck and in the cabin, and talk to Ada.
    Every pack that is complete opens there (TECH.give in js/game/tech.js), and what you brought stays on the shelves.
    Aboard, D.in is true as on your own boat and VISIT.on says where you are. D.camp is 'visit' then: like in the camp, this is not home.
    The sea is kept out of one boat at a time, the one nearest to you (`mine`: this one).
    What Ada says: OFFICETALK.ada in js/lines.js. Saved as `so`: 1 once you have met. */
 const VISIT=(()=>{
-const K=SOCIETYKIT,W=OFFICETALK.ada,AT={x:-34,z:36,r:.1},UP=new T.Vector3(0,1,0),TILT=.4;
-const SEEN=170,CLOSE=42,HEAR=14;             // from how far it is drawn, Ada is there, and how far off you can still hear them
+const K=SOCIETYKIT,W=OFFICETALK.ada,AT={x:346,z:-960,r:2.795},UP=new T.Vector3(0,1,0),TILT=.4;
+const SEEN=170,AFAR=420,CLOSE=42,HEAR=14;    // from how far it is drawn, and from above the water, Ada is there, and how far off you can still hear them
 const STEP=[1.35,-10.3],LINE=[-2.1,.05,-10.05],BOW=[0,sheerAt(10.5),10.75];
 function sheerAt(z){return 1.66+1.15*(z/10.7)**2}
 let b=null,g=null,an=[],shelf=null,held='',tie=null,ropes=[],go=null,look=null,steps=0,yaw0=0,mine=false,met=false,on=false,turn=0;
@@ -134,13 +136,14 @@ let wait=0;
 function step(dt,t){
   if(!b)return;
   const d=cam.position.distanceTo(g.position);
-  g.visible=tie.visible=d<SEEN;
-  const near=d<SEEN&&(!SHIP.b||d<cam.position.distanceTo(SHIP.b.g.position));
+  const seen=d<(cam.position.y>SURFACE.SEA?AFAR:SEEN);
+  g.visible=tie.visible=seen;
+  const near=seen&&(!SHIP.b||d<cam.position.distanceTo(SHIP.b.g.position));
   if(near!=mine){
     mine=near;
     SURFACE.uni.uShip.value=mine||SHIP.b?1:0
   }
-  if(d<SEEN){
+  if(seen){
     float(dt,t);
     for(const[m,f]of an)f(m,t);
     g.traverse(o=>{if(o.userData.fine)o.visible=d<FINE});
@@ -208,6 +211,8 @@ function words(){
     const open=Object.keys(TECH.PACKS).some(TECH.opened),some=Object.keys(TECH.PACKS).some(l=>!TECH.opened(l)&&TECH.count(l));
     say(T1&&some?'some':TECH.done()||open&&turnN++%2==0?'more':'none')
   }
+  // it is late and home is far
+  if(G.craft&&WARM.bedtime())say('late');
   met=true;
   return L
 }
@@ -290,6 +295,7 @@ function plans(L){
 const USE=[
   {at:'ada',up:1.45,far:3.4,get n(){return chat?'Go on':'Talk to Ada'},f:talk},
   {at:'wheel',up:0,far:2.2,n:'Sound the horn',f:()=>{SOUND.play('horn')}},
+  {at:'bunk',up:0,far:2.9,get n(){return WARM.bed()},f:()=>{hush();sleepNow()}},
   {at:'dive',up:0,far:2.4,n:'Dive in',f:()=>dive()}
 ];
 function aim(){

@@ -12,7 +12,7 @@
    Tyler's list of all packs: a Claude Doc, see docs/systems.md. Keep the two the same. */
 const TECH=(()=>{
 /* The story (Tyler, Dec 28 2026, and Jan 1 2027): the finds are ancient artifacts. Bring all of a landmark's to the boat of the Lost Cities Society,
-   near yours, and Ada gives you blueprints for new technology (js/game/society.js). */
+   far out at sea, and Ada gives you blueprints for new technology (js/game/society.js). */
 const HANDIN='the Lost Cities Society';
 // What each pack opens. on: its short name, for "Collect artifacts from the Magpie". About a fifth of all blueprints each (Tyler, Dec 28 2026), and what belongs together opens together.
 // Each landmark gives a better ride to the next one. The order here is the order the game leads you in
@@ -80,7 +80,7 @@ function no(id){
   const l=packOf(id);
   if(l?opened(l)||kept(id):!LATER.includes(id))return GEAR.no(id);
   if(!l)return'Locked for now. The tech for it comes in a later version of the game';
-  return all(l)?`Locked. Take the ${many(l)} ${PARTS[l].more} to Ada, on the green boat near yours, and the blueprints are yours`:
+  return all(l)?`Locked. Take the ${many(l)} ${PARTS[l].more} to Ada, on the boat of the Lost Cities Society, and the blueprints are yours`:
     `Locked. The Lost Cities Society trades the plans for the ${many(l)} ${PARTS[l].more} from ${PACKS[l].l}: ${count(l)} found so far`
 }
 // towers start low, and grow twice
@@ -171,7 +171,7 @@ function taken(q,name){
   // the relic has a line of its own, so the first of the others explains what all of this is for
   const first=q.d.t!='relic'&&finds(l).filter(p=>p.got&&p.d.t!='relic').length==1&&n<N;
   let end='';
-  if(n==N)end=G.story&&!G.dev&&tree()?`That is all of them. Take them to ${HANDIN}, on the green boat near yours.`:'That is all of them. This game already has everything they open.';
+  if(n==N)end=G.story&&!G.dev&&tree()?`That is all of them. Take them to ${HANDIN}. It is a long trip, so get ready at home first.`:'That is all of them. This game already has everything they open.';
   LOOT.toast(`${name}, ${n} of ${N}`,end);
   const s=first?'first':n==N/2?'half':n==fewOf(l)?'few':n==N-1?'last':n==N?'all':'';
   if(s&&(n==N||q.d.t!='relic'))VOICE.say(PACKS[l].say+s)
