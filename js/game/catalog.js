@@ -72,8 +72,8 @@ paint:'color colour wallpaper wood tiles carpet marble lighting lamp mood decora
   workshop:'goods factory shop stock',maker:'goods workshop factory',depotS:'storage store drone delivery supplies mine ore',depot:'storage store drone delivery supplies mine ore',dorm:'beds sleep',canteen:'eat food',gym:'fitness',cinema:'film',juke:'music',bill:'ad sign',billt:'ad sign'};
 for(const t in PIECES)if(PIECES[t].was)ALSO[t]='round dome '+(ALSO[PIECES[t].was]||'');
 const shows=k=>solo()?k!='city':!['travel','power','air','tools','mine'].includes(k);
-// a new game only lists the basics (gear.js), and a list without pieces is not there
-const seen=k=>MAGPIE.known(k)&&GEAR.lists(k);
+// a new game only lists the basics (gear.js), and a list without pieces is not there. What needs a hidden plan shows once it is found (nooks.js)
+const seen=k=>MAGPIE.known(k)&&NOOKS.known(k)&&GEAR.lists(k);
 const of=l=>TABS[l].slice(1).filter(seen);
 const lists=g=>g.slice(2).filter(l=>shows(l)&&(l=='city'||of(l).length));
 const group=()=>GROUPS.find(g=>g.includes(tab,2))||GROUPS[1];
