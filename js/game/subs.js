@@ -293,7 +293,7 @@ function pilot(dt){
       dirtyShadow=true
     }
   }
-  $('sDep').textContent=toFeet(Math.max(1,62-s.p.y),1);
+  $('sDep').textContent=depthText(s.p.y);
   subHint();
 }
 function subPose(e,t){
