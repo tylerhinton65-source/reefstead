@@ -72,7 +72,7 @@ function hatchIn(){
   glide(b,false,[D.p.clone(),PORCH,HATCH,MAT],b.r+PI,()=>podIn(true))
 }
 function hatchOut(){
-  if(SHIP.b)return SHIP.dive();
+  if(SHIP.b)return SHIP.off();
   const b=podB();
   if(!b||podGo)return;
   glide(b,true,[D.p.clone(),MAT,HATCH,PORCH,[0,3.4,-6]],b.r,()=>podOut(true))

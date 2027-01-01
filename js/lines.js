@@ -235,8 +235,7 @@ warmed:[
   'Much better. I was about to make you a scarf, and I have no arms.'
 ],
 dusk:[
-  'The sun is going down, and the water gets colder at night. Home is warm, and so is your bed.',
-  'It\'s getting dark out there. Night shifts are for fish. Come home when you\'re ready.'
+  'The sun goes down soon, and it\'s dark by eight. Nights out here are cold, and that\'s dangerous without the right gear. So keep an eye on the time.'
 ],
 shark:[
   'Careful. That shark wants some space. Face it, or back away slowly, and it\'ll leave you alone.',
@@ -272,7 +271,7 @@ gotback:[
   'That\'s everything back. I told the fish not to touch it.'
 ],
 goalcut:[
-  'Right, let\'s start a colony. We need materials, so cut some loose with your multitool. Ten each of iron, sand and copper. Keep an eye on your oxygen. The surface refills it for free. I don\'t have a desk for you, or a laptop...I guess that\'s what you wanted, right?'
+  'Right, let\'s build a base. First we need to gather materials. Ten each of iron, sand and copper, and your multitool does the hard part. Keep an eye on your oxygen. The surface refills it for free. I don\'t have a desk for you, or a laptop...I guess that\'s what you wanted, right?'
 ],
 goalcrate:[
   'Go and open the supply crate, at the back of the boat. It has everything you need to get started. And a loaf of bread.'
@@ -291,6 +290,12 @@ goaltank:[
 ],
 goalroom:[
   'You have everything you need. Take out your builder and choose a room. Any size you like, it\'s your home, and nobody has to approve it.'
+],
+goalroom2:[
+  'Time for a place of your own. Take out your builder, and pick the dome. It\'s your home, and nobody has to approve it.'
+],
+goalwindow:[
+  'A whole ocean out there, and no view. Pick a window in your builder, and put it on any wall. It\'s basically a corner office.'
 ],
 goaldoor:[
   'Lovely room. No way in, though. Pick a hatch in your builder and put it on one of the walls.'
@@ -395,8 +400,14 @@ goaltrap:[
 goalaid:[
   'Just in case, let\'s have a first aid station. It makes bandages out of kelp. I hope we never need it.'
 ],
+goalfins2:[
+  'See your warmth, up at the top? The sea is slowly cooling you down. A wetsuit fixes that, and swim fins make you faster. Both need kelp, the tall plant that\'s lit up. Pick twelve, and bring them to the workshop.'
+],
 goalsuit1:[
-  'It\'s a bit cold down here. The flame up top shows how warm you are, so keep an eye on it. A wetsuit will help, and you have the kelp for one. Make it at the workshop.'
+  'Now the wetsuit, at the same workshop. Then the cold is the ocean\'s problem.'
+],
+goalwear:[
+  'They won\'t do much in your backpack. Open your inventory, and put on your wetsuit and your fins. I\'ll look at the seagulls.'
 ],
 goalbed:[
   'It\'s getting dark, and a bit cold. That\'s enough for one day. Go to bed, and I\'ll keep an eye on things.'
