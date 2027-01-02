@@ -1,7 +1,7 @@
 /* ---------- Film shots for the "Survive" part of the promo video ----------
    Asked for by Tyler, Dec 30 2026: "we need to put "survive" in the intro video with some of our new footage too". What Tyler loves in it:
    "seeing your base built out and knowing its loaded with shit to keep you alive ... and the initial struggle to survive".
-   They work like every other shot (shots.js) and 0 films the ones with `next:1`. They have number 20 on the storyboard.
+   They work like every other shot (shots.js) and have number 20 on the storyboard. They are filmed: put `next:1` in `NEW` to have 0 film them again.
    One small home (`home`) is the stage for all of them: the same domes as in the shot where it is built, now with everything that keeps
    you alive. WEATHER.film sets the storm by hand, so a flash falls exactly where it is wanted. */
 (()=>{
@@ -43,7 +43,7 @@ function home(time,inL=furnish){ // inL: what goes in the large dome
   }
   swim()
 }
-const NEW={no:20,next:1};
+const NEW={no:20};
 // stand in the large dome, so its lamps are as you see them from inside
 function enter(deg,r){
   D.dry=true;
