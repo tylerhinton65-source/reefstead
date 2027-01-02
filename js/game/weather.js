@@ -62,7 +62,7 @@ const under=()=>UNDER.deep||BELOW.deep||PAINTED.air||NOOKS.air;
 function ready(){
   const h=city.time;
   return D.on&&!ride&&!G.out&&!G.dev&&!FILM.on&&!GUIDE.early&&base.m.length>0&&!under()&&h>TUNE.hours[0]&&h<(S.had?TUNE.hours[1]:TUNE.late)
-    &&!LEAKS.leak&&!TROUBLE.busy()&&WARM.S.h>.5&&WARM.S.w>.4&&away()<TUNE.far
+    &&!LEAKS.leak&&!TROUBLE.busy()&&!CURRENTS.busy&&WARM.S.h>.5&&WARM.S.w>.4&&away()<TUNE.far
 }
 function start(now){
   S.phase=now?'blow':'warn';
