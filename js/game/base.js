@@ -575,7 +575,12 @@ function look3(reach){
         if(!inHall(c,1.5,1.25))return{t,m:c.m,i:c.i,k:c.k,...hallSide(c),wall:1}
       }
       else if(ROUND.soft(c.m)){
-        if(!SKY.inWall(c.m,x,z))continue;
+        if(!SKY.inWall(c.m,x,z)){
+          // the porch of a hatch is open up to the hatch itself (Tyler, Jan 2 2027: "i cant get past the canteen into the hatch")
+          const d=[0,1,2,3].find(d=>c.x*DX[d]+c.z*DZ[d]>2.18&&Math.abs(c.x*DZ[d]-c.z*DX[d])<.9&&edge(c.m,c.i,c.k,d)=='hatch');
+          if(d!=null)return{t,m:c.m,i:c.i,k:c.k,d,e:'hatch',wall:1,s:9,y:c.y,at:[x,z]};
+          continue
+        }
         const f=SKY.face(c.m,x,z,bp&&WALLS[bp.t]?99:2);
         return{t,m:c.m,i:c.i,k:c.k,d:0,e:'tube',...(f?{...f,e:edge(c.m,f.i,f.k,f.d)}:{}),wall:1,s:9,y:c.y,at:[x,z]}
       }
