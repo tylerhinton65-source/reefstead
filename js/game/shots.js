@@ -726,7 +726,7 @@ LIST.push({name:'Your city at night',no:18,px:1.5,sec:14,async set(){
 /* ---- the short trailer (Tyler, Dec 29 2026): one small base, more room under the ore, and landmarks only from the inside ---- */
 const again=(name,o)=>LIST.push({...LIST.find(S=>S.name==name),no:19,...o});
 again('Gathering by hand',{name:'Gathering, with room for words',tilt:.3});
-again('The first dome',{name:'One small base, noon to dusk',next:1,sec:5.75,steps:[0,1,2,3,4,5,6,7],dusk:.783,wide:10,left:4,
+again('The first dome',{name:'One small base, noon to dusk',sec:5.75,steps:[0,1,2,3,4,5,6,7],dusk:.783,wide:10,left:4,
   sun:[['solar',-51,16,0,0],['solar',-58,3,0,0]]});
 // low over a coral garden, then up, and there is the whole city behind it (Tyler, Dec 29: "show the city and the reef")
 LIST.push({name:'The reef, then the city',no:19,px:1.5,sec:4.5,garden:3,aside:-6,async set(){
