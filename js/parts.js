@@ -3,7 +3,8 @@
    PARTS.galleon, .wreck, .harbor, .atlantis, .cave (the Lantern Deep), .babylon   {n, one, more, L}: the landmark, what one find is called, and more than one. L is the finds:
      name           what the card says when you take it
      txt            its little story. Not shown: Tyler wants only names (Dec 28 2026)
-     room           where to look, for the hint: "Try the galley"
+     room           where to look, for the hint: "Artifact detected near the galley"
+     note           words on a paper tag that is tied to it. Shown when you take it (Tyler, Jan 2 2027: "maybe some of them should have little notes attached")
      at             where it floats, in the landmark's own space
      mk(k)          its shape, about half a metre, round the middle of the Kit. Kinds of js/masonry.js: 46 crystal, 52 old gold
    LOOT turns every one into a find of type 'part' (keys galleon7, wreck11, atlantis0 and on), so what you have is saved with the other finds.
@@ -123,6 +124,7 @@ const cog=(k,R,n,z=0,col=GOLD)=>{
 const wreck={n:'The Cold Comfort',one:'artifact',more:'artifacts',L:[
   {name:'The part nobody ordered',room:'the engine room, at the bottom',at:to(-1.6,Q.low+1.6,-19.6),
     txt:'The engineers fitted it by mistake. She went three knots faster, and nobody wanted to write the report.',
+    note:'Not on any drawing. Engine runs smoother with it. Leave it in.',
     mk(k){
       glow(k,ball(.13));
       for(const[a,b]of[[0,0],[PI/2,0],[0,PI/2]])gold(k,ring(.2,.02),0,0,0,a,b);
@@ -130,6 +132,7 @@ const wreck={n:'The Cold Comfort',one:'artifact',more:'artifacts',L:[
     }},
   {name:'Warm stone',room:'the cold room, at the bottom near the front',at:to(0,Q.low+1.6,39.4),
     txt:'It is always warm. They kept it in the cold room to see who would win. The stone won.',
+    note:'Do not open this door after dark. It gets louder.',
     mk(k){
       glow(k,new T.IcosahedronGeometry(.19,0),0,0,0,0,0,0,'#ff9a5a');
       for(let i=0;i<4;i++)gold(k,new T.TorusGeometry(.23,.02,8,24,PI),0,0,0,PI,i/4*PI);
@@ -146,6 +149,7 @@ const wreck={n:'The Cold Comfort',one:'artifact',more:'artifacts',L:[
     }},
   {name:'Ice cream gear',room:'the mess, by the ice cream machine',at:to(4.4,Q.crew+1.75,34.3),
     txt:'The secret of the ice cream. It turns by itself, and has never once asked for a break.',
+    note:'Found in the sand with the rest. It fits the machine. Nobody tell the admiral.',
     mk(k){
       cog(k,.23,14);
       cog(k,.12,9,.09,PALE);
@@ -153,6 +157,7 @@ const wreck={n:'The Cold Comfort',one:'artifact',more:'artifacts',L:[
     }},
   {name:'Lucky die',room:'the bunks',at:to(0,Q.crew+1.65,47),
     txt:'It always lands on the number you were thinking of. Nobody would play with its owner anymore.',
+    note:'From the beach. It hums when you hold it to your ear. So does everything else here.',
     mk(k){
       gold(k,new T.BoxGeometry(.3,.3,.3),0,0,0,.6,.5,.2);
       const m=new T.Matrix4().makeRotationFromEuler(new T.Euler(.6,.5,.2)),v=new T.Vector3;
@@ -167,7 +172,9 @@ const wreck={n:'The Cold Comfort',one:'artifact',more:'artifacts',L:[
       for(let i=0;i<9;i++)gold(k,ring(.12,.022,24),0,-.15+i*.0375,0,PI/2,0,0,i%2?PALE:SUN);
       gold(k,rod(.05,.5));
       for(const s of[-1,1])glow(k,gem(.05),0,s*.28);
-      gold(k,new T.TorusGeometry(.2,.008,6,20,2),.1,-.12,.05,0,0,-1.4,SUN)
+      // the loose end comes off the winding itself and hangs down in a curl
+      const E=[[.1,.06,-.09],[.142,.06,.02],[.15,.05,.1],[.2,0,.16],[.25,-.1,.17],[.22,-.2,.12],[.25,-.28,.05],[.3,-.31,.1]].map(q=>V3(...q));
+      gold(k,new T.TubeGeometry(new T.CatmullRomCurve3(E),40,.012,6),0,0,0,0,0,0,SUN)
     }},
   {name:'Wheel that floats',room:'the hangar, by the engine on its stand',at:to(-1.5,Q.hang+1.7,2.6),
     txt:'It hangs a finger above any rail and will not say why. The mechanics used it as a doorstop.',
@@ -180,6 +187,7 @@ const wreck={n:'The Cold Comfort',one:'artifact',more:'artifacts',L:[
     }},
   {name:'Ring that listens',room:'the bridge, up in the tower',at:to(IX-.9,Q.isle[1]+1.6,5.2),
     txt:'It hums when the sea hums first. The radio man wrote "enemy base". He did not believe it either.',
+    note:'Quiet until midnight. Then it rang, once.',
     mk(k){
       gold(k,ring(.25,.03));
       for(let i=0;i<4;i++)glow(k,ring(.19-i*.05,.008,30),0,0,(i-1.5)*.03);
@@ -208,6 +216,18 @@ const wreck={n:'The Cold Comfort',one:'artifact',more:'artifacts',L:[
       glow(k,ring(.31,.009))
     }}
 ]};
+
+// the paper tags, each on a bit of string
+for(const q of wreck.L)if(q.note){
+  const mk=q.mk;
+  q.mk=k=>{
+    mk(k);
+    const s=new T.CatmullRomCurve3([[.02,-.2,.1],[.12,-.27,.15],[.2,-.26,.17],[.25,-.31,.18]].map(p=>V3(...p)));
+    k.add(new T.TubeGeometry(s,14,.006,5),'#b9a77c',0,null,47);
+    k.add(new T.BoxGeometry(.2,.26,.008),'#efe3c2',0,k.m(.29,-.44,.18,.12,.25,.22),47);
+    for(let i=0;i<4;i++)k.add(new T.BoxGeometry(i==3?.08:.14,.01,.012),'#4a4a52',0,k.m(.29,-.44,.18,.12,.25,.22).multiply(k.m(i==3?-.03:0,.06-i*.045,0)),47)
+  }
+}
 
 // Atlantis: twenty, one to a room. Each `at` is in the space of its own building
 const A=ATLANTIS,AP=A.PLAN,fr=A.kit.frame;
