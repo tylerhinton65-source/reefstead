@@ -176,7 +176,7 @@ const rig=(()=>{
   tip.position.z=.25;
   g.add(tip);
   const nose=new T.Group;
-  nose.position.set(0,.2,-.2);
+  nose.position.set(0,SCOOTKIT.NOSE[1],-SCOOTKIT.NOSE[2]);
   nose.rotation.y=PI;
   scoot.add(nose);
   nose.add(g);
