@@ -1843,6 +1843,12 @@ want(!INV.slots.includes('seeds')&&!INV.THINGS.seeds,'seeds are still carried: '
       still(w.at.x,w.at.y,w.at.z);D.yaw=Math.atan2(w.at.x-w.look.x,w.at.z-w.look.z);D.pit=0;go(.5);gl.info.autoReset=false;gl.info.reset();F.draw();out[b.id]=gl.info.render.triangles;gl.info.autoReset=true
     }
     want(lights()==n0,'the number of lights changed');want(NOOKS.state.s.length==L.length,'places found: '+NOOKS.state.s);
+    // picking up a coin and a keepsake says that it is a collectible, with its picture, J opens the journal on that page, and an ordinary message is plain again
+    const T=document.getElementById('ltoast'),grab=q=>{for(let a=0;a<6.3&&!q.got;a+=.5){const x=q.x+Math.sin(a)*1.6,z=q.z+Math.cos(a)*1.6;if(F.solidAt(x,q.y+1,z))continue;still(x,q.y+1,z);D.yaw=a;D.pit=-.5;F.step(1/30);if(LOOT.label())LOOT.open()}return q.got};
+    for(const[q,t]of[[C[0],'old coin 1 of '+C.length],[LOOT.items.find(q=>q.d.t=='keep'&&!q.d.at&&!q.d.wait),'keepsake 1 of '+Object.keys(LOOT.KEEP).length]]){want(grab(q),q.key+': could not be picked up');
+      want(T.matches('.on.found')&&T.querySelector('em').textContent=='Collectible found: '+t,t+': it says '+T.textContent);const i=T.querySelector('img');want(!i.hidden&&i.src.length>500,t+': no picture');
+      LOOT.show('print');LOOT.toggle(false);LOOT.found('a','b','c',i.src);LOOT.toggle(true);want(document.querySelector('#jr #keeps'),t+': the journal opens on another page');LOOT.toggle(false)}
+    LOOT.toast('Plain','words');want(!T.matches('.found')&&T.querySelector('img').hidden,'an ordinary message looks like a find');
     for(const q of[...P,...C.slice(0,5)])q.got=true;want(GEAR.lists('goldcat')&&GEAR.lists('coincase'),'found furniture is not listed');go(1);
     const s=JSON.stringify(F.dump().nk);F.load(JSON.parse(JSON.stringify(F.dump())));want(JSON.stringify(F.dump().nk)==s,'it changed when loading: '+s+' '+JSON.stringify(F.dump().nk));go(1);
     LOOT.show('keep');go(1.5);const im=[...document.querySelectorAll('#nooks img')];want(im.length==P.length+C.length&&im.every(i=>i.src),'the collection page lacks pictures');want(im.filter(i=>i.className=='miss').length==C.length-5,'wrong shadows on the page');LOOT.toggle(false);
