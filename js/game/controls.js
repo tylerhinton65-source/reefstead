@@ -64,7 +64,7 @@ function moveHold(x,z,no){
   h.no=no;
   const d=TYPES[h.t];
   if(d.vent){const v=VENTS.find(v=>Math.hypot(v.x-x,v.z-z)<9);if(v){x=v.x;z=v.z}}
-  if(d.node){const v=(d.node==2?CARGO:MINES).snapTo(x,z,h.from);if(v){x=v.x;z=v.z;h.r=v.r??h.r}}
+  if(d.node){const v=MINES.snapTo(x,z,h.from);if(v){x=v.x;z=v.z;h.r=v.r??h.r}}
   h.x=Math.round(x);
   h.z=Math.round(z);
   h.bad=why(h.t,h.x,h.z,h.from)||(no?'Aim at some open sand':'')||(h.from?'':short(h.t));
@@ -169,7 +169,6 @@ function select(b){
 }
 function dropCity(b){
   const{t,x,z,r,p,lv}=b,d=TYPES[t],mates=city.l.filter(q=>q.a==b||q.b==b).map(q=>q.a==b?q.b:q.a);
-  CARGO.lose(b);
   GLASS.lose(b);
   dropB(b);
   pay(t,-1);
@@ -206,11 +205,10 @@ function selCard(){
     A.push([b.t=='aqua'?'Take the tour':b.t=='yard'?'Ride the hauler':'Ride a sub',()=>{const s=b.subs.find(s=>s.cv)||b.subs[0];if(!s.cv)sendSub(s);startRide(s,'sub')},'go']);
   if(b.t=='dock')A.push(['Sub yard',()=>subYard(b),'go']);
   if(b.t=='mine'&&G.story)A.push(...MINES.buttons(b));
-  if(b.t=='silker')A.push(...CARGO.buttons(b));
   if(b.t=='pod')A.push(['Go inside',podIn,'go']);
   A.push(['Move',()=>begin(b.t,b)]);
   if(!d.one)A.push(['Take apart',()=>dropCity(b),'bad']);
-  if((b.t=='mine'||b.t=='silker')&&D.on)A.push(['Close',()=>{select(null);lock()}]);
+  if(b.t=='mine'&&D.on)A.push(['Close',()=>{select(null);lock()}]);
   card(d.name,p,A)
 }
 function card(t,p,btns){
@@ -450,7 +448,7 @@ $('bIn').onclick=()=>zoom(.75);$('bOut').onclick=()=>zoom(1.33);$('bTurn').oncli
 $('bNight').onclick=()=>{jump=city.time>.22&&city.time<.72?.86:.3};let jump=null;
 // how to play, in the pause menu: a picture of each key on a computer, a few sentences elsewhere
 const KEYS=[['WASD','Swim or walk'],['Mouse','Look around'],['Space','Up, or jump indoors'],['C','Down'],['Shift','Fast, with a dive scooter'],['E','Use what you aim at'],
-  ['Click','Options for a building'],['B','Builder'],['F','Fill the room you are in'],['L','Lights on or off'],['1 to 8','Quick slots'],['I','Inventory'],['T','Your people'],['J','Journal'],['M','Map'],['Shift + click','Eat or drink, in the inventory'],['P','Pause'],['F2','Report a bug'],['F8','Film camera'],['F9','Clear the screen']];
+  ['Click','Options for a building'],['B','Builder'],['F','Fill the room you are in'],['L','Lights on or off'],['1 to 8','Quick slots'],['I','Inventory'],['T','Your people'],['J','Journal'],['M','Map'],['Shift + click','Eat or drink, in the inventory'],['P','Pause'],['F2','Bug picture'],['F8','Film camera'],['F9','Clear the screen']];
 function helpText(){
   const h=$('help'),p=document.createElement('p');
   h.replaceChildren(p);
