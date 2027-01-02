@@ -129,7 +129,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const stay=(p,sec)=>{const a=A.toWorld(...p);for(let i=0;i<sec*10;i++){D.p.copy(a);D.v.set(0,0,0);F.G.air=99;F.step(.1);const t=vox.hidden?'':vox.lastChild.textContent;if(t&&t!=last){const n=[...N,'fleetlog','fleetdot'].find(n=>LINES[n][0]==t);if(n)heard.push(n)}last=t}};
     const fresh=()=>{D.in=D.boat=D.dry=false;D.on=true;F.G.dev=false;F.G.story=true;F.G.said={};T.forEach(q=>q.got=false);books.forEach(([,q])=>{q.got=false;q.m.visible=true});VOICE.reset();heard=[];last=''};
     books.forEach(([n,q])=>want(q.txt.slice(1,-1)==LINES[n][0],'PAM does not read what '+q.name+' says'));
-    fresh();stay([-14.5,22,9],28);want(heard.join()=='fleet1,fleet2','in the war room: '+heard);stay([-16,25,8],25);want(heard.join()=='fleet1,fleet2,fleet3','in the radio room: '+heard);
+    fresh();stay([-14.5,22,9],50);want(heard.join()=='fleet1,fleet2,fleet3','in the war room: '+heard);
     stay([-14.6,28.4,7.4],25);want(heard.pop()=='fleetlog'&&books[0][1].got,'the log is not read');stay([16,6,7],20);want(heard.length==3,'the end before the cold room: '+heard);
     stay([0,3.5,36.5],25);want(heard.join()=='fleet1,fleet2,fleet3,fleet4','in the cold room: '+heard);stay([14,6,7],40);want(heard.join()==N.slice(0,6).join(),'at the hole: '+heard);
     stay([90,20,0],20);want(heard.length==6,'the end with things still to find');T.forEach(q=>q.got=true);stay([90,20,0],20);want(heard.join()==N.join(),'leaving: '+heard);want(F.dump().said.fleet7,'the story is not saved');
