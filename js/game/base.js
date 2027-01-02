@@ -652,6 +652,7 @@ function hatchGo(q){
   })
 }
 const lampR=new T.PointLight(0xffe2b8,0,13,1.5);scene.add(lampR);
+let lampHome=false; // it is the lamp of the room you are in, not one lent to the outside
 function walk(dt){
   const kk=(...c)=>c.some(q=>keys[q])?1:0,f=clamp(kk('KeyW','ArrowUp')-kk('KeyS','ArrowDown')+D.jy,-1,1),r=clamp(kk('KeyD','ArrowRight')-kk('KeyA','ArrowLeft')+D.jx,-1,1),t=U.uT.value,p=D.p;
   let sp=0;
@@ -702,8 +703,14 @@ function walk(dt){
   torch.intensity=0;
   const c=cellAt(p.x,p.y-.6,p.z);
   if(c){
-    lampR.position.lerp(RAMP(c.m.t)?va.set(p.x,p.y+.6,p.z):va.set(c.i*CE,c.m.y0+c.l*LV+2.1,c.k*CE),Math.min(1,dt*5));
-    lampR.intensity=mix(lampR.intensity,mix(11,12,day)*(POWER.on(c.m)||EVERLIGHT.near(p)?1:.06)*(HALL(c.m.t)?.5:1),Math.min(1,dt*4))
+    // on your way in the light is simply on: sliding here from a lamp outside looked like a flicker
+    lampR.position.lerp(RAMP(c.m.t)?va.set(p.x,p.y+.6,p.z):va.set(c.i*CE,c.m.y0+c.l*LV+2.1,c.k*CE),lampHome?Math.min(1,dt*5):1);
+    lampR.intensity=mix(lampR.intensity,mix(11,12,day)*(POWER.on(c.m)||EVERLIGHT.near(p)?1:.06)*(HALL(c.m.t)?.5:1),lampHome?Math.min(1,dt*4):1);
+    if(!lampHome){
+      U.uRoom.value=mix(.42,.26,day);
+      U.uHome.value=.1
+    }
+    lampHome=true
   }
   $('sDep').textContent=depthText(p.y);
   HANDS.step(dt,t,0,innerWidth<innerHeight);
@@ -1489,7 +1496,10 @@ function baseStep(dt,t){
     if((q.t=='filter'||q.t=='oxygen'&&POWER.on(q))&&!D.dry&&q.out&&R()<dt)bubble(q.x,q.y+2,q.z,1,.2)
   }
   for(const m of[...base.m,...base.f]){const d=p.distanceTo(m.g.position);m.g.traverse(o=>{if(o.userData.fine)o.visible=d<(coarse?20:48)*less+(o.userData.wide||0)})}
-  if(!D.dry||!D.on)OUTSIDE.lend(dt);
+  if(!D.dry||!D.on){
+    lampHome=false;
+    OUTSIDE.lend(dt)
+  }
   // the ceiling lamps: brighter as it gets dark outside
   U.uRoom.value=mix(U.uRoom.value,D.dry&&D.on?mix(.42,.26,day):0,Math.min(1,dt*6));
   if(U.uRoom.value<.002)U.uRoom.value=0;
