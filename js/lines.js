@@ -98,10 +98,7 @@ fuse:[
   'The fuse blew, so it\'s a bit dark. Reset the fuse box, and we\'ll be fine.'
 ],
 currentwarn:[
-  'A strong current is on its way. Don\'t worry, it will pass, and we\'ll tidy up together afterwards.'
-],
-current:[
-  'That was quite a current. Everyone is fine. One thing needs mending when you\'re ready.'
+  'A strong current is on its way. Come inside, or hide behind something big. It pushes harder than you can swim.'
 ],
 stormwarn:[
   'The pressure is dropping, and the fish have all left. That means a storm. Let\'s get you home.',
@@ -167,7 +164,7 @@ nofood:[
 ],
 /* things that happen */
 colonists:[
-  'Our first neighbors are here. I\'m so excited, I polished a wall.'
+  'Congratulations! Our first colonists have arrived.'
 ],
 join:[
   'Somebody new has moved in. They picked us. I\'m very flattered.'
@@ -422,6 +419,12 @@ minewire:[ // a mine no cable reaches, each time you place one
 ],
 minesalso:[ // once the first one stands
   'You can also place mines on copper and sand nodes.'
+],
+movein:[ // the first time somebody asks to live here: where to look (Tyler, Jan 2 2027)
+  'Somebody would like to live here. Press T to meet them, or open your inventory and choose People. I\'ve made the button at the top right glow. I\'m not subtle.'
+],
+moveintouch:[
+  'Somebody would like to live here. Tap the glowing people button at the top right to meet them. I\'m not subtle.'
 ],
 goaljobs:[
   'Your first people have moved in. Press T to choose who does what. Congratulations, you\'re management now. Be better than Jerry.'
