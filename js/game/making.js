@@ -120,11 +120,11 @@ function pieces(o){
 // real parts only: not the soft shadow under a thing
 const PAINT=o=>o.isMesh&&[mHull,mGlass,mLeaf].includes(o.material);
 const mid=(p,v=new T.Vector3)=>p.box.getCenter(v);
-function apart(thing){
+function apart(thing,most=MOST[coarse||level>2?2:level?1:0]){
   let L=[];
   thing.traverse(o=>{if(PAINT(o)&&o.geometry.attributes.position)L.push(...pieces(o))});
   L.sort((a,b)=>b.size-a.size);
-  const most=MOST[coarse||level>2?2:level?1:0],keep=[];
+  const keep=[];
   // small things stay on the part they sit on
   for(const p of L){
     if(keep.length<most&&p.size>L[0].size*.055){keep.push(p);continue}
@@ -392,6 +392,8 @@ function step(dt){
   }
   r.turn.scale.copy(ONE).multiplyScalar(1-.75*e)
 }
+// the same way of taking apart and drawing in light, for a whole submarine (js/game/slipway.js)
+api.tools={apart,cut,outline,holo,tick(t){uT.value=t;uPx.value=1.1*Math.tan(cam.fov*PI/360)/gl.domElement.height}};
 api.spare=on()?[mHolo]:[];
 return api
 })();

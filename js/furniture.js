@@ -333,7 +333,7 @@ ITEMS.desk={n:'Desk',w:1.7,d:1.25,h:1.4,act:'Sit',seat:[0,.6,.55,PI],mk(k){
     for(let i=0;i<10;i++)leaf(k,-.68,.86,-.44,.17,.04,i*2.4,.5+hash(i,4)*.6,.5,i%3?'#4c8f4d':'#7fb45c',3);
     k.cy(.075,.08,.018,.62,.782,-.42,INK,0,20);
     k.pipe([[.62,.79,-.42],[.66,1,-.46],[.58,1.2,-.4],[.5,1.24,-.34]],.01,BRASS);
-    k.la([[.02,.05],[.045,.035],[.085,-.035]],.46,1.22,-.32,CLAY,0,20);
+    k.la([[.018,.046],[.041,.031],[.08,-.035],[.085,-.035],[.045,.035],[.02,.05]],.46,1.22,-.32,CLAY,0,20);
     k.sp(.028,.46,1.2,-.32,GLOW,1,1,1,1,10);
     books(k,.3,.773,-.44,.2,6,.2);
     k.bx(.2,.003,.27,.32,.775,-.12,WHITE,0,.2,0,0,0)
@@ -378,7 +378,7 @@ ITEMS.shelf={n:'Bookshelf',w:1.5,d:.36,h:2.1,mk(k){
 ITEMS.locker={n:'Lockers',w:1.5,d:.5,h:2,mk(k){
   const BODY='#8d9ea3',DARK='#5f7177',zf=.215;
   k.bx(1.4,.08,.38,0,.04,-.01,INK);
-  board(k,1.5,1.89,.02,0,1.03,-.215,DARK,SATIN,.01);
+  board(k,1.49,1.89,.02,0,1.03,-.213,DARK,SATIN,.01);
   for(const y of[.1,1.965])board(k,1.5,.03,.45,0,y,-.005,BODY,SATIN,.01);
   for(const x of[-.74,-.25,.25,.74])board(k,.02,1.87,.45,x,1.03,-.005,BODY,SATIN,.008);
   for(const s of[-1,1]){
@@ -970,7 +970,7 @@ function relief(k,L,c,z,lo=0){
     const a=(lo?a0+(a1-a0)*j/m:-PI/2+PI*j/m),g=lo?1.05:1;
     lo?p.push(x,y+S(a)*h*g,z+Math.abs(C(a*.5+.0))*d*.0+Math.sqrt(Math.max(0,1-S(a)*S(a)))*d*g):p.push(x,y+S(a)*h,z+C(a)*d)
   }
-  for(let i=0;i<L.length-1;i++)for(let j=0;j<m;j++){const a=i*(m+1)+j,b=a+m+1;I.push(a,b,a+1,a+1,b,b+1)}
+  for(let i=0;i<L.length-1;i++)for(let j=0;j<m;j++){const a=i*(m+1)+j,b=a+m+1;lo?I.push(a,a+1,b,a+1,b+1,b):I.push(a,b,a+1,a+1,b,b+1)}
   k.add(geom(p,I),c,0,null,GLOSSY)
 }
 const GLOSSY=21;

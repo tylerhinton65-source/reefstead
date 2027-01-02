@@ -84,7 +84,7 @@ function eight(k){
     for(let i=0;i<8;i++){const b=P8(R2,i-1),a=P8(R2,i),l=Math.hypot(a[0]-b[0],a[1]-b[1]);
       // walking so that the sea is on the left
       wall(k,b,a,y,UP-.3,!j&&i%4==0?[[l/2,2.2,3.7]]:[[l/2,1.4,2.8,2]],{out:1,c:j?SAND:PLASTER,t:.8});band(k,b,a,y+UP-.8,.7,.45)}
-    for(let i=0;i<8;i++){const[x,z]=P8(R2,i);blk(k,.95,UP-.3,.95,x,y+UP/2-.15,z,PALE,0,(i+.5)*PI/4,0,.08,47);post(x,z,.55,y,y+UP)}
+    for(let i=0;i<8;i++){const[x,z]=P8(R2,i);blk(k,.95,UP-.32,.95,x,y+UP/2-.16,z,PALE,0,(i+.5)*PI/4,0,.08,47);post(x,z,.55,y,y+UP)}
   }
   for(const y of[T1+UP,T2])octo(k,y);
   // a spyglass on the open walk, looking out over the harbor

@@ -531,7 +531,7 @@ function stand(k){
     for(const x of[-W/2+.012,-.375,-.125,.125,.375,W/2-.012])board(k,.02,.115,D-.01,x,.05,0);
     k.bx(W-.08,.012,.006,0,.095,D/2+.02,AQUA,.9);
     // clean paper under the food, and ice under the fish
-    for(const b of BINS)k.rb(BIN-.01,.012,D-.05,.02,b.x,.018,0,b.t=='fish'?'#d8f0f4':'#efe6cf',0,b.t=='fish'?.12:0,17);
+    for(const x of new Set(BINS.map(b=>b.x))){const ice=BINS.some(b=>b.x==x&&b.t=='fish');k.rb(BIN-.01,.012,D-.05,.02,x,.018,0,ice?'#d8f0f4':'#efe6cf',0,ice?.12:0,17)}
     k.fine(()=>{for(let i=0;i<46;i++)k.sp(.011+.01*hash(i,3),.5+(hash(i,1)-.5)*.2,.03,(hash(i,5)-.5)*.5,'#e6fbff',.12,1.2,.8,1,5)})
   });
   // a board across the back with a leaf on it

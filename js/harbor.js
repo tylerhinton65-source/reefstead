@@ -258,7 +258,7 @@ function stairway(q,h){
     const w=2.5,W=(q.F.y==Y1?4.75:5.9);
     flight(k,0,-.1,-9,w*2-.4,0,h);
     for(const s of[-1,1]){
-      blk(k,W-w,h,1,s*(W+w)/2,h/2,-.1,SAND);blk(k,.7,h,9.4,s*(w+.3),h/2,-4.6,SAND);block(s*(w+.35),-4.6,.8,9.4,0,h);
+      blk(k,W-w,h,1,s*(W+w)/2,h/2,-.1,SAND);blk(k,.7,h,9.4,s*(w+.3),h/2-.01,-4.6,SAND);block(s*(w+.35),-4.6,.8,9.4,0,h);
       box(k,.5,1.1,9.2,s*(w+.25),h+.5,-4.6,PLASTER,.08);block(s*(w+.25),-4.6,.5,9.2,h,h+1.05);
       pot(k,s*(w+1),0,1.2,1,s>0?'fern':'anem',s>0?'#7fa84a':'#ff8a5c',q.i)
     }

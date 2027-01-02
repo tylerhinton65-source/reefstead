@@ -129,7 +129,7 @@ function room(){
   inside(k,()=>{
     // floor, walls and ceiling, each plastered and painted
     put(k,hewn(R*2+.1,.3,R*2+.1,.02),SAND,44,0,FLOOR-.15,0);
-    put(k,hewn(WAY*2+.2,.3,W-R+.6,.02),SAND,BLOCK,0,FLOOR-.15,(W+R)/2+.2);
+    put(k,hewn(WAY*2+.2,.3,W-R+.6,.02),SAND,BLOCK,0,FLOOR-.155,(W+R)/2+.2);
     const wall=(x,z,ry,gap)=>k.at(x,FLOOR,z,ry,()=>{
       const h=TALL-FLOOR,w=R*2;
       if(gap){for(const s of[-1,1])put(k,hewn(R-WAY,h,.2,.01),PALE,SMOOTH,s*(R+WAY)/2,h/2,0);put(k,hewn(WAY*2,h-HIGH,.2,.01),PALE,SMOOTH,0,HIGH+(h-HIGH)/2,0)}
@@ -146,7 +146,7 @@ function room(){
     for(const s of[-1,1])k.at(s*(WAY+.02),FLOOR,(W+R)/2,-s*PI/2,()=>{for(let j=0;j<3;j++)for(let i=0;i<(small?6:11);i++)draw(GLYPHS[Math.floor(hash(i+j*20,s+30)*8)],(i-5)*.95,.8+j*.85,0,.64,hash(i,j)<.5?1:-1)});
     // the ceiling: deep blue, with a hole for the sun
     for(const[w,d,x,z]of[[R*2,R-SKY[2]-.6,0,(R+SKY[2]+.6)/2],[R*2,R+SKY[2]-.6,0,(SKY[2]-.6-R)/2],[R+SKY[0]-.6,1.2,(SKY[0]-.6-R)/2,SKY[2]],[R-SKY[0]-.6,1.2,(R+SKY[0]+.6)/2,SKY[2]]])put(k,hewn(w,.2,d,.01),'#173f66',SMOOTH,x,TALL+.1,z);
-    for(let i=0;i<4;i++){const o=k.o;k.o=o.clone().multiply(k.m(SKY[0],TALL+1.2,SKY[2],0,i*PI/2,0));put(k,hewn(1.5,2.4,.2,.01),SAND,BLOCK,0,0,-.7);k.o=o}
+    for(let i=0;i<4;i++){const o=k.o;k.o=o.clone().multiply(k.m(SKY[0],TALL+1.205,SKY[2],0,i*PI/2,0));put(k,hewn(1.5,2.4,.2,.01),SAND,BLOCK,0,0,-.705);k.o=o}
     put(k,hewn(1.5,.1,1.5,.01),'#ffffff',45,SKY[0],TALL+2.3,SKY[2]);
     for(const a of[-1,1])for(const b of[-1,1])column(k,a*4.15,FLOOR,b*4.15,.42,TALL-FLOOR,{});
     // the sun on the wall, with hands at the ends of its rays

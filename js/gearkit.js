@@ -108,7 +108,7 @@ const round=(n,f,a0=0)=>{for(let i=0;i<n;i++){const a=a0+i/n*TAU;f(a,S(a),C(a),i
 // a small screw head, facing along the given direction
 function bolt(k,p,dir,r,c=STEEL){
   const q=new T.Quaternion().setFromUnitVectors(V(0,0,1),V(...dir).normalize()),m=new T.Matrix4().compose(V(...p),q,V(1,1,1));
-  turn(k,[[0,r*.55],[r*.45,r*.55],[r*.5,r*.25],[r*.55,r*.55],[r*.8,r*.55],[r,r*.3],[r,-r*.4]],c,{n:12,m,e:r*.08,k:METAL})
+  turn(k,[[r,-r*.4],[r,r*.3],[r*.8,r*.55],[r*.55,r*.55],[r*.5,r*.25],[r*.45,r*.55],[0,r*.55]],c,{n:12,m,e:r*.08,k:METAL})
 }
 // smoothly joined solids for skin()
 const smin=(a,b,r)=>{const h=Math.max(0,r-Math.abs(a-b))/r;return Math.min(a,b)-h*h*r*.25};
@@ -406,7 +406,7 @@ function gauge(k,x,y,z,ry,s,at=.6){
     }
     const a=-2.2+4.4*at;
     box(k,.003*s,.026*s,.0014*s,.0006*s,S(a)*.011*s,C(a)*.011*s,.015*s,CORAL,{rz:-a,s:1});
-    turn(k,[[0,.0185*s],[.0045*s,.0175*s],[.005*s,.0125*s]],INK,{n:14,e:.0004*s})
+    turn(k,[[.005*s,.0125*s],[.0045*s,.0175*s],[0,.0185*s]],INK,{n:14,e:.0004*s})
   })
 }
 // a webbing strap pulled tight, with a steel buckle in front
