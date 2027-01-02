@@ -157,12 +157,18 @@ let rest=0;
 const hush=()=>rest>0;
 const tick=dt=>{if(!menuUp)rest=Math.max(0,rest-dt)};
 const roomOf=q=>q.d.room||PARTS.RELIC[q.where].room;
+// PAM's instruments pick something up (Tyler, Jan 2 2027: "maybe the clues should be like artifact detected around xyz"). Rooms that begin with
+// "the" or "a" get a "near", the ones that say where already ("behind the waterfall") don't
+const spotted=(l,q)=>{
+  const w=PARTS[l].one,r=roomOf(q);
+  return w[0].toUpperCase()+w.slice(1)+' detected '+(/^(the|a|an) /.test(r)?'near ':'')+r
+};
 function seek(l=near()||'galleon'){
   const n=count(l),L=finds(l),q=L.filter(q=>!q.got),w=PARTS[l].more,from=PACKS[l].on||PACKS[l].l;
   if(!q.length)return[`All ${L.length} ${w} found`,1];
   // the last few: the room that is nearest to you
   const d=q=>Math.hypot(q.x-D.p.x,q.y-D.p.y,q.z-D.p.z),next=q.sort((a,b)=>d(a)-d(b))[0];
-  const hint=n?n>=fewOf(l)&&!hush()?'. Try '+roomOf(next):'':'. Look around for ancient technology';
+  const hint=n?n>=fewOf(l)&&!hush()?'. '+spotted(l,next):'':'. Look around for ancient technology';
   return[`Collect ${w} from ${from}: ${n} of ${L.length}${hint}`,n/L.length]
 }
 // the goal line while you are at the landmark
@@ -195,13 +201,26 @@ const suit=()=>{
   const L=GEAR.lack('suit2');
   return[L.length?`Gather ${GEAR.list(L)} for a thick wetsuit`:'Make the thick wetsuit. The sea gets icy from here',L.length?30:90]
 };
+// at the Listening Ring, as the main objective (Tyler, Jan 2 2027)
+const TUNE=()=>[CHIMES.heard()?'Something very big is listening':'Play the ring its own tune',CHIMES.heard()?100:CHIMES.right*20,
+  CHIMES.heard()?'Wait and see what it does':'Ring the five stones in the right order. Touch the light to hear the tune'];
+// the secret of the ring, and then Atlantis itself, until you have its first artifact. Before the ring only once the steps at home are done
+const fable=l=>{
+  if(l!='atlantis'||count(l))return null;
+  if(hid(l)&&VEIL.near()&&D.on&&!D.in)return TUNE();
+  if(GUIDE.at||GUIDE.home(140)||!hid(l)&&G.veil!==0)return null; // at home, what the base needs goes first
+  const s=suit();
+  if(s)return[s[0],s[1],hid(l)?'Then find out what hums the same five notes':'Then swim to Atlantis'];
+  const q=D.on&&!D.in&&signal();
+  return[(hid(l)?'Find what hums the same five notes':'Swim to Atlantis')+(q?LEAKS.way(q.x,q.z):''),0,hid(l)?'It comes from the east':'It is really there. Look for its artifacts']
+};
 const next=()=>{
   if(suit())return suit();
   if(VEIL.goal())return VEIL.goal();
   // everything there is in your bag: bringing it to the Society is the goal (MAGPIE.goal)
   if(!target())return null;
   const q=signal();
-  if(!q&&hid(target())&&D.on&&!D.in)return['Play the ring its own tune, on the five stones. Touch the light to hear it',CHIMES.right*20];
+  if(!q&&hid(target())&&D.on&&!D.in)return TUNE();
   // been there already: say what is left, not that the place exists
   const l=target(),n=count(l);
   if(q&&(n||at(l).seen))return[`Collect ${PARTS[l].more} from ${PACKS[l].on||PACKS[l].l}: ${n} of ${finds(l).length}${D.on&&!D.in?LEAKS.way(q.x,q.z):''}`,n/finds(l).length*100];
@@ -216,6 +235,7 @@ const hunt=()=>{
     return s?[s[0],s[1],'She trades them for new technology']:null
   }
   const here=goal(),l=here?near():target();
+  if(fable(l))return fable(l);
   if(!l||l=='galleon'||hid(l)||!count(l))return null;
   const s=seek(l),[,line,clue]=s[0].match(/^(.*: \d+ of \d+)(?:\. )?(.*)$/),q=!here&&D.on&&!D.in&&signal(),way=q?LEAKS.way(q.x,q.z):'';
   return[line+way,s[1]*100,clue||' ']
@@ -233,13 +253,13 @@ function taken(q,name){
   const first=q.d.t!='relic'&&finds(l).filter(p=>p.got&&p.d.t!='relic').length==1&&n<N;
   let end='';
   if(n==N)end=G.story&&!G.dev&&tree()?`That is all of them. Take them to ${HANDIN}. It is a long trip, so get ready at home first.`:'That is all of them. This game already has everything they open.';
-  LOOT.toast(`${name}, ${n} of ${N}`,end);
+  LOOT.toast(`${name}, ${n} of ${N}`,(q.d.note?`The note tied to it says: "${q.d.note}" `:'')+end);
   const s=first?'first':n==N/2?'half':n==fewOf(l)?'few':n==N-1?'last':n==N?'all':'';
   if(s&&(n==N||q.d.t!='relic'))VOICE.say(PACKS[l].say+s)
 }
 // for the journal
 const list=()=>Object.keys(PACKS).filter(count).map(l=>`${PARTS[l].n}: ${count(l)} of ${finds(l).length} ${PARTS[l].more}. `+
-  finds(l).filter(q=>q.got).map(q=>q.d.name||'The humming relic').join(', ')+'.').join(' ');
+  finds(l).filter(q=>q.got).map(q=>(q.d.name||'The humming relic')+(q.d.note?` ("${q.d.note}")`:'')).join(', ')+'.').join(' ');
 // Ada takes them: every pack that is complete opens. Gives the landmarks they came from
 function give(){
   const L=tree()?Object.keys(PACKS).filter(l=>all(l)&&!opened(l)):[];

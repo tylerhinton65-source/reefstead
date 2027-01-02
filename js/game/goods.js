@@ -90,7 +90,7 @@ const joy=()=>{
 MORALE.PLACES.push({id:'workshop',n:'Stocked shops',v:TUNE.fun,pts:joy,ask:'a workshop to stock your shops',when:()=>shops.length>0&&!room()});
 
 /* ---- working there ---- */
-COLONY.JOBS.push({id:'goods',n:'Workshop',none:'No workshop yet. It turns spare ore into goods for your shops. Build one from For your people.',
+COLONY.JOBS.push({id:'goods',n:'Workshop',get now(){return`${Math.floor(have)} goods for the shops`},none:'No workshop yet. It turns spare ore into goods for your shops. Build one from For your people.',
   get t(){return`Makes goods for your shops, twice as fast with someone there. ${Math.floor(have)} in store.`},
   room:()=>base.it.filter(q=>q.t=='maker').length,
   find(c){

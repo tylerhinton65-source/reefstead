@@ -176,14 +176,13 @@ function hire(id){
   if(CAST.get(id)<1)return null;
   const r=CAST.rig(id);
   scene.add(r.g);
-  if(id=='ada'){
-    // the life jacket hangs on the chest: back from where that stands in the file (js/lifevest.js)
-    const q=new Kit,chest=r.j.Spine1;
-    LIFEVEST.make(r.body.geometry,r.body.skeleton.bones.map(b=>b.name),q);
-    const vest=build(bakeKit(q)),back=r.body.skeleton.boneInverses[r.body.skeleton.bones.indexOf(chest)];
-    back.decompose(vest.position,vest.quaternion,vest.scale);
-    chest.add(vest)
-  }
+  // the life jacket hangs on the chest: back from where that stands in the file (js/lifevest.js). Barnaby's is yellow
+  // (Tyler, Jan 2 2027: "have barnaby put on a life vest and something more boat approriate too")
+  const q=new Kit,chest=r.j.Spine1;
+  LIFEVEST.make(r.body.geometry,r.body.skeleton.bones.map(b=>b.name),q,id=='ada'?{}:{color:'#e3a51f',low:.965});
+  const vest=build(bakeKit(q)),back=r.body.skeleton.boneInverses[r.body.skeleton.bones.indexOf(chest)];
+  back.decompose(vest.position,vest.quaternion,vest.scale);
+  chest.add(vest);
   return{i:id=='ada'?97:98,w:r.w,r,p:new T.Vector3,yaw:0,pose:'stand',speed:0,stride:0,legs:[],spot:null,out:false,hello:1e9,wave:0,talk:0,says:0,you:null,mood:null,task:{up:.5},way:[]}
 }
 function person(dt,d){

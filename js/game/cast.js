@@ -9,7 +9,7 @@
    CAST.rig(id) gives a body, CAST.pose(c,dt,clock) moves it by the same c.pose, c.says, c.mood, c.you and c.wave as FOLK.pose.
    The pictures are inside the .js files because the Windows app opens the game from disk, where a picture file can't go on a model. */
 const CAST=(()=>{
-const VERSION=13,SEX={jerry:'m',nora:'f'}; // raise VERSION whenever a file in people/ changes, or browsers keep the old one
+const VERSION=14,SEX={jerry:'m',nora:'f'}; // raise VERSION whenever a file in people/ changes, or browsers keep the old one
 const all={};
 let clips=null,names=null;
 
@@ -273,6 +273,8 @@ function sew(h,b,H,B,neck){
       const k=.014*ss(up,up-.05,p.getY(i))+.025*ss(up-.06,up-.14,p.getY(i));
       if(k&&p.getZ(i)>-.105)p.setXYZ(i,p.getX(i)-q.getX(i)*k,p.getY(i)-q.getY(i)*k,p.getZ(i)-q.getZ(i)*k)
     }
+    // a man's body reaches up to under the chin, where it showed through as a light line: a little higher, inside the head
+    if(H.sex=='m')for(let i=n;i<n+m;i++)p.setY(i,p.getY(i)+.014*ss(1.535,1.555,p.getY(i))*ss(.055,.07,p.getZ(i)))
   }
   g.addGroup(0,I.length,0);
   g.addGroup(I.length,suit.length,1);
@@ -379,7 +381,7 @@ function skin(id){
   const eye=['LEye','REye'].map(n=>({b:J[n],q:J[n].quaternion.clone()}));
   return{g,j:J,body,id,cast:true,moves:clips[a.sex],drive:names.map(n=>J[n]),wt:{idle:1},t:{},eye}
 }
-const WEAR={ada:{suit:'#1f6f63',trim:'#17343f'},barnaby:{suit:'#e9dfc8',trim:'#4a5a52'}}; // the colors of what somebody wears who is no colonist but has clothes of theirs
+const WEAR={ada:{suit:'#1f6f63',trim:'#17343f'},barnaby:{suit:'#24506b',trim:'#e8dcc0'}}; // the colors of what somebody wears who is no colonist but has clothes of theirs
 function rig(id){
   const r=skin(id),a=all[id];
   if(a.mats&&a.u){
