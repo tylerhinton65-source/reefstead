@@ -90,17 +90,19 @@
 /* less room: the bar stays on one line, and hud.js takes words away step by step until it fits. Each step keeps the ones before it */
 @media(min-width:761px) and (min-height:481px){#pack{flex-wrap:nowrap}#me,#near,#alarm,#near>*{flex:none}}
 /* 1: health, warmth, water and food show only their number */
-#pack.s1 :is(.water,.food,.health,.warmth,.clock) :is(b,small){display:none}#pack.s1 :is(.water,.food,.health,.warmth,.clock) span{align-self:center;grid-row:1/4}#pack.s1 :is(.water,.food,.health,.warmth,.clock){column-gap:8px}
+#pack.s1 :is(.water,.food,.health,.warmth,.clock) small,#pack.s1:not(.own) :is(.water,.food,.health,.warmth,.clock) b{display:none}#pack.s1:not(.own) :is(.water,.food,.health,.warmth,.clock) span{align-self:center;grid-row:1/4}#pack.own :is(.water,.food,.health,.warmth,.clock){grid-template-rows:auto auto}#pack.s1 :is(.water,.food,.health,.warmth,.clock){column-gap:8px}
 #pack.s1 :is(#me,#pRes,#pwr,#kit){gap:14px;padding:0 13px}#pack.s1 #pRes{gap:5px 14px}
 /* 2: the base's notes go, except where something needs you, and the kWh in the battery (Tyler, Jan 1 2027), which stay at every step */
 #pack.s2 #pwr section:not(.low,.bat,.bad,.b) small{display:none}#pack.s2 #pwr section:not(.low,.bat,.bad,.b){grid-template-rows:auto auto}
 #pack.s2 :is(#me,#pRes,#pwr,#kit){gap:11px;padding:0 11px}#pack.s2 #pRes{gap:5px 11px}#pack.s2 #pRes strong{font-size:17px;min-width:0}
 /* 3: supplies are only their stone and number */
-#pack.s3 #pRes li{font-size:0;gap:3px}#pack.s3 #pRes li strong{margin-left:0;min-width:1.2ch}#pack.s3 section i{--w:42px}#pack.s3 .air i{--w:52px}
+#pack.s3:not(.names) #pRes li{font-size:0;gap:3px}#pack.s3:not(.names) #pRes li strong{margin-left:0;min-width:1.2ch}#pack.s3 section i{--w:42px}#pack.s3 .air i{--w:52px}
 /* and a supply there is no more room for only keeps its yellow number */
 #pack.s3 #pRes em{display:none}
-/* 4: the base and the sub show only their numbers */
-#pack.s4 :is(#pwr,#kit) section :is(b,small){display:none}#pack.s4 :is(#pwr,#kit) section span{align-self:center;grid-row:1/4}#pack.s4 #pwr .b small{display:block;min-height:0}#pack.s4 #pwr .b span{align-self:end;grid-row:1/2}#pack.s4 #pwr .b small{align-self:start;grid-row:2/3}#pack.s4 #pwr .b{grid-template-rows:auto auto;align-content:center}#pack.s4 section{column-gap:7px}
+/* 4: the base and the sub lose every note, and at 5 their names too */
+#pack.s4 :is(#pwr,#kit) section small{display:none}#pack.s4:not(.s5) :is(#pwr,#kit) section{grid-template-rows:auto auto}#pack.s4:not(.s5) #pwr .b{grid-template-rows:auto auto auto}#pack.s4 #pwr .b small{display:block;min-height:0}
+#pack.s5 :is(#pwr,#kit) section b{display:none}#pack.s5 :is(#pwr,#kit) section span{align-self:center;grid-row:1/4}#pack.s5 #pwr .b span{align-self:end;grid-row:1/2}#pack.s5 #pwr .b small{align-self:start;grid-row:2/3}#pack.s5 #pwr .b{grid-template-rows:auto auto;align-content:center}
+#pack.s4 section{column-gap:7px}
 #pwr .b small::after{content:attr(data-left)}#pack.s5 #pwr .b small::after{content:none}
 /* 5: small gauges, and the notes under the air and the base's name go */
 #pack.s5 :is(h3,.air) small{display:none}#pack.s5 :is(#me,#pRes,#pwr,#kit){gap:9px;padding:0 8px}#pack.s5 #pRes{gap:5px 9px}
@@ -111,6 +113,10 @@
 #pack.s6 :is(#me,#pRes,#pwr,#kit){gap:7px;padding:0 6px}#pack.s6 #pRes{gap:4px 7px}#pack.s6 section{column-gap:4px}#pack.s6 section i{--w:28px}#pack.s6 .air i{--w:38px}
 #pack.s6 section i::after{width:13px;height:13px}#pack.s6 section span,#pack.s6 #pRes strong,#pack.s6 h3{font-size:15px}#pack.s6 .air span{font-size:19px}#pack.s6 .clock i{display:none}
 #pack.s6:not(.wrap) #alarm{position:absolute;left:180px;top:calc(100% + 10px)}
+/* a step often takes away more than it had to. Then the names of the supplies come back (names), then those of your own numbers (own), or bigger gauges at step 5 (big), and what is
+   still left goes between the cells (roomy). Tyler, Jan 2 2027: "our base menu got a little smooshed, it can extend further out" */
+#pack.s5.big section i{--w:42px}#pack.s5.big .air i{--w:52px}#pack.s5.big section i::after{width:19px;height:19px}#pack.s5.big section span,#pack.s5.big #pRes strong{font-size:18px}#pack.s5.big .air span{font-size:24px}
+#pack.roomy :is(#me,#near,#near>*){flex:1 1 auto;justify-content:space-between}#pack.roomy #near{flex-grow:3}#pack.roomy #near>*{box-sizing:border-box}
 /* a very narrow window: two rows. Each group spreads out, so the bar has no empty end */
 #pack.wrap{flex-wrap:wrap;width:680px}#pack.wrap :is(#me,#near,#pwr,#kit){flex:1 0 auto;justify-content:space-between}
 @media(max-width:760px),(max-height:480px){

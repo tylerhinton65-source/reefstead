@@ -323,10 +323,11 @@ function dream(){
 }
 /* The one big thing to build with what a landmark opened, before the way to the next landmark (Tyler, Dec 29 2026: "each landmark plus
    corresponding building"). Only a suggestion: it is for when you are at home, the marker of the next landmark stays, and after HEAD
-   seconds the goal line goes on without it. After the Magpie it is the step `tower` in guide.js */
+   seconds the goal line goes on without it. Without the survival rules the one after the Magpie is the step `tower` in guide.js */
 const TOP={galleon:'round',wreck:'stop',atlantis:'grand',harbor:'shops'},HEAD=900;
-// with the survival rules the monorail waits for the harbor (Tyler, Jan 1 2027), so the carrier's big thing is a bar
-const topOf=l=>l=='wreck'&&G.craft?'bar':TOP[l];
+// with the survival rules the monorail waits for the harbor (Tyler, Jan 1 2027), and the first tower
+// comes with the carrier (Jan 2)
+const topOf=l=>l=='wreck'&&G.craft?'round':TOP[l];
 function headline(){
   if(!TECH.tree()||G.dev||GUIDE.at||G.craft&&!COLONY.here)return null; // on your own there is no town to build
   const l=Object.keys(TOP).filter(l=>LOOT.made.has('pack-'+l)).pop(),t=l&&ROUND.now(topOf(l));
