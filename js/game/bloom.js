@@ -91,24 +91,7 @@ const PLANTS={
     }
   }),
   // candle sponges: dark tubes with a mouth that glows like an ember
-  candle:make((k,hi)=>{
-    const n=hi?6:3,M=hi?10:5;
-    for(let i=0;i<n;i++){
-      const a=i*2.4,q=i?.1+.09*Math.sqrt(i):0,h=(i?.3:.62)+.28*hash(i,5),r=.05+.02*hash(i,6),x=S(a)*q,z=C(a)*q,d=(i?.25:.05),m=k.m(x,-.04,z,C(a)*d,0,-S(a)*d);
-      const shape=[[r*.75,0],[r*.95,h*.35],[r*.8,h*.62],[r*1.2,h*.94],[r*1.05,h],[r*.6,h*.86],[0,h*.72]];
-      const g=new T.LatheGeometry((hi?shape:[shape[0],shape[3],shape[6]]).map(v=>new T.Vector2(...v)),M),p=g.attributes.position;
-      // lumpy, never as round as a pipe
-      for(let j=0;j<p.count;j++){
-        const b=Math.atan2(p.getX(j),p.getZ(j)),f=1+.13*S(b*2+i)+.09*S(b*3+p.getY(j)*19+i*2);
-        p.setXYZ(j,p.getX(j)*f,p.getY(j)*(1+.05*S(b+i)),p.getZ(j)*f)
-      }
-      g.computeVertexNormals();
-      k.add(g,(X,Y,Z)=>{
-        const inside=Math.hypot(X,Z)<r*.7&&Y>h*.7;
-        return inside?shade('#ffb04a','#ffe08a',1-Math.hypot(X,Z)/r):shade('#4a262a','#f0602a',ss(.5,1.05,Y/h))
-      },.4,m,0)
-    }
-  }),
+  candle:make((k,hi)=>CORALFORMS.embers(k,hi)),
   curl:make((k,hi)=>{
     // young ferns, rolled up at the tip
     const n=hi?6:3,seg=hi?15:4,step=j=>hi?j<3?j/6:.5+(j-3)/24:j/4; // most of the pieces go into the curl, so it is round
@@ -256,7 +239,7 @@ function sow(c){
     if(rocks.some(p=>Math.hypot(p[0]-x,p[1]-z)<p[2])||spots.some(p=>Math.hypot(p[0]-x,p[1]-z)<p[2]))continue;
     // the kind changes slowly over the land, with a little of the next one mixed in
     const D=R.drift[Math.floor(noise(x*.03+7,z*.03+190)*R.drift.length*1.7+pick*.7)%R.drift.length],s=mix(D[1],D[2],big*big)*(.75+.35*thick);
-    const f=D[0]=='glass'?.15:sl>.5?1:.8;
+    const f=D[0]=='glass'?.15:D[0]=='candle'&&sl>.5?.87:sl>.5?1:.8; // tube sponges turn a little upward
     (G['b_'+D[0]]||=[]).push({x,y:y-.02-.05*sl*s,z,s,r:sl>.5?0:turn*TAU,b:.4,rx:Math.atan(gz)*f,rz:-Math.atan(gx)*f,c:D[3][Math.floor(pick*97)%D[3].length],o:turn*61%1})
   }
   SCRUB.show(c,G,KEEP);
