@@ -111,47 +111,111 @@ function clown(hi){
   }
   return k
 }
-/* ---------- pufferfish ---------- big eyes and a small smile. ball: blown up round, with every spine standing out */
+/* ---------- pufferfish ----------
+   A balloonfish (Tyler, Jan 2 2027: "The pufferfish, idk why im stuck on them, maybe they need a graphics update"): a broad boxy head, huge
+   golden eyes, fat lips round a beak of four teeth, crisp brown saddles and dots, long quills that lie flat, and round fins set far back.
+   ball: blown up, with every quill standing out. Built as wide as it really is, and squeezed by FAT at the end */
 function puffer(hi,ball=false){
-  const k=new Kit,SAND=K('#c9a267'),BACK=K('#8a6438'),BELLY=K('#fff6e2'),SPOT=K('#3a2618'),FIN=K('#e8c987');
-  const B=ball
-    ?torso([[-.72,.0,.002,.03],[-.7,.0,.014,.07],[-.6,.0,.026,.09],[-.5,.0,.07,.22],[-.36,-.01,.116,.37],[-.1,-.02,.15,.475],[.16,-.02,.15,.475],[.38,-.01,.118,.37],[.52,.0,.08,.235],[.6,.0,.055,.14],[.65,.0,.032,.075],[.665,.0,.001,.002]],oval)
-    :torso([[-.76,.02,.002,.03],[-.74,.02,.02,.07],[-.6,.02,.034,.085],[-.4,.015,.066,.155],[-.14,.0,.112,.25],[.12,-.01,.145,.295],[.36,.0,.155,.29],[.52,.01,.142,.24],[.64,.0,.11,.17],[.72,-.01,.066,.098],[.76,-.014,.034,.05],[.77,-.015,.001,.002]],oval);
-  const big=ball?1.9:1;
-  sheet(k,hi?40:18,hi?56:26,(u,v)=>B.skin(u*TAU,v),(u,v,x,y,z)=>{
-    const h=y/big+.03*(nz(z*8,y*8)-.5),c=SAND.clone().lerp(BACK,sst(.04,.2,h)*.8);
-    c.lerp(BELLY,sst(-.02,-.1,h));
-    // round brown spots over the back
-    const a=u*TAU,gx=z*13/big+.5*(Math.floor(a*3.2)%2),gy=a*3.2,ix=Math.floor(gx),iy=Math.floor(gy);
-    const r=.24+.18*hash(ix+31,iy+7);
-    c.lerp(SPOT,.8*sst(r+.12,r-.08,Math.hypot(gx-ix-.5,gy-iy-.5))*sst(-.05,.04,h)*(hash(ix+5,iy+50)>.25?1:0));
-    c.lerp(SPOT,.55*sst(.05,.02,Math.abs(z-(ball?.44:.49)))*sst(.0,.06,h)); // a dark bar over the eyes
-    const lip=y-(ball?.0:-.02);
-    return c.lerp(SPOT,.8*sst(ball?.59:.7,ball?.62:.725,z)*Math.exp(-lip*lip*9000))
-  },24);
-  // spines: flat against the skin when it is calm, straight out when it is not
-  const L=ball?.13:.075;
-  for(let i=0,n=hi?ball?170:90:ball?60:0;i<n;i++){
-    const a=i*2.39996,v=mix(.22,.84,(i+.5)/n),p=B.skin(a,v),z=p[2],w=B.at(v),nx=S(a)/Math.max(.03,w[2])*.05,ny=C(a)/Math.max(.05,w[3])*.12,nzz=ball?(z-.03)*.9:-1.1,l=Math.hypot(nx,ny,nzz)||1;
-    const d=ball?[nx/l*.36,ny/l,nzz/l]:[nx/l*.4,ny/l,nzz/l],o=[-d[1],d[0],0],r=.0085*(ball?1.5:1),c=(ny>0?SAND:BELLY).clone().lerp(WHITE,.45);
-    sheet(k,3,1,(u,t)=>{
-      const b=u*TAU,q=r*(1-t);
-      return[p[0]+d[0]*L*t+S(b)*q*.4,p[1]+d[1]*L*t+C(b)*q*Math.abs(o[1]||1)+C(b)*q*.6,p[2]+d[2]*L*t+S(b)*q]
-    },(u,t)=>c,24)
+  const k=new Kit,F=ball?FAT.ball:FAT.puffer,V=(x,y,z)=>new T.Vector3(x,y,z),{limb,cut}=CREATURES;
+  const TOP=K('#b98a4c'),SIDE=K('#e0c084'),BELLY=K('#fffaf0'),BROWN=K('#54351d'),DEEP=K('#38220f'),DOT=K('#3d2614'),QUILL=K('#fff3d6'),LIP=K('#d9b98a'),FIN=K('#f0d27c'),RAY=K('#a97f3a');
+  const B=torso(ball
+    ?[[-.74,.03,.02,.03],[-.72,.03,.045,.07],[-.63,.03,.055,.085],[-.54,.01,.15,.17],[-.42,-.02,.3,.33],[-.2,-.05,.44,.47],[.06,-.06,.49,.52],[.3,-.05,.455,.47],[.48,-.025,.35,.345],[.6,-.005,.24,.22],[.68,.0,.165,.135],[.735,.0,.12,.085],[.75,.0,.004,.004]]
+    :[[-.78,.035,.02,.03],[-.76,.035,.04,.065],[-.64,.035,.05,.078],[-.5,.03,.092,.12],[-.3,.018,.172,.19],[-.06,.0,.25,.25],[.16,-.008,.298,.275],[.36,.002,.312,.272],[.52,.006,.285,.238],[.64,.0,.226,.18],[.72,-.006,.165,.122],[.765,-.01,.122,.08],[.78,-.01,.004,.004]],
+    // a broad, slightly flat forehead and a full belly
+    (s,c,z,y,w,h)=>{const e=Math.pow(Math.abs(s),.86)*Math.sign(s);return[e*w,y+c*h*(c>0?1-.07*(1-Math.abs(s)):1)]});
+  const big=ball?1.45:1,ez=ball?.44:.475,ey=ball?.17:.105,nose=ball?.745:.775;
+  // the saddles: over the eyes, behind the head, a patch above each side fin, and one round the top fin. Their edges wander a little
+  const marks=(x,y,z)=>{
+    const a=Math.abs(x),n=.05*(nz(z*9+30,a*9+y*7+20)-.5)+.025*(nz(z*22+7,a*20+y*16+9)-.5),Y=y/big,w=(c,r)=>r-Math.abs(z-c);
+    return Math.max(
+      Math.min(w(ez+.012-.1*Math.max(0,.1-Y),.062-.03*sst(.05,-.12,Y)),Y+.125),
+      Math.min(w(ball?.14:.17,.075),Y-.115-.14*a/big),
+      .088*big-Math.hypot(z-(ball?-.02:.03),(y-(ball?.13:.05))*1.1,Math.min(0,a-.1)),
+      Math.min(w(-.4,.1),Y-.085)
+    )+n
+  };
+  // small round dots between them, scattered but never touching
+  const dots=[];
+  for(let i=0;i<(hi?130:34);i++){
+    const t=i*2.39996,z=mix(-.5,.66,(i*.618034+.1*hash(i,3))%1),a=(hash(i,11)*2-1)*1.75;
+    const[x,y]=B.on(a<0?a+TAU:a,z),r=(.009+.0115*hash(i,7)**2)*(ball?1.35:1)*(hi?1:1.4);
+    if(marks(x,y,z)>-r*1.5||dots.some(d=>Math.hypot(d[0]-x,d[1]-y,d[2]-z)<d[3]+r+.022)||Math.hypot(y-ey,z-ez)<.15&&Math.abs(x)>.1)continue;
+    dots.push([x,y,z,r])
   }
-  const ray=(u,v)=>FIN.clone().lerp(BACK,.35*Math.pow(S(u*26),2)*v),m=hi?5:3,back=edgeOf(B,1),under=edgeOf(B,-1);
-  sail(k,hi?9:5,m,u=>{const f=mix(-1,1,u);return[[0,.02+.06*f,-.71],[0,S(f*.5),-C(f*.5)]]},u=>.24-.03*Math.pow(2*u-1,2),ray);
-  sail(k,hi?8:4,m,u=>{const z=mix(-.42,-.58,u);return[[0,back(z)-.02,z],[0,.75,-.7+.3*u]]},u=>.19-.05*u,ray);
-  sail(k,hi?8:4,m,u=>{const z=mix(-.42,-.58,u);return[[0,under(z)+.02,z],[0,-.75,-.7+.3*u]]},u=>.17-.05*u,ray);
+  const dotty=(x,y,z)=>{let m=-1;for(const d of dots)if(Math.abs(d[2]-z)<.08)m=Math.max(m,d[3]-Math.hypot(d[0]-x,d[1]-y,d[2]-z));return m};
+  sheet(k,hi?72:22,hi?84:28,(u,v)=>B.skin(u*TAU,v),(u,v,x,y,z)=>{
+    const h=y/(.27*big)+.16*(nz(z*7+3,x*6+y*5+8)-.5),f=nz(z*26+4,y*24+x*19+50),c=SIDE.clone().lerp(TOP,sst(.25,.85,h)).lerp(BELLY,sst(.02,-.3,h));
+    c.multiplyScalar(.94+.12*f);
+    if(marks(x,y,z)>0)return BROWN.clone().lerp(DEEP,.7*nz(z*15+9,y*14+x*9+2)).lerp(TOP,.18*f);
+    return dotty(x,y,z)>0?DOT:c.lerp(LIP,.5*sst(nose-.09,nose-.02,z))
+  },24);
+  cut(k,0,marks);
+  cut(k,0,dotty);
+  // the mouth: fat lips, dark inside, and the beak: two broad teeth above, two below
+  const my=ball?0:-.012,mw=.088,mh=ball?.05:.036;
+  k.sp(1,0,my,nose-.012,'#1a0d0a',0,mw*.95,mh*1.05,.02,hi?20:10);
+  const ring=[];
+  for(let i=0;i<=16;i++){const t=(i/16+.5)*TAU,c=C(t);ring.push([S(t)*mw,my+c*mh-.012*Math.pow(Math.abs(S(t)),4),nose-.006-.03*S(t)*S(t),.0235+(c>0?.003:0)])}
+  limb(k,ring,hi?10:6,hi?4:2,(u,v,x,y,z)=>LIP.clone().lerp(BELLY,.45*sst(.02,-.03,y-my)).lerp(TOP,.25*nz(x*60+9,z*60+4)));
   for(const s of[-1,1]){
-    const q=ball?.3:.24,[x,y,z]=B.on(B.aOf(-.02,q,s),q);
-    sail(k,hi?9:5,m,u=>{const f=mix(-1,1,u);return[[x-s*.006,y+.07*f,z],[s*.3,S(f)*.8,-C(f)*.6],[.5,0,s*.8]]},u=>.2,ray);
-    // eyes like marbles
-    const ez=ball?.44:.5,[X,Y,Z]=B.on(B.aOf(ball?.17:.12,ez,s),ez),e=.075;
-    k.sp(e,X-s*.012,Y,Z,'#e9dcae',0,.42,1,1,hi?18:10);
-    k.sp(e*.68,X+s*.006,Y,Z+.012,'#0a1512',0,.42,1,1,hi?16:9);
-    k.sp(e*.2,X+s*.026,Y+.03,Z+.036,'#ffffff',.7,.5,1,1,8);
-    k.sp(e*.1,X+s*.028,Y-.02,Z+.03,'#7fffe0',.5,.5,1,1,6)
+    k.sp(1,s*.0245,my+mh*.52,nose+.001,'#fffbe8',0,.0265,mh*.52,.013,hi?12:7);
+    k.sp(1,s*.0235,my-mh*.58,nose-.002,'#f6efd6',0,.025,mh*.42,.012,hi?12:7)
+  }
+  for(const s of[-1,1]){
+    // nostrils: a tiny tube on each side of the snout
+    const nz0=nose-.085,[a,b,c]=B.on(B.aOf(ball?.085:.06,nz0,s),nz0);
+    k.sp(.0125,a,b,c,'#c9a06a',0,1,1,1,hi?10:6);
+    k.sp(.007,a+s*.004,b+.003,c+.009,'#24150c',0,1,1,1,8);
+    // the eye: a ball deep in its socket, a golden ring with flecks, a wide pupil that shimmers green and blue at its rim, and a thick lid
+    const[X,Y,Z]=B.on(B.aOf(ey,ez,s),ez),n=V(s*.9,.13,.4).normalize(),e1=V(0,1,0).cross(n).normalize(),e2=n.clone().cross(e1),R=ball?.108:.1,o=V(X,Y,Z).addScaledVector(n,-R*.42);
+    const on=(t,a,r)=>{const q=S(t)*r;return[0,1,2].map(i=>o.getComponent(i)+n.getComponent(i)*C(t)*r+e1.getComponent(i)*C(a)*q+e2.getComponent(i)*S(a)*q)};
+    const GOLD=K('#f2c14e'),AMBER=K('#a8641a'),INK=K('#05080b'),TEAL=K('#25c7b0'),BLUE=K('#3f8dff');
+    sheet(k,hi?36:14,hi?16:8,(u,v)=>on(.001+v*1.35,u*TAU,R),(u,v)=>{
+      const t=v*1.35,f=nz(u*40+3,v*16+5),c=GOLD.clone().lerp(AMBER,.75*sst(.5,.8,f)+.5*sst(.86,1.02,t));
+      if(t<.62)c.copy(INK).lerp(TEAL,.75*sst(.5,.6,t)*sst(.5,.72,nz(u*26+8,v*22))).lerp(BLUE,.55*sst(.46,.56,t)*sst(.58,.78,nz(u*30+40,v*20+9)));
+      else if(t<.68)c.lerp(K('#fff0b0'),.7);
+      return c
+    },24,0,false);
+    for(const[t,a,r,g]of[[.34,s>0?2.3:.85,.017,.8],[.42,s>0?5.3:4.1,.008,.5]])k.sp(r,...on(t,a,R*.985),'#ffffff',g,1,1,1,hi?10:6);
+    const lid=[];
+    for(let i=0;i<=18;i++){const a=i/18*TAU,up=S(a);lid.push([...on(1.03-.12*Math.max(0,up),a,R*1.02),.0095+.0085*Math.max(0,up)])}
+    limb(k,lid,hi?9:5,hi?3:1,(u,v,x,y,z)=>(y>Y+.02?TOP.clone().lerp(BROWN,.45):SIDE.clone().lerp(TOP,.5)).multiplyScalar(.9+.2*nz(x*50,z*50+y*40)))
+  }
+  // the quills: flat against the skin when it is calm, straight out when it is not. None on the lips, the eyes or the tail
+  const total=ball?(hi?330:90):hi?210:50;
+  for(let i=0;i<total;i++){
+    const a=(i*2.39996)%TAU,z=mix(-.5,nose-.13,(i+.5)/total),v=B.vOf(z),p=V(...B.skin(a,v));
+    if(Math.hypot(p.y-ey,z-ez)<.155&&Math.abs(p.x)>.08)continue;
+    const d1=V(...B.skin(a+.02,v)).sub(p),d2=V(...B.skin(a,Math.min(.999,v+.004))).sub(p),n=d1.cross(d2).normalize();
+    if(n.x*p.x+n.y*(p.y+.02)<0)n.negate();
+    const back=V(0,0,-1).addScaledVector(n,n.z).normalize(),face=sst(.25,.5,z)*sst(-.02,.1,p.y);
+    const d=ball?n.clone().addScaledVector(back,.18).normalize():back.clone().multiplyScalar(.95).addScaledVector(n,.2+.12*face).normalize();
+    const L=(ball?.15:.1)*(.8+.35*hash(i,5))*(1+.35*face),r=ball?.0095:.0068,e1=V(d.y,d.z,d.x).cross(d).normalize(),e2=d.clone().cross(e1),root=p.addScaledVector(n,-.006);
+    const low=p.y<-.02*big;
+    sheet(k,hi?5:3,hi?2:1,(u,t)=>{
+      const b=u*TAU,q=r*(1-t*.97);
+      return[0,1,2].map(m=>root.getComponent(m)+d.getComponent(m)*L*t+(e1.getComponent(m)*C(b)+e2.getComponent(m)*S(b))*q)
+    },(u,t)=>t<.25&&!low?TOP.clone().lerp(QUILL,.45):QUILL,24)
+  }
+  // round fins like little fans, every ray to be seen
+  const fan=(rays,at,len)=>sail(k,hi?rays*3:6,hi?5:3,at,u=>len*(.72+.28*Math.pow(S(PI*(.08+.84*u)),.6))*(1+.018*C(u*rays*TAU)),(u,v)=>
+    FIN.clone().lerp(RAY,hi?.75*sst(.35,.95,.5+.5*C(u*rays*TAU))*(1-.35*v):.2).lerp(BELLY,.35*sst(.8,1,v)).lerp(TOP,.5*sst(.16,0,v)));
+  const top=edgeOf(B,1),under=edgeOf(B,-1);
+  fan(9,u=>{const f=mix(-1.05,1.05,u);return[[0,.035+.06*f,-.73],[0,S(f*.62),-C(f*.62)]]},.25);
+  fan(10,u=>{const z=mix(-.4,-.56,u);return[[0,top(z)-.02,z],[0,mix(.97,.5,u),-mix(.25,.87,u)]]},.2);
+  fan(9,u=>{const z=mix(-.42,-.56,u);return[[0,under(z)+.02,z],[0,-mix(.97,.5,u),-mix(.25,.87,u)]]},.18);
+  for(const s of[-1,1]){
+    const q=ball?.2:.14,[x,y,z]=B.on(B.aOf(ball?-.03:-.035,q,s),q);
+    fan(13,u=>{const f=mix(-1.25,1.25,u);return[[x-s*.012,y+.085*S(f),z-.03*(1-C(f))],[s*.72,S(f)*.95,-C(f)*.62-.12],[.5,0,s*.8]]},.235)
+  }
+  // as thin as the fish effect wants it
+  const A=k.cur;
+  for(let i=0;i<A.p.length;i+=3){
+    A.p[i]/=F;
+    const l=Math.hypot(A.n[i]*F,A.n[i+1],A.n[i+2])||1;
+    A.n[i]*=F/l;
+    A.n[i+1]/=l;
+    A.n[i+2]/=l
   }
   return k
 }

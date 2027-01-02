@@ -41,11 +41,14 @@ new ResizeObserver(()=>{
   let at=0,due=0;
   const put=n=>{
     for(let i=1;i<=STEPS;i++)e.classList.toggle('s'+i,i<=n);
-    e.classList.toggle('wrap',n>STEPS)
+    e.classList.toggle('wrap',n>STEPS);
+    for(const c of['names','own','big','roomy'])e.classList.remove(c);
+    e.style.width=''
   };
   // how much room is left at step n
-  const left=n=>{
+  const left=(n,...more)=>{
     put(n);
+    e.classList.add(...more);
     let w=innerWidth-76-14;
     // at the last step the warning hangs below the bar
     for(const id of n==STEPS?['me','near']:['me','near','alarm'])w-=$(id)&&$(id).offsetWidth?$(id).offsetWidth+8:0;
@@ -57,8 +60,19 @@ new ResizeObserver(()=>{
     let n=0;
     // a word comes back only when there is room to spare, or it would come and go with every number
     while(n<=STEPS&&left(n)<(n<at?EASE:0))n++;
-    put(at=n)
+    at=n;
+    // what the last step gave away for nothing comes back, and the rest is air between the cells
+    const more=[];
+    if(n>2&&n<5&&left(n,'names')>=(had.has('names')?0:EASE))more.push('names');
+    if(n>0&&n<5&&left(n,...more,'own')>=(had.has('own')?0:EASE))more.push('own');
+    if(n==5&&left(n,'big')>=(had.has('big')?0:EASE))more.push('big');
+    had=new Set(more);
+    const air=Math.min(left(n,...more),220);
+    if(n<1||n>STEPS||air<10)return;
+    e.style.width=e.offsetWidth+air+'px';
+    e.classList.add('roomy')
   };
+  let had=new Set;
   const ask=()=>{due=due||setTimeout(fit)},seen=new ResizeObserver(ask);
   addEventListener('resize',ask);
   // the base's and the sub's part are made by files that load later
@@ -175,7 +189,7 @@ function hudDraw(dt,t){
   if(G.story||feetL.length||city.b.length){const[d,b]=homeOf(p);if(b&&!b.top&&!inn&&d>4)marks.push([b.x,b.z,'#ff8a5c',toFeet(d),1])}
   for(const e of fleet)if(e!=D.sub){const q=e.s.p,d=p.distanceTo(q);if(d>e.d.body.l+3)marks.push([q.x,q.z,'#6ff5e2',toFeet(d),0])}
   for(const q of PLACES.sites)if(q.seen||G.dev){const d=Math.hypot(q.x-p.x,q.z-p.z);if(d>12)marks.push([q.x,q.z,'#ffe08a',toFeet(d),0])}
-  marks.push(...MINES.marks(p),...CARGO.marks(p));
+  marks.push(...MINES.marks(p));
   marks.push(...HAUL.marks(p));
   marks.push(...SMOKERS.marks());
   marks.push(...LOOT.marks(p));

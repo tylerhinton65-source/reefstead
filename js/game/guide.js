@@ -147,7 +147,6 @@ const docked=()=>base.m.some(m=>m.t=='quay')||city.b.some(b=>b.t=='dock');
 const sub1=()=>(HAUL.need('minnow','silk')>0||TECH.no('tadpole'))&&!TECH.no('minnow')?'minnow':'tadpole';
 const sub1n=()=>sub1()=='minnow'?'Minnow':'Tadpole';
 const silkFor=()=>HAUL.need(sub1(),'silk');
-// the harvester that makes the next trips for you (cargo.js)
 // silk no longer moves in by itself, you put it in a warehouse (js/game/carry.js; Tyler, Jan 2 2027)
 const byhand=()=>!!CARRY.byhand&&CARRY.byhand();
 const putSilk=()=>{
