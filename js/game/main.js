@@ -398,6 +398,7 @@ function step(dt){
   bulks();
   schools.forEach((s,i)=>moveSchool(s,PARADE.on?!!(s.cue||s.back):i<nS&&!WEATHER.left(s),dt,t));
   const close=low?domesBy(cam.position.x,cam.position.y,cam.position.z,22):[];
+  minnows.turn=((minnows.turn||0)+1)%3;
   minnows.forEach((L,q)=>{
     L.im.visible=low&&q>0; // the clownfish stay at home in their anemones (anemones.js)
     if(!L.im.visible)return;
@@ -427,6 +428,10 @@ function step(dt){
           size=squeeze(close,O.position)
         }
       }else if(f[9])f[9].set(0,0,0);
+      // they know nothing of rocks, so they are gone just before they reach one and back on the other side
+      if(f[10]==null||(j+minnows.turn)%3==0)f[10]=[0,.45,.9].some(a=>solidAt(x+Math.sin(yaw)*a,y,z+Math.cos(yaw)*a))?0:1;
+      f[11]=f[11]==null?f[10]:clamp(f[11]+(f[10]?2:-5)*dt,0,1);
+      size*=f[11];
       const turn=dt>0&&f[6]!=null?clamp(angle(yaw-f[6])/dt,-3,3):0;
       f[6]=yaw;
       f[7]=mix(f[7]||0,turn,Math.min(1,dt*5));
