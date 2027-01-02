@@ -267,7 +267,7 @@ const STEPS=[
   {id:'canteen',in:5,cr:1,want:()=>ROUND.now('canteen'),done:()=>FOOD.bottles()||!!GEAR.no(ROUND.now('canteen')),wait:900,
     say:()=>make(ROUND.now('canteen'),'Build a canteen'),tip:()=>hint(ROUND.now('canteen'),'Then you can fill bottles at a sink')},
   {id:'aid',in:5,cr:1,piece:'aid',want:'aid',done:()=>has('aid')||COLONY.here,wait:420,
-    say:()=>make('aid','Build a first aid station'),tip:()=>hint('aid','It turns kelp into bandages')},
+    say:()=>make('aid','Build a first aid station'),tip:()=>hint('aid','It turns kelp into first aid kits')},
   {id:'pack',in:5,done:()=>(filled||FOOD.count('bottle')>0||!FOOD.bottles())&&FOOD.IDS.some(k=>FOOD.count(k)&&(G.craft?FOOD.RULES[k].f>=.3:!FOOD.RULES[k].raw)),wait:300,
     say:()=>!filled&&!FOOD.count('bottle')&&FOOD.bottles()?'Fill your water bottles':G.craft?'Pack a cooked meal':'Pack something to eat',
     tip:()=>!filled&&!FOOD.count('bottle')&&FOOD.bottles()?G.craft?coarse?'Tap Get water at your sink':'Aim at your sink and press E':coarse?'Tap Get water at the water filter':'Aim at the water filter and press E':FOOD.waits()?'What you cooked is in your kitchen, under Completed':'It goes in your quick slots'},
