@@ -33,7 +33,7 @@ const swim=(geo,mat,name,hard,fat=1)=>()=>{
   m.scale.x=fat;
   return{g:group(m),frame:u=>m.userData.set(u*TAU,hard,0)}
 };
-const local=id=>LOCALS.KINDS.find(k=>k.id==id).calm.im.geometry;
+const local=id=>LOCALS.KINDS.find(k=>k.id==id).calm.best;
 // arms for a singer: a tube that gets thinner, with suckers, and a microphone at the end of each
 function arm(k,P,r,c){
   const way=new T.CatmullRomCurve3(P.map(p=>new T.Vector3(...p))),g=new T.TubeGeometry(way,48,1,14),p=g.attributes.position,o=new T.Vector3,n=15;
