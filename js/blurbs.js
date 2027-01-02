@@ -92,7 +92,6 @@ bedgrow:'Soil for five plants, with a lamp of its own. Goes in any room.',
 ftree:'Put a fruit seed in, and the tree bears fruit again and again. Food, and a little water.',
 plot:'Grows food outside, on the sea floor.',
 // mine
-silker:'Stands beside a giant kelp and winds silk by itself. The cargo drone of your sub dock brings it home.',
 mine:'Digs iron, sand or copper by itself, but only on a big deposit. The compass shows the way.',
 // people
 pad:'Where new people arrive.',

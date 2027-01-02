@@ -1,5 +1,5 @@
 /* What is only found far from home, besides fire glass (js/fireglass.js): pearls from the giant clams of Table Reefs, and silk from the
-   giant kelp of the Tall Kelp (Tyler, Dec 27 2026: "Wanna take a crack at one or two more?").
+   golden kelp of the Tall Kelp (Tyler, Dec 27 2026: "Wanna take a crack at one or two more?").
    Names, prices and shapes are here. The rules are in js/game/haul.js, clams.js and silk.js.
    MATS: k is its name in G.res, at the region it is found in (R in wilds.js). PRICE: how much of it something costs, on top of its iron, sand and copper. The ids are pieces and
    things. TREE: the same, but only for games with tech packs (tree 2 and later). A furnished room asks for what the things in it ask for. Every kind has its own sort of thing to build: fire glass the tall
@@ -18,11 +18,11 @@ const MATS=[
     gift:20,use:'things people enjoy, like the theater and the pool',
     PRICE:{cscreen:6,pool:8,upool:14,mjerry:12}},
   {k:'silk',at:'kelp',n:'Kelp silk',c:'#ffe28a',from:'from the Tall Kelp',
-    way:'Kelp silk winds up round the giant kelp of the Tall Kelp, far to the west',
-    first:'Kelp silk! It winds up round this giant kelp. Swim along it and it comes with you',
+    way:'Kelp silk comes from the golden kelp in the Tall Kelp, far to the west',
+    first:'Golden kelp! Pick it, it gives kelp silk',
     gift:20,use:'things that have to hold, like skybridges and the big farm dome',
-    PRICE:{silker:5,bridge:2,bigdome:12,fishfarm:8},
-    TREE:{minnow:15,lift:10,bigdome:25}} // the Minnow is the first sub: about four trips by hand
+    PRICE:{bridge:2,bigdome:12,fishfarm:8},
+    TREE:{minnow:15,lift:10,bigdome:25}} // the way from the galleon to the carrier: about four trips by hand, the Minnow is the first sub
 ];
 
 /* ---- a giant clam. One half; the other is the same one turned round, so the wavy edges fit into each other ---- */
@@ -79,32 +79,6 @@ function cushion(k,hi){
   k.add(g,x=>tone.set('#f3a3c0').lerp(other.set('#3a5fe0'),Math.min(1,Math.max(0,Math.abs(x)*1.7-.35))),.34,null,0)
 }
 
-/* ---- silk: one length of thread round a stem, with a soft tuft at its end. Every length is the same one, turned and raised ---- */
-const COIL={n:12,r:4.3,turn:TAU*2.15/12,up:2.35};
-function strand(k,hi){
-  const{r,turn,up}=COIL,P=Array.from({length:9},(_,i)=>{
-    const u=i/8,a=(u-1)*turn,q=r-.3*S(PI*u);
-    return new T.Vector3(S(a)*q,(u-1)*up-.35*S(PI*u),C(a)*q)
-  });
-  const line=(w,dy,dz,c)=>{
-    const g=new T.TubeGeometry(new T.CatmullRomCurve3(P.map((p,i)=>new T.Vector3(p.x,p.y+dy*S(i*1.7),p.z+dz*C(i*1.7)))),hi?26:9,w,hi?5:3);
-    k.add(g,c,.5,null,0)
-  };
-  line(.034,0,0,'#ffc845');
-  line(.018,.1,.1,'#ffb52e');
-  if(hi)line(.014,-.11,.07,'#ffe9a0');
-  // the tuft: a spindle of threads with loose ends
-  k.sp(.13,0,0,r,'#ffe08a',.8,1,1.5,1,hi?12:7);
-  for(let i=0;i<(hi?8:4);i++){
-    // loops wound round it, each tilted its own way
-    const g=new T.TorusGeometry(.2+.025*(i%3),hi?.026:.034,hi?6:4,hi?22:9);
-    k.add(g,i%3?'#ffb52e':'#fff0b8',.45,k.m(0,0,r,i*.9,i*1.3,0,.8,1.35,.8),0)
-  }
-  for(let i=0;i<(hi?10:3);i++){
-    const a=i*2.4,q=.42+.13*(i%3),b=i%2?1:-1;
-    k.st([S(a)*.1,b*.2,r+C(a)*.1],[S(a)*.26,b*q*1.3,r+C(a)*.26],.012,'#ffd977',3)
-  }
-}
 /* The common clam that lies about on the sand: two deeply folded halves whose wavy edges fit into each other, a little open to the front,
    with the coloured frill of the animal between them. Tyler, Jan 2 2027: "a little behind our graphics can you up them a bit?" No pearl:
    only the giant ones have those. Flat on the sand it looks like a clam from above too (Tyler, Dec 31 2026). hi: the model for close by */
@@ -171,5 +145,5 @@ function clam(k,hi){
   },0,.22);
   k.o=o
 }
-return{MATS,clam,shell,pearls,cushion,strand,COIL}
+return{MATS,clam,shell,pearls,cushion}
 })();
