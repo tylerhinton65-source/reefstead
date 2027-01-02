@@ -167,14 +167,18 @@ api.indoors=p=>{
   for(let h=2;h<34;h+=.45)if(solidAt(p.x,p.y+h,p.z))return true;
   return false
 };
-// quick: without the ruins, which take long to feel out the first time
+// quick: of the ruins only what is known, and a few new squares each frame, because they take long to feel out the first time.
+// Without them schools swam through the walls of the Hanging Gardens and the harbor (found by tests/live.js, Jan 2 2027)
+let spare=0,frame9=-1;
 api.top=(x,z,w,quick)=>{
   if(!planted)plant();
-  const old=!quick&&api.old(x,z);
+  const old=api.old(x,z);
+  if(quick&&old&&frame9!=U.uT.value){frame9=U.uT.value;spare=2}
   let y=Math.max(WILDS.tallest(x,z,w),PAINTED.top(x,z),CHIMES.top(x,z),BONES.top(x,z),NOOKS.top(x,z),CRAG.top(x,z,w));
+  if(quick&&old&&EDEN.made&&BABYLON.near(x,z,0))for(const a of[-w,0,w])for(const b of[-w,0,w])y=Math.max(y,BABYLON.mount(x+a,z+b));
   for(let i=Math.floor((x-w)/CELL);i<=Math.floor((x+w)/CELL);i++)for(let j=Math.floor((z-w)/CELL);j<=Math.floor((z+w)/CELL);j++){
     const k=key(i,j);
-    y=Math.max(y,plants.get(k)??-999,rails.get(k)??-999,old?ruin(i,j):-999)
+    y=Math.max(y,plants.get(k)??-999,rails.get(k)??-999,old&&(!quick||ruins.has(k)||spare-->0)?ruin(i,j):-999)
   }
   return y
 };

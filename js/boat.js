@@ -157,7 +157,7 @@ function shell(k){
   k.add(new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({length:25},(_,i)=>{const a=i/12-1,y=KEEL+(SOLE-KEEL)*a*a;return V(Math.sign(a)*hull(BACK,y),y,BACK)})),60,.022,7),(x,y)=>y<-.1?KEELC:HULL,0,null,0);
   // a fin along the keel: it grows out of the bow, is deepest near the back and ends in a slope
   const deep=z=>.42*ss(5.4,-2.6,z),thick=.055,Zf=v=>-4.15+.5*v;
-  both(s=>sheet(k,(u,v)=>{const z=mix(Zf(v),5.4,u);return[s*mix(.13,thick,Math.sqrt(v)),KEEL+.06-(deep(z)+.06)*v,z]},30,6,FIN,0,-s));
+  both(s=>sheet(k,(u,v)=>{const z=mix(Zf(v),5.4,u);return[s*mix(.13,thick,Math.sqrt(v)),KEEL+.06-(deep(z)+.06)*v,z]},30,6,FIN,0,s));
   sheet(k,(u,v)=>{const z=mix(Zf(1),5.4,u);return[mix(-thick,thick,v),KEEL-deep(z),z]},30,1,FIN,0,1);
   sheet(k,(u,v)=>[mix(-1,1,u)*mix(.13,thick,Math.sqrt(v)),KEEL+.06-(deep(Zf(v))+.06)*v,Zf(v)],1,6,FIN,0,1);
   // the shaft comes out behind it, through a bracket, to the propeller, with the rudder in its stream
@@ -173,7 +173,7 @@ function shell(k){
     })
   });
   const rud=(u,v)=>[.045*S(Math.pow(u,.6)*PI),mix(KEEL+.1,KEEL-.66,v),mix(-5.72-.06*v,-6.17+.07*v,u)];
-  both(s=>sheet(k,(u,v)=>{const q=rud(u,v);q[0]*=s;return q},12,4,FIN,0,s));
+  both(s=>sheet(k,(u,v)=>{const q=rud(u,v);q[0]*=s;return q},12,4,FIN,0,-s));
   sheet(k,(u,v)=>{const q=rud(u,1);q[0]*=mix(-1,1,v);return q},12,1,FIN,0,-1);
   // the stem
   k.pipe([[0,KEEL+.06,6.18],[0,-.8,nose(-.8)-.02],[0,0,nose(0)+.01],[0,sheer(7.2)-.16,nose(1.33)-.01]],.04,HULL);
@@ -713,7 +713,7 @@ function below(k){
     k.at(-1.38,0,2.045,PI,()=>{
       for(const[y,c]of[[1.27,'#fbf6e8'],[1.0,'#eef4f2']]){
         k.la([[0,0],[.105,0],[.112,.012],[.104,.036],[.09,.04],[.088,.022],[0,.022]],0,0,0,BRASS,0,2,2);
-        tip(k,0,y,0,PI/2,0,()=>k.la([[.0,.0],[.105,0],[.112,.012],[.104,.036],[.09,.04],[.088,.024]].reverse(),0,0,0,BRASS,0,36,2));
+        tip(k,0,y,0,PI/2,0,()=>k.la([[.088,.024],[.09,.04],[.104,.036],[.112,.012],[.105,0],[.0,.0]].reverse(),0,0,0,BRASS,0,36,2));
         k.cy(.089,.089,.004,0,y,.024,c,.12,32,PI/2);
         for(let i=0;i<12;i++){const a=i*PI/6;k.bx(.005,i%3?.012:.022,.002,S(a)*.074,y+C(a)*.074,.0275,DARK,0,0,0,-a)}
       }
@@ -734,7 +734,7 @@ function below(k){
         k.pipe([[0,0,0],[0,.015,.07],[0,.06,.14],[0,.055,.22],[0,.0,.25]],.0085,BRASS);
         k.sp(.016,0,0,.25,BRASS,0,1,1,1,12);
         k.la([[.03,.03],[.036,.01],[.1,-.085],[.104,-.092]].reverse(),0,-.03,.25,BRICK,0,30,21);
-        k.la([[.027,.026],[.033,.006],[.098,-.09]],0,-.03,.25,'#ffe3a6',.95,30,5);
+        k.la([[.098,-.09],[.033,.006],[.027,.026]],0,-.03,.25,'#ffe3a6',.95,30,5);
         k.sp(.03,0,-.085,.25,'#fff1cf',1,1,1.1,1,12)
       })
     }

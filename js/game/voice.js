@@ -198,7 +198,7 @@ function look(){
   return{
     in:D.dry,pod:!!D.in&&!D.camp,out:!!G.out,air:G.air,
     rooms:base.m.length,
-    mines:city.b.filter(b=>b.t=='mine').length,subs:fleet.length,
+    mines:city.b.filter(b=>b.t=='mine').length,subs:fleet.filter(e=>!e.birth).length,
     dark:rooms.some(g=>!g.on),lit:rooms.some(g=>g.on),
     thin:!G.easy&&POWER.bases.some(h=>{const a=h.g.on&&SUPPORT.air(h);return a&&a.make&&a.use>a.make}),
     here:COLONY.here,folk:COLONY.L.length,stops:city.b.filter(b=>b.t=='station').length,docks:city.b.filter(b=>b.t=='dock').length,life:!!G.life,starved:c.some(q=>q.nd.food<.25)&&base.food<1,

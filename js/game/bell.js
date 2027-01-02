@@ -166,7 +166,8 @@ function hello(){
     return{
       place:p=>at(p,x,z,FLOOR),yaw:q.r,
       task:{key:'bell'+i,job:'care',x:q.x,y,z:q.z,yaw:q.r,out:false,pose:'stand',score:9,text:'Just arrived',step(w,dt){
-        if(!base.it.includes(q))return true;
+        if(!base.it.includes(q)){w.deck=null;return true}
+        w.deck=q.y+TOP+FLOOR;
         const go=w.t-1.2-i*TUNE.gap;
         w.speed=0;
         if(go<0)return false;
@@ -180,8 +181,10 @@ function hello(){
         // they count as outside already, so their steps are counted here (steps in colony.js)
         if(!swims)w.stride=(w.stride||0)+m;
         this.yaw=q.r+Math.atan2(tx-x,Math.max(.05,tz-z));
-        at(w.p,x,z,FLOOR+.3*ease((z-1.5)/2));
+        // up off the floor as they push off, so the fins have room to kick
+        at(w.p,x,z,FLOOR+.55*ease((z-1.1)/1.5));
         s=z;
+        if(s>4.5)w.deck=null;
         return s>4.5
       }}
     }

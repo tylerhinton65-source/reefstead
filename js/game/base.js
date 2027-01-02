@@ -149,6 +149,7 @@ const first=t=>t=='domeL'||t=='domeS'||t=='domeC'||PIECES[t]?.shell=='domeC'?'so
 const at3=(i,k,l,y0)=>{const m=cm.get(key(i,k,l));return m&&!m.todo&&(y0==null||Math.abs(m.y0-y0)<.05)?m:null};
 const edge=(m,i,k,d)=>{
   if(d==LID.UP)return m.w[i+','+k+','+d]=='hatch'?'hatch':'pano'; // the roof (js/game/lid.js)
+  if(m.t=='quay'){const q=QUAY.side(m,i,k,d);if(q)return q}
   if(portOf(m,i,k,d)==null)return ROUND.across(m,i,k,d)?ROUND.pane(m.w[i+','+k+','+d]):'tube';
   const n=mateOf(m,i,k,d);
   if(n==m)return'open';
@@ -159,7 +160,7 @@ const edge=(m,i,k,d)=>{
 const shapeAt=(m,i,k)=>hallShape([0,1,2,3].map(d=>edge(m,i,k,d)),m.r,m.t=='turn');
 const facesOf=(m,i,k)=>HALL(m.t)?shapeAt(m,i,k).ends:[0,1,2,3];
 // how far a hatch is from the middle of its square: where you stand inside, and where you come out
-const hatchOff=(m,i,k)=>RAMP(m.t)?[1.2,4.1]:HALL(m.t)?shapeAt(m,i,k).k=='hub'?[.3,3.3]:[1.2,4.1]:ROUND.soft(m)?ROUND.hatchAt(m):[1.35,4.1];
+const hatchOff=(m,i,k)=>m.t=='quay'?[1.35,14.4]:RAMP(m.t)?[1.2,4.1]:HALL(m.t)?shapeAt(m,i,k).k=='hub'?[.3,3.3]:[1.2,4.1]:ROUND.soft(m)?ROUND.hatchAt(m):[1.35,4.1];
 const linkAt=(i,k,l,y0)=>SPOTS.links.find(q=>(q.t=='stairs'||q.t=='ladder')&&q.i==i&&q.k==k&&q.l==l&&Math.abs(q.y0-y0)<.05)||SKY.liftAt(i,k,l,y0);
 const holeSpec=q=>q&&(q.t=='stairs'?{t:'stairs'}:SKY.isLift(q)?{t:'lift',d:q.d}:{t:'ladder',x:DX[q.d]*1.5,z:DZ[q.d]*1.5});
 const feet=()=>[...base.m.flatMap(m=>cellsOf(m).map(([i,k])=>({x:i*CE,z:k*CE,r:3.4,sq:1,m,over:DECKS.over(fm.get(i+','+k)),y:m.y0+m.l*LV,h:DOME(m.t)?.high||PIECES[m.t].high||(RAMP(m.t)?8:m.t=='stop'?7:m.t=='grand2'?10:4)}))),...QUAY.feet(),...base.f.map(f=>({x:f.i*CE,z:f.k*CE,r:3.4,sq:1,over:DECKS.over(f),y:f.y0-1,h:.8})),...base.it.filter(q=>q.out).map(q=>({x:q.x,z:q.z,r:Math.max(ITEMS[q.t].w,ITEMS[q.t].d)*.62,y:q.y,h:ITEMS[q.t].h}))];
@@ -384,7 +385,7 @@ const watered=q=>base.it.some(f=>WATER.is(f)&&POWER.on(f)&&(f.pg&&f.pg==q.pg||Ma
 /* where am I */
 const cellAt=(x,y,z)=>{
   const i=Math.round(x/CE),k=Math.round(z/CE);
-  for(const y0 of y0s){const l=Math.floor((y-y0+.3)/LV),m=l>=LOW&&at3(i,k,l,y0);if(m)return{m,i,k,l,x:x-i*CE,z:z-k*CE,y:y-y0-l*LV}}
+  for(const y0 of y0s){const l=Math.floor((y-y0+.3)/LV),m=l>=LOW&&(at3(i,k,l,y0)||QUAY.hallAt(i,k,l,y0));if(m)return{m,i,k,l,x:x-i*CE,z:z-k*CE,y:y-y0-l*LV}}
   return null
 };
 const inHall=(c,h,a)=>{
@@ -483,6 +484,7 @@ function railing(ax,az,bx,bz,y){
 function floorAt(x,z,y){
   const i=Math.round(x/CE),k=Math.round(z/CE);
   let best=null;
+  for(const y0 of y0s){const l=Math.round((y-y0)/LV),m=QUAY.hallAt(i,k,l,y0);if(m)return y0+l*LV}
   for(const y0 of y0s)for(let l=Math.min(HIGH,Math.floor((y+.65-y0)/LV));l>=LOW;l--){
     const m=at3(i,k,l,y0);
     if(!m)break;
@@ -504,7 +506,8 @@ const NEAR_IT=Math.max(5,...Object.values(ITEMS).filter(d=>!d.out||d.solidIn).ma
 function canStand(x,z,y,up){
   const c=cellAt(x,y+.2,z);
   if(!c||SUPPORT.mast(c.m,x,z,.24)||!MONO.stand(c,x,z)||!QUAY.stand(c.m,x,z)||!SKY.stand(c.m,x,z))return false;
-  const{m}=c;
+  const{m}=c,hall=QUAY.floor(c,x,z);
+  if(hall!=null)return hall;
   if(RAMP(m.t)){
     const q=onRamp(m,x,z);
     if(Math.abs(q.u)>.82||q.h<y-.95||q.h>y+.65)return false;
@@ -570,6 +573,7 @@ function look3(reach){
     }
     else if(D.dry){
       if(!c)return{t};
+      if(c.m.t=='quay'&&c.y>=0){const q=QUAY.look(c,x,y,z);if(q)return{t,...q};if(q===null)continue}
       if(c.y<0||c.y>2.98)return{t,m:c.m,floor:c.y<0};
       if(HALL(c.m.t)){
         if(!inHall(c,1.5,1.25))return{t,m:c.m,i:c.i,k:c.k,...hallSide(c),wall:1}
@@ -595,6 +599,7 @@ function look3(reach){
         }
     }
     else if(c&&(SKYP(c.m.t)?SKY.solid(c.m,x,z):!HALL(c.m.t)||inHall(c,1.6,1.32,0))){
+      if(c.m.t=='quay'){const q=QUAY.face(c,x,y,z);if(q)return{t,...q}}
       if(SKYP(c.m.t)){const f=SKY.face(c.m,x,z,bp&&WALLS[bp.t]?99:2.2);return{t,m:c.m,i:c.i,k:c.k,d:0,e:'tube',...(f?{...f,e:edge(c.m,f.i,f.k,f.d)}:{}),wall:1}}
       if(HALL(c.m.t))return{t,m:c.m,i:c.i,k:c.k,...hallSide(c,true),wall:c.y>0&&c.y<3.3?1:0};
       let b=0,bv=-9;
@@ -631,8 +636,8 @@ function lidGo(m){
 }
 function hatchGo(q){
   if(q.d==LID.UP)return lidGo(q.m);
-  const y=sideY(q.m,q.d),hx=q.i*CE,hz=q.k*CE,out=!D.dry,[s,o]=hatchOff(q.m,q.i,q.k);
-  if(!out){const X=hx+DX[q.d]*o,Z=hz+DZ[q.d]*o;let Y=Math.max(y+1.5,H(X,Z)+1.1);if(blocked(X,Y,Z))return say('Something is blocking this hatch')}
+  const y=sideY(q.m,q.d),hx=q.i*CE,hz=q.k*CE,out=!D.dry,[s,o]=hatchOff(q.m,q.i,q.k),dock=q.m.t=='quay';
+  if(!out){const[X,Z]=dock?QUAY.doorOut(q.m):[hx+DX[q.d]*o,hz+DZ[q.d]*o];let Y=Math.max(y+1.5,H(X,Z)+1.1);if(blocked(X,Y,Z))return say('Something is blocking this hatch')}
   SOUND.door();
   quick(()=>{
     closeCard();
@@ -648,6 +653,7 @@ function hatchGo(q){
       if(!G.told2){G.told2=1;say(coarse?'You\'re inside and dry. Walk with your left thumb.':'You\'re inside and dry. WASD to walk, Shift to hurry, Space to jump.')}
     }
     else{D.dry=false;D.p.set(hx+DX[q.d]*o,Math.max(y+1.5,H(hx+DX[q.d]*o,hz+DZ[q.d]*o)+1.1),hz+DZ[q.d]*o);D.yaw=Math.atan2(-DX[q.d],-DZ[q.d]);D.pit=0}
+    if(dock)QUAY.pass(q.m,!out);
     diveUI()
   })
 }
@@ -684,6 +690,7 @@ function walk(dt){
       p[a]+=D.v[a]*dt/n;
       if(!canStand(p.x,p.z,D.feet,hopY)||railing(a=='x'?o:p.x,a=='z'?o:p.z,p.x,p.z,D.feet)){p[a]=o;D.v[a]*=.2}else{const g=floorAt(p.x,p.z,D.feet);if(g!=null)D.feet=clamp(mix(D.feet,g,Math.min(1,dt/n*14)),g-.2,g+.8)}
     }
+    BODIES.player(p,D.feet,dt);
     const g=floorAt(p.x,p.z,D.feet);
     if(g!=null)D.feet=clamp(mix(D.feet,g,Math.min(1,dt*14)),g-.2,g+.8); // never far behind on steep steps
     const on=PERCH.at(p.x,p.z,D.feet),up=hopStep(dt,true,on,on?2.6:4.4);
@@ -1171,7 +1178,7 @@ function aimPart(){
       else if(t=='hatch'&&ROUND.across(q.m,q.i,q.k,q.d))bad=ROUND.NOWAY;
       else if(t=='hatch'&&ROUND.taken(q.m,q.i,q.k,q.d))bad=ROUND.TAKEN;
       else if(t=='hatch')bad=shutIn(q)
-    }else{b.g.visible=false;bad=q&&q.m&&q.m.t=='plat'?'The platform keeps its glass':q&&q.e=='tube'?'Corridor sides are glass. This goes on a room or at the end of a corridor':base.m.length?'Aim at an outside wall':'Build a room first'}
+    }else{b.g.visible=false;bad=q&&q.m&&q.m.t=='plat'?'The platform keeps its glass':q&&q.m&&q.m.t=='quay'?'The hall and its gate stay as they are. Aim at the back or the sides':q&&q.e=='tube'?'Corridor sides are glass. This goes on a room or at the end of a corridor':base.m.length?'Aim at an outside wall':'Build a room first'}
   }
   else{const I=ITEMS[t],q=look3(9);bad=aimItem(b,I,q)}
   if(!bad&&!b.from)bad=short(t);
@@ -1343,6 +1350,7 @@ function aimItem(b,I,q){
       if(o.link&&I.flat&&o.t=='ladder')continue;
       if(o.t=='stairs'||ITEMS[o.t].lift?P.some(([X,Z])=>Math.hypot(X-o.x,Z-o.z)<1.42):P.some(([X,Z])=>inRect(o,X,Z))||pts(o).some(([X,Z])=>inRect(me,X,Z)))return'Something is in the way'
     }
+    if(c&&c.m.t=='quay'&&P.some(([X,Z])=>QUAY.local(c.m,X,Z)[1]>1.9))return'The docks stay free';
     if(c&&P.some(([X,Z])=>SUPPORT.mast(c.m,X,Z,.03)||!MONO.stand(cellAt(X,y+.3,Z)||c,X,Z,0)||!QUAY.stand(c.m,X,Z,0)||!SKY.holds(cellAt(X,y+.3,Z)?.m||c.m,X,Z)))return'Something is in the way';
     if(c&&!SKY.roomy(c.m,I,x,z))return'Too close to the glass';
     // a giant rug lies on the floor, not through the outer walls
@@ -1501,7 +1509,7 @@ function baseStep(dt,t){
     OUTSIDE.lend(dt)
   }
   // the ceiling lamps: brighter as it gets dark outside
-  U.uRoom.value=mix(U.uRoom.value,D.dry&&D.on?mix(.42,.26,day):0,Math.min(1,dt*6));
+  U.uRoom.value=mix(U.uRoom.value,D.dry&&D.on||SLIPWAY.lit?mix(.42,.26,day):0,Math.min(1,dt*6));
   if(U.uRoom.value<.002)U.uRoom.value=0;
   // lamplight you see through the windows from outside: a warm glow at night
   U.uHome.value=mix(U.uHome.value,D.in||D.sub?0:D.dry&&D.on?.1:mix(1,.16,day),Math.min(1,dt*6))

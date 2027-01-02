@@ -503,6 +503,7 @@ function pose(c,dt,clock){
   }else if(p=='sit'){ // on a chair or a stool, with a bowl, a drink or nothing in hand
     const up=c.task&&c.task.up||.54,hang=clamp((up-.6)*2.2,0,.55),u=r.sip=ss(-.2,.8,Math.sin(t*(r.mug.visible?1.1:1.5)));
     q.up=up;q.lL=-1.5+hang*.35;q.lR=-1.46+hang*.35;q.kL=1.5-hang*.1;q.kR=1.44;q.fL=hang*.3;q.fR=.02+hang*.3;q.sL=q.sR=.1;
+    BODIES.sit(c,r,up,q); // on the seat, feet on the floor
     q.bx=.08+.02*br;q.hy=.3*wob(t,.33,c.i);q.hx=.08+.05*wob(t,.5);
     q.aL=-.55;q.wL=.5;q.eL=-.75;q.gL=.3;q.aR=-.55;q.wR=.5;q.eR=-.75;q.gR=.3;
     if(r.bowl.visible){q.aL=-.38;q.oL=.12;q.wL=.62;q.eL=-1.3;q.rL=1.35;q.gL=.25}
@@ -562,6 +563,22 @@ function pose(c,dt,clock){
     const way=c.i%3;
     if(way<2){q.aR=-.2;q.oR=.3;q.wR=1.15;q.eR=-1.25}
     if(way==1){q.aL=-.12;q.oL=.32;q.wL=1.2;q.eL=-1.05}
+    // halfway between sitting on the edge and lying down
+    const l=c.laid??1;
+    if(l<1){
+      q.lean*=l;
+      q.up=mix(c.up0||.6,q.up,l);
+      for(const e of['L','R']){q['l'+e]=mix(-1.4,q['l'+e],l);q['k'+e]=mix(1.4,q['k'+e],l*l);q['f'+e]*=l}
+    }
+  }else if(p=='climb'){ // up the ladder of a bunk bed, hand over hand
+    const w=(c.rung||0)*PI/.29,u=Math.sin(w);
+    q.up=.93;q.lean=.04;
+    for(const e of['L','R']){
+      const s=e=='L'?u:-u;
+      q['l'+e]=-.62-.42*s;q['k'+e]=1.02+.5*s;q['f'+e]=-.3;q['s'+e]=.05;
+      q['a'+e]=-1.5+.38*s;q['e'+e]=-.95-.4*s;q['w'+e]=.1;q['o'+e]=.06;q['g'+e]=.9
+    }
+    q.hx=-.12
   }else{
     // weight on one leg, then the other, and now and then something to do with the hands
     const m=FEEL.way(c),mate=FEEL.mate(c,clock),n=t*.09+c.i*.37,k=Math.floor(n),u=n-k,s=ss(.0,.1,u),side=mix(k%2?-1:1,k%2?1:-1,s),act=[0,1,0,2,0,3][((k+c.i*2)%6+6)%6],h=ss(.15,.24,u)*ss(.95,.86,u);
@@ -632,7 +649,7 @@ function pose(c,dt,clock){
   blink(r,dt,c,at,near,clock);
   r.g.position.copy(c.p);
   if(!c.out){
-    const off=['sleep','sit','soak','crawl'].includes(p);
+    const off=['sleep','sit','soak','crawl','climb'].includes(p);
     // the lower foot never goes under the floor, not even halfway into sitting down
     const foot=e=>.05-r.at.hip[1]*Math.cos(a.lean)-r.at.knee*Math.cos(a.lean+a['l'+e])-r.at.ankle*Math.cos(a.lean+a['l'+e]+a['k'+e])+.13*Math.max(0,Math.sin(a.lean+a['l'+e]+a['k'+e]+a['f'+e]))*(p=='floor'?0:1);
     r.g.position.y+=Math.max(a.up,off?0:foot('L'),off?0:foot('R'))*r.w.size
@@ -643,6 +660,7 @@ function pose(c,dt,clock){
   if(p=='sit'||r.dine)DINE.arms(r,c,dt,r.sip||0); // at a table
   // a look at you or at whoever they talk to, or just a little of it
   if(r.skin&&r.g.visible)CAST.follow(r,c,dt,clock,go,near||c.mate?.8:.35,ss(0,1,r.hi));
+  BODIES.fins(r,c);
   if(p=='eat'||p=='sit'&&(r.bowl.visible||r.mug.visible)){
     r.g.updateMatrixWorld(true);
     DINE.dishes(r,c,r.sip||0);

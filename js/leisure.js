@@ -146,7 +146,7 @@ function snacks(k,o){
     for(const x of o.lamps)put(k,o,x,0,f-.25,()=>{
       k.st([0,2.62,0],[0,2.24,0],.006,BRASS,6);
       k.sp(.1,0,2.15,0,'#ffeac0',.95,1,1,1,16);
-      k.la([[.03,.09],[.045,.08],[.05,.06]],0,2.17,0,BRASS,0,14,METAL)
+      k.la([[.05,.06],[.045,.08],[.03,.09]],0,2.17,0,BRASS,0,14,METAL)
     })
   })
 }
@@ -501,7 +501,7 @@ ITEMS.rugstar={n:'Giant round rug',w:6.6,d:6.6,h:.03,flat:1,round:1,mk(k){
   // a star with sixteen points, light on one side and dark on the other
   for(let i=0;i<16;i++)for(const s of[-1,1]){
     const a=i*TAU/16,r=i%2?1.35:2.12,b=a+s*TAU/32,P=[[0,0],[S(a)*r,C(a)*r],[S(b)*.62,C(b)*.62]],g=new T.BufferGeometry;
-    if(s<0)P.reverse();
+    if(s>0)P.reverse();
     g.setAttribute('position',new T.Float32BufferAttribute(P.reverse().flatMap(([x,z])=>[x,.0175+(i%2?0:.0015),z]),3));
     g.setAttribute('normal',new T.Float32BufferAttribute([0,1,0,0,1,0,0,1,0],3));
     g.setAttribute('uv',new T.Float32BufferAttribute(P.flat(),2));

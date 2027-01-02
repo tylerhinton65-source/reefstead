@@ -440,7 +440,7 @@ const shelf={
   }},
   t_low:{n:'Clear low table',w:1.15,d:.62,h:.4,cost:[2,1,0],blurb:'Nothing on it. That part is up to you.',mk(k){
     board(k,1.15,.035,.62,0,.382,0,OAK,WOOD,.28);
-    board(k,.86,.02,.4,0,.16,0,OAK,WOOD,.18);
+    board(k,.88,.02,.4,0,.16,0,OAK,WOOD,.05);
     for(const x of[-1,1])for(const z of[-1,1])k.st([x*.46,0,z*.2],[x*.4,.366,z*.17],.017,WALNUT,10)
   }},
   t_round:{n:'Little round table',w:.46,d:.46,h:.56,round:1,cost:[1,1,0],blurb:'Goes beside a chair. Holds one lamp and one good book.',mk(k){
