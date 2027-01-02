@@ -9,6 +9,13 @@ const WHT='#eaf1ee',HUL='#a9b3b5',CRM='#f1e4c8',GRY='#aebfc4',STL='#8b9ca3',DRK=
 const KIND={[WHT]:1,[CRM]:1,[GRY]:2,[STL]:2,'#d0a556':2,'#a9b6ba':2};
 // colours already worked out, so each one is only read from its text once
 const CC=new Map,rgb=c=>{if(c.isColor)return c;let k=CC.get(c);if(!k)CC.set(c,k=new T.Color(c));return k};
+// a closed lathe shape that was listed from the top down
+const over=p=>{
+  if(p[0][0]||p.at(-1)[0])return false;
+  let v=0;
+  for(let i=1;i<p.length;i++){const[r,y]=p[i-1],[s,z]=p[i];v+=(z-y)*(r*r+r*s+s*s)}
+  return v<0
+};
 class Kit{
   constructor(){this.A=this.buf();this.B=this.buf();this.cur=this.A;this.G=[];this.lamps=[];this.signs=[];this.sd=1;this.o=new T.Matrix4}
   // i lists the corners of each triangle, so corners that triangles share are stored and drawn only once
@@ -29,7 +36,8 @@ class Kit{
   sp(r,x,y,z,c,g=0,sx=1,sy=1,sz=1,n=18,rx=0,ry=0){return this.add(new T.SphereGeometry(r,n,Math.max(5,n*.62|0)),c,g,this.m(x,y,z,rx,ry,0,sx,sy,sz))}
   to(R,r,x,y,z,c,g=0,rx=PI/2,ry=0,arc=TAU,n=44){return this.add(new T.TorusGeometry(R,r,7,n,arc),c,g,this.m(x,y,z,rx,ry))}
   cap(r,l,x,y,z,c,g=0,rx=0,ry=0,rz=0){return this.add(new T.CapsuleGeometry(r,l,6,18),c,g,this.m(x,y,z,rx,ry,rz))}
-  la(p,x,y,z,c,g=0,n=40,kd){return this.add(new T.LatheGeometry(p.map(q=>new T.Vector2(q[0],q[1])),n),c,g,this.m(x,y,z),kd)}
+  // turned on a lathe: [how wide, how high], from the bottom up. The other way round the outside would be see-through, so a closed shape is turned over
+  la(p,x,y,z,c,g=0,n=40,kd){if(over(p))p=[...p].reverse();return this.add(new T.LatheGeometry(p.map(q=>new T.Vector2(q[0],q[1])),n),c,g,this.m(x,y,z),kd)}
   st(a,b,r,c=GRY,n=7,g=0){const A=V(...a),d=V(...b).sub(A),L=d.length(),q=new T.Quaternion().setFromUnitVectors(V(0,1,0),d.clone().normalize());return this.add(new T.CylinderGeometry(r,r,L,n),c,g,new T.Matrix4().compose(A.addScaledVector(d,.5),q,V(1,1,1)))}
   pipe(p,r,c=GRY,g=0){const cv=new T.CatmullRomCurve3(p.map(a=>V(...a)),false,'centripetal');const thin=r<.05,n=thin?5:8;
     // a lid on both ends, or you look into a hollow tube
