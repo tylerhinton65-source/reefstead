@@ -104,19 +104,25 @@ function strand(k,hi){
     k.st([S(a)*.1,b*.2,r+C(a)*.1],[S(a)*.26,b*q*1.3,r+C(a)*.26],.012,'#ffd977',3)
   }
 }
-// the common clam that lies about on the sand: two ribbed, rounded halves like a cockle, a little open to the front, with the soft
-// animal to see inside. No pearl: only the giant ones have those. Flat on the sand it looks like a clam from above too (Tyler, Dec 31 2026)
-const SHELLC=['#ecd9b8','#a8683f','#74402f','#f8ecd6'].map(c=>new T.Color(c));
-function half(k,up,n,rows,hi){
-  // a fan from the hinge: v from there to the rim and back again on the inside, every rib on a line of its own
-  const P=[],I=[],m=rows+3;
+/* The common clam that lies about on the sand: two deeply folded halves whose wavy edges fit into each other, a little open to the front,
+   with the coloured frill of the animal between them. Tyler, Jan 2 2027: "a little behind our graphics can you up them a bit?" No pearl:
+   only the giant ones have those. Flat on the sand it looks like a clam from above too (Tyler, Dec 31 2026). hi: the model for close by */
+const SHELLC=['#f0dfc0','#b5744a','#6e3f3a','#fff3df'].map(c=>new T.Color(c)),GAPE=.42;
+const fold=w=>C(w*10)*C(w*.9),edge=w=>.88*C(w)/(C(w)**2+S(w)**2*.617);
+// the shell grows in ledges: each pair is the lip of one and the start of the next
+const LEDGE={hi:[0,.2,.375,.395,.565,.585,.735,.755,.885,.905,1],plain:[0,.34,.62,.84,1]};
+function half(k,up,n,hi){
+  const V=hi?LEDGE.hi:LEDGE.plain,rows=V.length-1,IN=hi?[1,.93,.6,0]:[.97,.6,0],m=rows+IN.length,P=[],I=[];
+  const step=j=>hi&&j>1&&j<rows?j%2?-1:1:0;
   for(let j=0;j<=m;j++){
-    const inn=j>rows,v=inn?[1,.72,.05][j-rows-1]:j/rows;
+    const inn=j>rows,v=inn?IN[j-rows-1]:V[j];
     for(let i=0;i<=n;i++){
-      const w=(i/n-.5)*PI*.985,sw=S(w),cw=C(w),far=.88*cw/(cw*cw+sw*sw*.617),rib=(hi?C(i*PI/2):i%2?-1:1)*Math.sqrt(v)*cw;
-      const r=far*v*(inn?.985:1+.022*rib),x=sw*r,z=cw*r-.44,q=Math.min(1,Math.hypot(x/.56,z/.44));
-      const top=.235*Math.pow(1-q*q,.62)*(1-.42*z/.44),rim=.03*C(w*6.5)*v*v*v*up;
-      P.push(x,inn?Math.max(0,top-.035)-.01*v+rim:top+.014*rib+rim,z)
+      const w=(i/n-.5)*PI*.985,f=fold(w),rib=hi?C(i*PI/2):0,r=edge(w)*v*(1+.05*f*v*v);
+      const x=S(w)*r,z=C(w)*r-.44,q=Math.min(1,Math.hypot(x/.58,z/.45)),deep=up>0?.27:.15; // the lower half is flatter, so the sand stays out of it
+      const top=deep*Math.pow(1-q*q,.55)*(1-.42*z/.44),wave=.042*f*v*v*v*up,thick=inn?.03+.01*v:0;
+      // folds like a fan, fine ribs on them, and the lip of every ledge turned up
+      const more=inn?0:(.042*(f*up>0||up>0?f:f*.6)+.006*rib)*Math.sqrt(v)*C(w)*(1-v*v*v)+.011*step(j)*(1+f)*.7*C(w);
+      P.push(x,Math.max(inn?0:-.02,top-thick)+more+wave-(inn?.004:0),z)
     }
   }
   for(let j=0;j<m;j++)for(let i=0;i<n;i++){
@@ -129,30 +135,39 @@ function half(k,up,n,rows,hi){
   g.computeVertexNormals();
   let e=0;
   k.add(g,()=>{
-    const j=Math.floor(e/(n+1)),i=e++%(n+1),low=hi?i%4==2:i%2;
-    if(j>rows)return tone.set('#f6d9d2').lerp(other.set('#c9a2c4'),j==rows+1?.05:.5);
-    // rings of growth, dark and light, and a shadow between the ribs
-    const v=j/rows,ring=hi?S(v*17)*.5+.5:j%2;
-    tone.copy(SHELLC[0]).lerp(SHELLC[1],ring*.7).lerp(SHELLC[2],Math.max(0,.4-v)*1.6).lerp(SHELLC[3],v>.95?.6:0);
-    return tone.multiplyScalar(low?.72:1)
+    const j=Math.floor(e/(n+1)),i=e++%(n+1),w=(i/n-.5)*PI*.985,f=fold(w);
+    // mother of pearl inside
+    if(j>rows){
+      const t=(j-rows-1)/(IN.length-1);
+      return tone.set('#fff0e2').lerp(other.set(S(w*3)>0?'#e6b9dc':'#b9cfe8'),t*.8).multiplyScalar(1.05-.35*t)
+    }
+    // cream on the folds and rust between them, darker toward the hinge, every ledge with a pale lip
+    const v=V[j],band=.5+.5*S(v*15+f*.6);
+    tone.copy(SHELLC[0]).lerp(SHELLC[1],.04+.62*band*band*(1-.3*v)+.34*Math.max(0,-f)).lerp(SHELLC[2],Math.max(0,.5-v)*1.3);
+    if(step(j)>0||j==rows)tone.lerp(SHELLC[3],.75);
+    if(step(j)<0)tone.lerp(SHELLC[2],.5);
+    return tone.multiplyScalar((.86+.2*f)*(hi&&i%4==2?.9:1))
   },0,null,0)
 }
 function clam(k,hi){
-  const o=k.o,base=(o?o.clone():new T.Matrix4()).multiply(k.m(0,.1,0,.1,0,.05)),n=hi?52:26,rows=hi?11:5;
+  const o=k.o,base=(o?o.clone():new T.Matrix4()).multiply(k.m(0,.12,0,.03,0,.05)),n=hi?52:26;
   k.o=base.clone().multiply(k.m(0,0,0,0,0,PI));
-  half(k,-1,n,rows,hi);
+  half(k,-1,n,hi);
   // the upper half swings on the hinge at the back
-  k.o=base.clone().multiply(k.m(0,.012,-.42,-.27,0,0)).multiply(k.m(0,0,.42));
-  half(k,1,n,rows,hi);
+  k.o=base.clone().multiply(k.m(0,.012,-.42,-GAPE,0,0)).multiply(k.m(0,0,.42));
+  half(k,1,n,hi);
   k.o=base;
-  // the animal: a soft cushion with a frilled edge
-  const g=new T.SphereGeometry(1,hi?36:18,hi?10:6),p=g.attributes.position;
-  for(let i=0;i<p.count;i++){
-    const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(x,z),e=1-y*y;
-    p.setXYZ(i,x*.49,y*.1-.005+e*e*(.05*z+.022*S(a*9)),z*.38+.01)
-  }
-  g.computeVertexNormals();
-  k.add(g,(x,y,z)=>tone.set('#f0a08e').lerp(other.set('#ffe0c8'),Math.min(1,Math.max(0,Math.hypot(x/.47,z/.35)*2.4-1.45))),.12,null,0);
+  // the animal: one soft skin that fills the opening from the hinge to the edge, and hangs over the lower shell in a thick frill
+  const nu=hi?52:18,R=hi?[.03,.35,.62,.82,.93,.97]:[.03,.5,.86,.97],nv=R.length-1,w0=1.45;
+  CREATURES.sheet(k,nu,nv,(u,j)=>{
+    const i=Math.round(j*nv),v=R[i],w=(u*2-1)*w0,end=1-Math.pow(Math.abs(u*2-1),8),rim=i==nv,r=edge(w)*v,z=C(w)*r-.44,open=Math.tan(GAPE)*(z+.42);
+    const ruf=(.62*S(w*17)+.38*S(w*29+1))*(hi?.034:.02)*v*v*end;
+    return[S(w)*r,.042*fold(w)*v*v*v+(rim?.008:.02+open*(.12+.24*Math.sin(Math.min(1,v*1.15)*PI*.5))*end+ruf-(i==2&&hi?.02:0)),z+ruf*.5]
+  },(u,j)=>{
+    const i=Math.round(j*nv),v=R[i],w=(u*2-1)*w0,streak=.5+.5*S(w*26+v*4);
+    tone.set('#ff9a86').lerp(other.set('#8a45b8'),Math.min(1,Math.max(0,v*1.9-.45))).lerp(other.set('#18a9bd'),Math.max(0,v-.55)*2*(.35+.65*streak));
+    return(i==nv-1?tone.lerp(other.set('#b4f5df'),.6):i==nv?tone.multiplyScalar(.45):tone).clone()
+  },0,.22);
   k.o=o
 }
 return{MATS,clam,shell,pearls,cushion,strand,COIL}
