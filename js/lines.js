@@ -236,6 +236,13 @@ coldcamp:[
 coldercamp:[
   'You\'re very cold now. Please, get back to your camp and warm up.'
 ],
+// the same two at the carrier, with the lava next door
+coldlava:[
+  'You\'re getting cold. The water over the lava is lovely and warm. Go and float there for a bit, then come back to the ship.'
+],
+colderlava:[
+  'You\'re very cold now. Please, swim over to the lava and warm up.'
+],
 warmed:[
   'There we go. Nice and warm again.',
   'Much better. I was about to make you a scarf, and I have no arms.'

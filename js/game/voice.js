@@ -16,7 +16,7 @@ const WHEN={
   start:[2,60],startboat:[2,60],nightdive:[2,60],colonists:[2,60],alive:[2,60],
   join:[2,60],train:[1,1200],station:[2,300],dock:[2,300],
   mine:[2,240],sub:[2,60],whale:[1,900],ripe:[1,900],
-  chilly:[2,60],cold:[2,240],colder:[3,90],coldcamp:[2,240],coldercamp:[3,90],warmed:[2,600],dusk:[2,300],shark:[3,45],sharkbump:[3,30],trapfull:[2,240],
+  chilly:[2,60],cold:[2,240],colder:[3,90],coldcamp:[2,240],coldercamp:[3,90],coldlava:[2,240],colderlava:[3,90],warmed:[2,600],dusk:[2,300],shark:[3,45],sharkbump:[3,30],trapfull:[2,240],
   pony:[3,60],heatoff:[2,600],chillybase:[2,600],hurt:[2,300],fainted:[2,5],dropped:[2,5],gotback:[2,30],
   signal:[2,60],signalhum:[2,60],moveit:[2,60],relic:[2,5],relichome:[3,5],
   iron:[2,60],enter:[2,60],long:[2,60],night:[2,200],gasp:[2,60],dark:[2,120],pod:[2,240],boat:[2,240],idle:[1,200]
