@@ -267,5 +267,5 @@ mjerry:'Your old boss, in solid gold, still holding paperwork.',
 mpos:'The god of the sea, taller than most of your buildings.',
 // travel
 stop:'Two stations make a line, and a train starts running between them.',
-quay:'A dock where you build your submarines and park them.'
+quay:'A hall of its own for your submarine. You dock inside, the water drops, and you step out.'
 };

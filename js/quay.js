@@ -1,5 +1,5 @@
 /* Sub dock models. A dock is one base piece, `quay`: a control room 3 by 1 squares that rooms and corridors join, with a harbour
-   in front of it, 3 by 2 squares, where submarines park between two piers. The front is +z here, and r turns it a quarter at a
+   in front of it, 3 by 2 squares: a closed hall with a pool, where a submarine comes in through a round gate. The front is +z here, and r turns it a quarter at a
    time (0 +z, 1 +x, 2 -z, 3 -x). js/game/quay.js holds the rules. */
 const QUAYKIT=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos;
@@ -8,20 +8,23 @@ const {Kit,C:{CRM,GRY,STL,DRK,COR,TEA,AMB,YEL,LIM,RED}}=MODELS;
 const HUL='#dbe3e2',PET='#8399a0';
 const {PIECES,wall,bits:{plate,legs}}=ROOMS;
 const WARM='#ffdfa8',FLOOR='#5d6f77',GLOW='#fff1d2',NAVY='#0d3a44',WOOD='#b98552';
-const PIER=6.2,       // the middle of a pier, to the side
-  WIDE=2.3,           // how wide a pier is
-  Z0=2.6,Z1=12.4,     // where the harbour starts and ends
-  CRANE=9,TOP=8.3;    // the crane: how far out, and how high its beam is
+const Z0=2.5,Z1=12.5,   // where the hall starts and ends
+  HALF=7.3,HIGH=8.3,    // half its width inside, and its height
+  GATE={y:2.2,r:2.62},  // the round gate: its middle and how wide
+  POOL={x:2.6,z0:5.1},  // the pool: half its width, and where it starts. It ends at the gate
+  DOOR=[-5.5],          // the small door for swimmers in the front wall
+  RAIL=[3.3,6.15];      // the crane's rails: to the side, and how high
 // what you walk round indoors: x, z, half its width and half its depth
 const THINGS=[[-5,1.72,1.7,.5],[-5.75,.9,.3,.34],[-4.25,.9,.3,.34],[5,1.72,1.55,.48],[-2.5,-1.86,.84,.34],[2.5,-1.86,.84,.34],[2.42,1.86,.5,.3],[-2.42,1.86,.5,.3]];
-// what you bump into outside: x0, x1, y0, y1, z0, z1
+// what you bump into outside: x0, x1, y0, y1, z0, z1. The hall is round on top
 const BLOCKS=[
-  ...[-1,1].map(s=>[s*PIER-WIDE/2,s*PIER+WIDE/2,-.6,.05,Z0,Z1]),
-  [-PIER,PIER,-.6,.05,Z0,3.9],
-  ...[-1,1].map(s=>[s*PIER-.4,s*PIER+.4,0,TOP,CRANE-.4,CRANE+.4]),
-  [-PIER,PIER,TOP-.5,TOP+.5,CRANE-.45,CRANE+.45],
+  [-HALF-.4,HALF+.4,-.6,5,Z0,Z1+.3],
+  [-6.4,6.4,5,7,Z0,Z1+.3],
+  [-4.6,4.6,7,HIGH+.5,Z0,Z1+.3],
   [-7,-3,3.3,6.6,-2,2]
 ];
+// what stands on the docks, measured like THINGS
+THINGS.push([HALF-.62,Z0+3.3,.42,1.15],[HALF-1,Z1-1.4,.75,.5],[HALF-1.25,Z0+1.12,.7,.6],[-HALF+.66,Z0+3.1,.3,1.05]);
 
 PIECES.quay={n:'Sub dock',w:3,d:1};
 
@@ -232,53 +235,269 @@ function planter(k){
   })
 }
 
-/* ---- the harbour ---- */
-function pier(k,s,deep){
-  k.at(s*PIER,0,(Z0+Z1)/2,0,()=>{
-    const l=Z1-Z0,e=-s;               // e: the side the submarines are on
-    k.rb(WIDE,.46,l,.16,0,-.25,0,HUL,0,0,1);
-    k.bx(WIDE-.5,.03,l-.5,0,-.01,0,FLOOR,0,0,0,0,18);
-    k.bx(.26,.035,l-.4,e*(WIDE/2-.2),0,0,YEL,0,0,0,0,4);
-    k.bx(.06,.09,l-.3,e*(WIDE/2+.01),-.2,0,TEA,1);
-    for(const z of[-l/2+1.2,-.2,l/2-.9])for(const x of[-.7,.7]){
-      k.cy(.15,.2,deep,x,-.45-deep/2,z,PET,0,16);
-      k.cy(.26,.26,.14,x,-.55,z,GRY,0,18)
-    }
-    // rail on the outside
-    const o=s*(WIDE/2-.1);
-    for(const y of[.55,1.02])k.pipe([[o,y,-l/2+.1],[o,y,l/2-.14],[-o*.5,y,l/2-.14]],.03,y>1?COR:STL);
-    for(let i=0;i<7;i++)k.cy(.028,.034,1.02,o,.51,-l/2+.1+i*(l-.24)/6,STL,0,10);
-    k.fine(()=>{
-      // bollards, fenders and a coil of rope
-      for(const z of[-3,.6,3.9]){
-        k.cy(.11,.14,.3,e*.62,.15,z,DRK,0,18);
-        k.rb(.42,.1,.12,.05,e*.62,.31,z,DRK);
-        k.at(e*(WIDE/2+.12),-.18,z+.9,0,()=>{k.cap(.16,.42,0,0,0,DRK,0,PI/2);k.to(.17,.02,0,0,.16,STL,0,0,0,TAU,20)})
-      }
-      for(let i=0;i<4;i++)k.to(.26-i*.012,.035,-e*.35,.03+i*.055,2.4,'#d9c08a',0,PI/2,0,TAU,30);
-      k.pipe([[-e*.1,.03,2.5],[e*.3,.03,2.9],[e*.55,.12,3.7],[e*.62,.24,3.9]],.03,'#d9c08a')
+/* ---- the harbour: a closed hall with the sea inside ----
+   Tyler, Jan 2 2027: "maybe it surfaces and you get out on a little dock somehow? [...] we gotta nail this room". A sub comes in through the
+   round gate, the gate shuts, the water drops, and it floats beside the dock you walk on. The walls stand still and are part of the room's
+   model. What moves (gate, water, jetway, crane) is made by `moving`, and js/game/slipway.js moves it.
+   HALF: half its width, HIGH: the top of the roof inside, GATE: the round way out, POOL: the edges of the pool */
+const arch=(()=>{
+  // the outline of the roof, walked along at an even pace: u from 0 (left, on the floor) to 1 (right). Gives x, y and which way is out
+  const P=[],N=400,pw=(v,e)=>Math.sign(v)*Math.pow(Math.abs(v),e);
+  for(let i=0;i<=N;i++){const a=PI*(1-i/N);P.push([pw(C(a),.62)*HALF,Math.pow(Math.abs(S(a)),.74)*HIGH])}
+  const L=[0];
+  for(let i=1;i<=N;i++)L.push(L[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));
+  return u=>{
+    const s=Math.min(1,Math.max(0,u))*L[N];
+    let i=1;
+    while(i<N&&L[i]<s)i++;
+    const f=(s-L[i-1])/(L[i]-L[i-1]||1),a=P[i-1],b=P[i],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;
+    return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,-(b[1]-a[1])/l,(b[0]-a[0])/l]
+  }
+})();
+// a long curved panel of that roof from u0 to u1 and z0 to z1, pushed out by `off`. inn: you look at it from inside
+function sheet(u0,u1,z0,z1,off,inn){
+  const n=Math.max(2,Math.ceil((u1-u0)*44)),p=[],m=[],uv=[],ix=[];
+  for(let i=0;i<=n;i++){
+    const[x,y,a,b]=arch(u0+(u1-u0)*i/n),q=inn?-1:1;
+    for(const z of[z0,z1]){p.push(x+a*off,y+b*off,z);m.push(a*q,b*q,0);uv.push(i/n,z==z0?0:1)}
+    if(i<n){const v=i*2;inn?ix.push(v,v+2,v+1,v+1,v+2,v+3):ix.push(v,v+1,v+2,v+1,v+3,v+2)}
+  }
+  const g=new T.BufferGeometry;
+  g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+  g.setAttribute('normal',new T.Float32BufferAttribute(m,3));
+  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  g.setIndex(ix);
+  return g
+}
+const rib=(k,z,off,r,c,g=0,u0=0,u1=1,n=8)=>RAILKIT.rod(k,Array.from({length:33},(_,i)=>{const[x,y,a,b]=arch(u0+(u1-u0)*i/32);return[x+a*off,y+b*off,z]}),r,c,64,g,n);
+const BAYS=[Z0,Z0+2.5,Z0+5,Z0+7.5,Z1],
+  GLASS=[[.055,.15],[.4,.6],[.85,.945]],                        // where the roof is glass: two long windows at the height of your eyes, and the top
+  SHUT=[[0,.055],[.15,.4],[.6,.85],[.945,1]];
+// the shape of an end wall, down to y0, as it is seen from +z
+function gable(y0,hole){
+  const s=new T.Shape,P=[];
+  for(let i=0;i<=60;i++){const[x,y]=arch(i/60);if(y>=y0)P.push([x,y])}
+  s.moveTo(P[0][0],y0);
+  for(const[x,y]of P)s.lineTo(x,y);
+  s.lineTo(P.at(-1)[0],y0);
+  s.closePath();
+  if(hole){const h=new T.Path;h.absarc(0,GATE.y,GATE.r,0,TAU,true);s.holes.push(h)}
+  return s
+}
+const ext=(s,d,n=24)=>new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:false,curveSegments:n});
+const DEEP='#173a46',NIGHT='#0f2c37',LINE='#58e6d6';
+function hall(k,deep){
+  const L=Z1-Z0,mz=(Z0+Z1)/2,W=POOL.x,zb=POOL.z0;
+  // ---- outside: pearl, in long calm curves ----
+  k.indoor=false;
+  for(const[a,b]of SHUT)k.add(sheet(a,b,Z0-.02,Z1+.06,.24),HUL,0,null,1);
+  for(const[a,b]of GLASS)for(let i=0;i<4;i++)k.gl(sheet(a,b,BAYS[i],BAYS[i+1],.14));
+  for(const z of BAYS)rib(k,z,.2,.17,HUL);
+  for(const u of[.055,.15,.4,.6,.85,.945]){const[x,y,a,b]=arch(u);k.rb(.16,.16,L,.05,x+a*.2,y+b*.2,mz,PET)}
+  for(const u of[.38,.62]){const[x,y,a,b]=arch(u);k.bx(.05,.05,L-.1,x+a*.3,y+b*.3,mz,TEA,1)}
+  // the front, with the ring of the gate
+  k.add(ext(gable(-.3,1),.16),HUL,0,k.m(0,0,Z1-.04),1);
+  for(const[r,t,c,z,g]of[[GATE.r+.2,.2,HUL,.2,0],[GATE.r+.02,.07,BRASS,.3,0],[GATE.r+.44,.045,TEA,.16,1]])k.to(r,t,0,GATE.y,Z1+z,c,g,0,0,TAU,72);
+  k.fine(()=>{for(let i=0;i<24;i++){const a=i/24*TAU;k.sp(.06,S(a)*(GATE.r+.2),GATE.y+C(a)*(GATE.r+.2),Z1+.4,BRASS,0,1,1,.6,10)}});
+  // rails the two halves of the gate slide on
+  for(const y of[GATE.y+GATE.r+.34,GATE.y-GATE.r+.1])k.rb(11.2,.12,.16,.04,0,y,Z1+.72,PET);
+  for(const s of[-1,1]){for(const y of[GATE.y+GATE.r+.34,GATE.y-GATE.r+.1])k.rb(.3,.3,.7,.08,s*5.6,y,Z1+.45,HUL);k.beacon(s*6.2,6.05-.55,Z1+.1,s>0?'#3cf08c':RED,3.4,1.1)}
+  // a light over the gate that finds you in the dark, and the name
+  k.rb(4.9,.74,.16,.06,0,7.1-.62,Z1+.24,NAVY);
+  k.sign('SUB DOCK',4.1,0,6.48,Z1+.34,0,'#ffffff','#0d3a44');
+  // the little door for swimmers beside the gate
+  k.at(DOOR[0],0,Z1+.02,0,()=>{
+    const s=new T.Shape;
+    s.absarc(0,1.35,.78,0,TAU);
+    k.add(ext(s,.16),COR,0,k.m(0,0,.1),0);
+    k.to(.84,.13,0,1.35,.18,PET,0,0,0,TAU,44);
+    k.round(.34,0,1.5,.3,0,0,.5);
+    k.to(.2,.03,0,.92,.34,YEL,0,0,0,TAU,26);
+    k.lamp(0,2.5,.34,WARM,2.6)
+  });
+  // the ground it stands on
+  for(const s of[-1,1])k.rb(.5,.62,L+.5,.1,s*(HALF+.1),-.16,mz,PET);
+  k.rb(HALF*2+.6,.5,.5,.1,0,-.24,Z1+.16,PET);
+  for(const x of[-6.6,-2.2,2.2,6.6])for(const z of[Z0+1.6,Z1-1]){k.cy(.24,.32,deep,x,-.5-deep/2,z,PET,0,16);k.cy(.42,.42,.18,x,-.6,z,GRY,0,20)}
+  // ---- inside: dark water colors between pale ribs, lit from below ----
+  k.indoor=true;
+  for(const[a,b]of SHUT)k.add(sheet(a,b,Z0+.02,Z1-.02,0,1),DEEP,0,null,15);
+  for(const z of[Z0+.14,...BAYS.slice(1,4),Z1-.16]){
+    rib(k,z,-.06,.15,PEARL);
+    rib(k,z,-.22,.025,z>Z0+1&&z<Z1-1?WARM:LINE,1,.02,.98,5)
+  }
+  for(const[a,b]of GLASS)for(const u of[a,b]){const[x,y,p,q]=arch(u);k.rb(.14,.14,L-.1,.04,x-p*.02,y-q*.02,mz,PEARL)}
+  for(const u of[.17,.83,.385,.615]){const[x,y,p,q]=arch(u);k.bx(.05,.05,L-.3,x-p*.09,y-q*.09,mz,u<.3||u>.7?WARM:LINE,1)}
+  k.add(ext(gable(-.3,1),.12),DEEP,0,k.m(0,0,Z1-.2),15);
+  k.to(GATE.r+.12,.16,0,GATE.y,Z1-.22,PEARL,0,0,0,TAU,72);
+  k.to(GATE.r+.12,.03,0,GATE.y,Z1-.4,LINE,1,0,0,TAU,72);
+  k.to(GATE.r+.36,.03,0,GATE.y,Z1-.24,BRASS,0,0,0,TAU,72);
+  // over the control room
+  {
+    const s=gable(3.1);
+    k.add(ext(s,.1),DEEP,0,k.m(0,0,Z0),15);
+    k.indoor=false;
+    k.add(ext(s,.1),HUL,0,k.m(0,0,Z0-.02,0,PI),1);
+    k.indoor=true
+  }
+  // the deck round three sides of the pool
+  const deck=(w,d,x,z)=>{k.bx(w,.3,d,x,-.15,z,FLOOR,0,0,0,0,18)},side=HALF-.05-W;
+  deck(HALF*2-.1,zb-Z0+.1,0,(zb+Z0-.1)/2);
+  for(const s of[-1,1])deck(side,Z1-zb-.1,s*(W+side/2),(Z1+zb)/2-.05);
+  // the edge: pale stone, hazard stripes, and a line of light just over the water
+  for(const s of[-1,1]){
+    k.rb(.3,.1,Z1-zb-.1,.04,s*(W+.1),.01,(Z1+zb)/2-.05,PEARL);
+    k.bx(.16,.012,Z1-zb-.5,s*(W+.36),.006,(Z1+zb)/2-.05,YEL,0,0,0,0,4);
+    k.bx(.03,.04,Z1-zb-.3,s*(W-.05),-.03,(Z1+zb)/2,LINE,1)
+  }
+  k.rb(W*2+.5,.1,.3,.04,0,.01,zb-.1,PEARL);
+  k.bx(W*2,.012,.16,0,.006,zb-.36,YEL,0,0,0,0,4);
+  k.bx(W*2-.1,.04,.03,0,-.03,zb+.05,LINE,1);
+  // the pool itself
+  k.bx(W*2,.06,Z1-zb,0,-.72,(Z1+zb)/2,NIGHT);
+  for(const s of[-1,1])k.bx(.06,.7,Z1-zb,s*(W+.02),-.4,(Z1+zb)/2,NIGHT);
+  k.bx(W*2,.7,.06,0,-.4,zb-.02,NIGHT);
+  // a brass rail at the end of the pool, where you stand to look
+  for(const y of[.5,1])k.pipe([[-W+.1,y,zb-.22],[W-.1,y,zb-.22]],y>.9?.035:.02,BRASS);
+  for(let i=0;i<5;i++)k.cy(.025,.035,1,(-.5+i/4)*(W*2-.2),.5,zb-.22,BRASS,0,12);
+  // the wide way in from the control room
+  for(const s of[-1,1]){k.rb(.34,3.1,.5,.08,s*2.3,1.55,Z0-.06,PEARL);k.bx(.03,2.7,.04,s*2.1,1.4,Z0+.2,LINE,1)}
+  k.rb(4.9,.4,.5,.08,0,2.95,Z0-.06,PEARL);
+  k.bx(3.9,.03,.04,0,2.73,Z0+.2,LINE,1);
+  // over it a round brass plate with a sub on it
+  k.at(0,4.9,Z0+.12,0,()=>{
+    k.cy(1.05,1.05,.08,0,0,0,NAVY,0,56,PI/2);
+    k.to(1.05,.09,0,0,.05,BRASS,0,0,0,TAU,60);
+    k.to(.86,.02,0,0,.07,LINE,1,0,0,TAU,54);
+    k.cap(.2,.62,-.04,-.04,.06,BRASS,0,0,0,PI/2);
+    k.sp(.17,.34,0,.1,'#9fe6ea',.5,1,1,.6,18);
+    k.rb(.3,.2,.1,.04,-.06,.22,.07,BRASS);
+    k.cy(.025,.025,.24,-.1,.4,.07,BRASS,0,10);
+    for(const s of[-1,1])k.rb(.09,.3,.06,.02,-.6,s*.14,.07,BRASS);
+    k.fine(()=>{for(let i=0;i<3;i++)k.pipe(Array.from({length:7},(_,j)=>[-.6+j*.2,-.48-i*.13+S(j*1.6+i)*.03,.07]),.014,LINE,1)})
+  });
+  // rails of the crane under the roof
+  for(const s of[-1,1]){
+    k.rb(.2,.3,L-.1,.05,s*RAIL[0],RAIL[1],mz,PEARL);
+    for(const z of[Z0+.16,Z1-.26])k.rb(.56,.7,.12,.05,s*RAIL[0],RAIL[1],z,BRASS);
+    k.bx(.03,.05,L-.5,s*(RAIL[0]-.11),RAIL[1]-.06,mz,WARM,1);
+    for(const z of BAYS.slice(1,4)){const y=RAIL[1]+.1;k.st([s*RAIL[0],y,z],[s*(RAIL[0]+.1),y+1.15,z],.07,PEARL,12)}
+  }
+  // soft lamps along both docks
+  for(const s of[-1,1])for(const z of[BAYS[1],BAYS[2],BAYS[3]]){
+    const[x,y]=arch(s<0?.19:.81);
+    k.la([[.03,.12],[.1,.1],[.2,-.06],[.17,-.08]],x-s*.34,y,z,BRASS,0,26,GLOSS);
+    k.sp(.1,x-s*.34,y-.06,z,GLOW,1,1,.6,1,14);
+    k.lamps.push([...new T.Vector3(x-s*.34,y-.1,z).applyMatrix4(k.o).toArray(),WARM,1.6])
+  }
+  // the inside of the swimmers' door, with a grating to drip on
+  k.at(DOOR[0],0,Z1-.22,PI,()=>{
+    k.to(.84,.12,0,1.25,.06,PEARL,0,0,0,TAU,44);
+    k.cy(.8,.8,.1,0,1.25,.02,COR,0,44,PI/2);
+    k.round(.34,0,1.4,.1,0,0,.5);
+    k.to(.2,.03,0,.82,.2,YEL,0,0,0,TAU,26);
+    k.cy(.03,.03,.14,0,.82,.13,STL,0,10,PI/2);
+    k.bx(1.5,.014,1,0,.007,.66,INK);
+    k.bx(1.5,.02,.03,0,.012,1.16,LINE,1);
+    k.fine(()=>{for(let i=0;i<9;i++)k.bx(1.44,.014,.03,0,.018,.24+i*.105,STL)})
+  });
+  k.fine(()=>{
+    // the right side is for work: a tool wall, crates, drums, a spare propeller and a welding cart
+    k.at(HALF-.62,0,Z0+3.3,-PI/2,()=>{
+      k.rb(2.2,.06,.7,.02,0,.9,0,OAK,0,0,TIMBER);
+      for(const x of[-.95,.95])k.rb(.14,.88,.6,.03,x,.44,0,PEARL);
+      k.rb(1.8,.44,.5,.04,0,.24,0,'#d06a48',0,0,GLOSS);
+      for(let i=0;i<3;i++)k.rb(.5,.03,.03,.01,-.58+i*.58,.34,.26,BRASS);
+      k.rb(.5,.2,.28,.03,-.7,1.03,-.05,'#4f8f93',.15,0,GLOSS);
+      k.rb(.16,.1,.2,.03,.3,.98,.1,'#3d5a68');
+      for(const z of[.02,.16])k.rb(.22,.11,.05,.015,.3,1.07,z,STL);
+      k.cap(.05,.2,.78,.99,.08,'#e0a63c',0,0,0,PI/2);
+      k.st([.66,.99,.08],[.48,.96,.14],.012,STL,8)
     });
-    // light at the far end
-    k.cy(.06,.09,2.1,o*.55,1.05,l/2-.4,GRY,0,14);
-    k.beacon(o*.55,2.08,l/2-.4,s>0?'#3cf08c':RED,3.4,1.2)
+    k.at(HALF-.75,0,Z1-1.5,0,()=>{
+      k.cy(.3,.3,.86,0,.43,0,'#3f8f97',0,30);
+      k.cy(.3,.3,.86,-.66,.43,.22,'#d9603c',0,30);
+      for(const[x,z]of[[0,0],[-.66,.22]])for(const y of[.03,.3,.57,.85])k.to(.3,.018,x,y,z,STL,0,PI/2,0,TAU,30)
+    });
+    k.at(HALF-.5,1.15,Z0+6.6,-PI/2,()=>{ // a spare propeller on the wall
+      k.to(.62,.035,0,0,0,BRASS,0,0,0,TAU,44);
+      k.sp(.13,0,0,.05,BRASS,0,1,1,1.2,18);
+      for(let i=0;i<5;i++){const a=i/5*TAU;k.at(0,0,0,0,()=>k.add(new T.SphereGeometry(.3,18,10),'#c08a3c',0,k.m(S(a)*.32,C(a)*.32,.02,0,.5,-a,.42,1,.08),GLOSS))}
+    });
+    k.crate(HALF-1.3,0,Z0+1.15,.62,'#c0925f',.2);
+    k.crate(HALF-1.2,.62,Z0+1.1,.46,'#7fa07a',-.25);
+    // the left side is where you step off: a bench, towels, life rings, a coil of rope
+    k.at(-HALF+.66,0,Z0+3.1,PI/2,()=>{
+      k.rb(2,.07,.46,.03,0,.46,0,OAK,0,0,TIMBER);
+      for(const x of[-.8,.8])k.rb(.1,.43,.4,.03,x,.22,0,BRASS);
+      for(let i=0;i<3;i++)k.rb(.42,.08,.3,.035,.62,.54+i*.085,0,[CREAM,'#4f8f93',CREAM][i],0,0,CLOTH)
+    });
+    for(const z of[Z0+5.1,Z0+5.95])k.at(-HALF+.42,1.35,z,PI/2,()=>{
+      k.to(.3,.085,0,0,.05,'#e8653c',0,0,0,TAU,36);
+      for(let i=0;i<4;i++){const a=i/4*TAU+PI/4;k.add(new T.TorusGeometry(.3,.09,10,8,.4),CREAM,0,k.m(0,0,.05,0,0,a-.2))}
+    });
+    for(let i=0;i<4;i++)k.to(.26-i*.012,.035,-HALF+1,.04+i*.055,Z1-2.6,'#d9c08a',0,PI/2,0,TAU,30);
+    // bollards
+    for(const s of[-1,1])for(const z of[zb+1,Z1-1.6]){
+      k.la([[.1,0],[.13,0],[.12,.06],[.07,.1],[.07,.2],[.13,.25],[.12,.3],[0,.31]],s*(W+.66),0,z,BRASS,0,26,GLOSS);
+    }
+    for(const s of[-1,1])for(let i=0;i<4;i++)k.at(s*(W-.02),-.1,zb+1.2+i*1.75,0,()=>k.cap(.1,.3,0,0,0,DRK,0,PI/2))
   })
 }
-/* a slim pearl arch over the harbour, like the ones on the monorail stations. The trolley with the hook runs along its middle */
-function crane(k){
-  const L=[[-PIER,0],[-PIER,3],[-PIER,5.6],[-5.7,7.3],[-4.3,8.15],[-2.6,TOP],[0,TOP],[2.6,TOP],[4.3,8.15],[5.7,7.3],[PIER,5.6],[PIER,3],[PIER,0]];
-  for(const z of[-.32,.32])RAILKIT.rod(k,L.map(([x,y])=>[x,y,CRANE+z]),.17,HUL,56,0,10);
-  RAILKIT.rod(k,L.slice(1,-1).map(([x,y])=>[x*.985,y-.13,CRANE]),.05,TEA,48,1,6);
-  // rungs between the two pipes
-  for(const[x,y]of[[-PIER,1.6],[-PIER,3.2],[-PIER,4.8],[-5.72,7.25],[-4.1,8.2],[4.1,8.2],[5.72,7.25],[PIER,4.8],[PIER,3.2],[PIER,1.6]])k.cy(.08,.08,.6,x,y,CRANE,PET,0,12,PI/2);
-  k.rb(6.6,.16,.34,.06,0,TOP-.24,CRANE,PET);
-  for(const s of[-1,1]){
-    k.rb(.9,.4,1.3,.14,s*PIER,.2,CRANE,PET);
-    for(const z of[-.32,.32])k.cy(.23,.23,.16,s*PIER,.9,CRANE+z,COR,0,22);
-    k.lamp(s*5.75,7.75,CRANE,AMB,2.6)
-  }
-  // work lights that shine down on the water
-  for(const x of[-4.1,4.1]){k.la([[.05,.24],[.14,.2],[.34,-.04],[.3,-.06]],x,TOP-.62,CRANE,PEARL,0,30,GLOSS);k.sp(.17,x,TOP-.65,CRANE,GLOW,1,1,.6,1,18)}
-}
+
+/* ---- what moves. Each is drawn in the hall's own place: 0 is its middle on the dock floor level, x to the side, z out to sea ---- */
+const moving={
+  // half of the gate, s is the side it stands on: panels like an iris, teeth where the halves meet, and a round window
+  leaf(k,s){
+    const R=GATE.r+.16,p=new T.Shape,N=7;
+    p.absarc(0,0,R,-PI/2,PI/2,s<0);
+    for(let i=0;i<N;i++){ // from the top down
+      const y0=R*(1-2*i/N),y1=R*(1-2*(i+1)/N),x=(i%2?1:-1)*.16;
+      if(Math.abs(y0)<R-.01)p.lineTo(x,y0);
+      if(Math.abs(y1)<R-.01)p.lineTo(x,y1)
+    }
+    p.closePath();
+    k.at(0,GATE.y,0,0,()=>{
+      k.add(ext(p,.18,40),PEARL,0,k.m(0,0,-.09),1);
+      for(const z of[-.11,.11]){
+        for(const r of[1.25,2.1])k.add(new T.TorusGeometry(r,.05,8,34,PI-.5),r<2?BRASS:PET,0,k.m(0,0,z,0,0,s>0?-PI/2+.25:PI/2+.25));
+        for(let i=0;i<5;i++){const a=(i+.5)/5*PI;k.st([s*S(a)*1.3,C(a)*1.3,z],[s*S(a)*2.55,C(a)*2.55,z],.045,PET,8)}
+        for(let i=0;i<5;i++){const a=(i+1)/6*PI;k.sp(.07,s*S(a)*1.68,C(a)*1.68,z*1.3,TEA,1,1,1,.5,12)}
+      }
+    })
+  },
+  // the jetway: arches of brass with glass between them, one part sliding out of the other
+  jet(k,out){
+    const w=out?.72:.8,h=out?2.12:2.22,l=1.5;
+    const bow=x=>Array.from({length:15},(_,i)=>{const a=PI*i/14;return[x,i<1||i>13?.02:.9+(h-.9)*S(a)**.8,C(a)*w*(i<1||i>13?1:1)]});
+    const g=new T.BufferGeometry,p=[],n=[],I=bow(0),J=bow(l);
+    for(let i=0;i<14;i++)for(const[a,b,c]of[[I[i],J[i],I[i+1]],[J[i],J[i+1],I[i+1]]]){
+      p.push(...a,...b,...c);
+      for(const q of[a,b,c]){const y=Math.max(0,q[1]-.9),m=Math.hypot(y,q[2])||1;n.push(0,y/m,q[2]/m)}
+    }
+    g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+    g.setAttribute('normal',new T.Float32BufferAttribute(n,3));
+    k.gl(g);
+    for(const x of out?[0,l-.03]:[.03,l/2,l])RAILKIT.rod(k,bow(x),out&&x?.075:.05,out&&x?PEARL:BRASS,40,0,8);
+    k.bx(l,.07,w*2,l/2,out?.09:.035,0,'#3c5660',0,0,0,0,18);
+    for(const s of[-1,1])k.bx(l,.03,.03,l/2,out?.135:.085,s*(w-.06),LINE,1);
+    if(out){k.to(.01,.01,0,0,0,DRK);for(const s of[-1,1])k.rb(.14,.9,.1,.04,l+.02,.6,s*w,DRK)}
+  },
+  // the crane: its bridge between the two rails, and the hook that goes up and down
+  bridge(k){
+    k.rb(RAIL[0]*2+.5,.34,.44,.08,0,RAIL[1]+.28,0,PEARL);
+    k.bx(RAIL[0]*2-.3,.05,.46,0,RAIL[1]+.16,0,TEA,1);
+    for(const s of[-1,1]){k.rb(.5,.36,1,.08,s*RAIL[0],RAIL[1]+.26,0,COR,0,0,GLOSS);for(const z of[-.3,.3])k.cy(.13,.13,.1,s*RAIL[0],RAIL[1]+.2,z,INK,0,18,0,0,PI/2)}
+    k.rb(1.1,.4,.8,.1,0,RAIL[1]+.02,0,COR,0,0,GLOSS);
+    for(const s of[-1,1])k.sp(.1,s*.4,RAIL[1]-.2,0,GLOW,1,1,.6,1,14)
+  },
+  hook(k){
+    k.rb(.5,.3,.34,.09,0,0,0,BRASS,0,0,GLOSS);
+    k.rb(.16,.14,3,.04,0,-.24,0,PEARL);
+    for(const z of[-1.4,1.4])for(const s of[-1,1]){k.pipe([[0,-.24,z],[s*.5,-.34,z],[s*.72,-.62,z]],.055,BRASS);k.sp(.1,s*.74,-.66,z,INK,0,1,1,1.3,12)}
+  },
+  cable(k){for(const s of[-1,1])k.cy(.022,.022,1,s*.14,-.5,0,STL,0,8)}
+};
 
 /* ---- on the roof: the harbour master's lookout, an aerial and the name ---- */
 function roof(k){
@@ -298,16 +517,7 @@ function roof(k){
     k.lamp(.5,4.3,-.3,COR,3);
     k.fine(()=>{k.st([-.5,2.7,.2],[-.5,3.5,.2],.02,STL,6);k.st([-.75,2.7,-.2],[-.75,3.9,-.2],.02,STL,6);k.to(.2,.02,.5,3.8,-.3,STL,0,PI/2,0,TAU,24)})
   });
-  // the name, over the airlock
-  k.at(1.6,3.3,2.1,0,()=>{
-    for(const x of[-2.3,2.3])k.bx(.1,1.1,.1,x,.55,0,STL);
-    k.rb(5,.86,.16,.06,0,.86,.02,NAVY);
-    k.bx(5,.05,.05,0,1.33,.02,TEA,1);
-    k.sign('SUB DOCK',4.4,0,.86,.12,0,'#ffffff','#0d3a44');
-    k.st([-1.6,.9,-.05],[-1.6,0,-.9],.05,STL,8);
-    k.st([1.6,.9,-.05],[1.6,0,-.9],.05,STL,8)
-  });
-  k.fine(()=>{k.vent(4.9,3.5,-1,1.1,1);k.rb(1.6,.5,1,.1,2.4,3.6,-1,GRY);for(let i=0;i<5;i++)k.bx(1.3,.03,.02,2.4,3.44+i*.08,-.49,DRK);k.pipe([[3.2,3.6,-1],[3.7,3.55,-1],[4.3,3.5,-1]],.09,COR)})
+  k.fine(()=>{k.vent(1.7,3.5,-1.5,1,1)})
 }
 
 // glass in the roof with a frame round it, and lines of light under its edge
@@ -339,16 +549,11 @@ function room(k,sp){
         plate(k,5,5,.3,0,3.03,0,hole,HUL,1);
         if(sky)skylight(k);
         else{k.to(.62,.05,0,2.92,0,STL,0,PI/2,0,TAU,40);k.cy(.58,.58,.03,0,2.95,0,WARM,.95,36)}
-        e.forEach((q,d)=>{if(q!='open')k.at(0,0,0,d*PI/2,()=>wall(k,q,5,0,x*3+d+5))});
+        e.forEach((q,d)=>{if(!d){if(x)k.at(0,0,0,0,()=>wall(k,'pano',5,0,x*3+5));return}if(q!='open')k.at(0,0,0,d*PI/2,()=>wall(k,q,5,0,x*3+d+5))});
         if(c.legs)legs(k,2.1,-.3,c.legs)
       })
     }
     for(const x of[-1,1])for(const z of[-1,1]){k.cy(.3,.3,3.7,x*7.36,1.45,z*2.36,HUL,0,24);for(const y of[-.115,3.1])k.cy(.34,.34,.12,x*7.36,y,z*2.36,COR,0,24);SHELL.column(k,x*7.36,z*2.36)}
-    // a round drain where you come in from the water, in a ring of light
-    k.cy(.86,.86,.012,0,.004,1.08,INK,0,48);
-    k.to(.88,.022,0,.008,1.08,BRASS,0,PI/2,0,TAU,56);
-    k.to(.8,.008,0,.012,1.08,MINT,.95,PI/2,0,TAU,56);
-    k.fine(()=>{for(let i=-5;i<6;i++)k.rb(2*Math.sqrt(.56-i*i*.0182),.012,.05,.006,0,.012,1.08+i*.135,'#8b9da2',0,0,2)});
     console_(k);
     bench(k);
     // not drawn from far away
@@ -358,27 +563,14 @@ function room(k,sp){
       model(k);
       planter(k)
     });
+    hall(k,deep);
     // outside
     k.indoor=false;
-    k.rb(PIER*2-WIDE+.2,.4,1.4,.12,0,-.26,3.25,HUL,0,0,1);
-    k.bx(PIER*2-WIDE,.03,1.1,0,-.05,3.25,FLOOR,0,0,0,0,18);
-    k.bx(PIER*2-WIDE,.05,.1,0,-.12,3.93,TEA,1);
-    pier(k,-1,deep);
-    pier(k,1,deep);
-    crane(k);
     roof(k);
     k.indoor=true
   })
 }
 ROOMS.MORE={...ROOMS.MORE,quay:room};
 
-/* the part that moves: the crane's trolley with its hook, drawn at the middle of the beam */
-const hook=k=>{
-  k.rb(1.1,.34,.8,.1,0,TOP-.48,0,PEARL,0,0,SATIN);
-  k.bx(1.12,.05,.82,0,TOP-.52,0,TEA,1);
-  for(const s of[-1,1])k.cy(.025,.025,1.7,s*.12,TOP-1.4,0,STL,0,8);
-  k.rb(.44,.3,.26,.08,0,TOP-2.3,0,COR,0,0,GLOSS);
-  k.pipe([[0,TOP-2.4,0],[0,TOP-2.7,0],[.16,TOP-2.86,0],[.1,TOP-3.02,0],[-.1,TOP-2.98,0]],.045,STL)
-};
-return{PIER,Z0,Z1,CRANE,THINGS,BLOCKS,hook}
+return{arch,sheet,gable,HALF,HIGH,GATE,POOL,DOOR,RAIL,Z0,Z1,THINGS,BLOCKS,moving}
 })();

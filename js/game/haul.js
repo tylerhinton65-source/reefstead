@@ -11,7 +11,7 @@ for(const m of MATS)by[m.k]=m;
 const on=()=>GLASS.on();
 // how much of m this costs. A furnished room costs what is in it
 // TREE: prices only games with tech packs have, so an older game never finds something dearer than it was
-const price=(m,t)=>(G.tree>=2?m.TREE?.[t]:0)||m.PRICE[t]||0;
+const price=(m,t)=>(G.tree>=2?m.TREE?.[t]:undefined)??m.PRICE[t]??0;
 const cost=(m,t)=>price(m,t)||(PIECES[t]?.kit&&PIECES[t].shell?PIECES[t].kit.reduce((n,[q])=>n+price(m,q),0):0);
 const need=(t,k)=>on()?cost(by[k],t):0;
 // what you are short of: [how many, in words]

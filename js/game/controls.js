@@ -202,7 +202,7 @@ function selCard(){
   }else if(stat(d))p+=' '+stat(d)+'.';
   if(solo())p=POWER.cardText(b)||p;
   if(b.t=='station')A.push(...MONO.buttons(b));
-  if(b.subs)
+  if(b.subs&&b.subs.length)
     A.push([b.t=='aqua'?'Take the tour':b.t=='yard'?'Ride the hauler':'Ride a sub',()=>{const s=b.subs.find(s=>s.cv)||b.subs[0];if(!s.cv)sendSub(s);startRide(s,'sub')},'go']);
   if(b.t=='dock')A.push(['Sub yard',()=>subYard(b),'go']);
   if(b.t=='mine'&&G.story)A.push(...MINES.buttons(b));

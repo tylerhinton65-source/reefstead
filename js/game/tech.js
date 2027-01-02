@@ -53,7 +53,7 @@ const MORE={
 // with the survival rules power from the sea and far cables wait as well: the pylon for the Magpie (Tyler, Dec 30 2026), the turbine for the
 // carrier (Jan 1 2027). Without those rules the turbine is the first power there is
 // The first sub and everything for colonists wait for the carrier too (Tyler, Jan 1 2027): the time before it is survival craft, on your own
-const CRAFTED={pylon:'galleon',turbine:'wreck',tadpole:'wreck',quay:'wreck',silker:'wreck',pad:'wreck',dorm:'wreck',dormR:'wreck',dormC:'wreck',
+const CRAFTED={pylon:'galleon',turbine:'wreck',quay:'wreck',silker:'wreck',pad:'wreck',dorm:'wreck',dormR:'wreck',dormC:'wreck',
   stop:'harbor'}; // the monorail station waits for landmark 4 (Tyler, Jan 1 2027)
 const SIZES=/^(c[a-z]+)[SLWF]$/; // curved pieces come in four sizes (js/curved.js), all locked together
 const plain=id=>id.replace(SIZES,'$1');
@@ -72,7 +72,7 @@ const WAS={
 const FIRST=['round','everin','everout',...WAS.wreck.filter(id=>id!='quay'),...WAS.harbor,...WAS.atlantis];
 for(const L of[...Object.values(PACKS).map(p=>p.opens),...Object.values(WAS)])L.push(...L.filter(id=>PIECES[id+'R']).flatMap(id=>PIECES[id+'C']?[id+'R',id+'C']:[id+'R'])); // the same rooms as domes
 const FEW=7;   // from this many on, the hints name the rooms that are left
-const LATER=[]; // locked, but in no pack yet
+const LATER=['tadpole']; // locked, but in no pack. With the survival rules the Minnow is the first sub (Tyler, Jan 2 2027); who has a Tadpole keeps it
 const tree=()=>G.story&&!!G.tree;
 const old=()=>G.tree<3; // a game from before the five landmarks
 /* Games with the survival rules that began with the list before (tree 3) go over to this one when they are opened. Every kind of piece that
@@ -86,15 +86,16 @@ const dump=()=>had.size?{th:[...had]}:{};
 function settle(){
   // a station from when the carrier gave it: you can build more of them
   if(G.craft&&G.tree==4&&base.m.some(m=>m.t=='stop'))had.add('stop');
+  if(G.craft&&fleet.some(e=>e.k=='tadpole'))had.add('tadpole');
   if(!G.craft||G.tree!=3)return;
   for(const q of[...base.m,...base.it,...city.b])if(moreOf4(q.t)||CRAFTED[q.t])had.add(plain(q.t));
   // who has a small sub, or a colonist, keeps what belongs to it
-  if(fleet.some(e=>e.k=='tadpole')||had.has('quay'))['tadpole','quay','silker'].forEach(id=>had.add(id));
+  if(fleet.some(e=>e.k=='tadpole')||had.has('quay'))['quay','silker'].forEach(id=>had.add(id));
   if(COLONY.here||had.has('pad'))['pad','dorm','dormR','dormC'].forEach(id=>had.add(id));
   G.tree=4
 }
 // everything a landmark opens in a new game
-const given=l=>[...PACKS[l].opens.filter(id=>!CRAFTED[id]),...MORE[l]||[],...Object.keys(CRAFTED).filter(id=>CRAFTED[id]==l)];
+const given=l=>[...PACKS[l].opens.filter(id=>!CRAFTED[id]&&!LATER.includes(id)),...MORE[l]||[],...Object.keys(CRAFTED).filter(id=>CRAFTED[id]==l)];
 const moreOf4=id=>Object.values(MORE).some(L=>L.includes(plain(id)));
 // opened by something that opened it when this game began
 const kept=id=>{
@@ -114,7 +115,7 @@ const count=l=>finds(l).filter(q=>q.got).length;
 const all=l=>finds(l).every(q=>q.got);
 const opened=l=>LOOT.made.has('pack-'+l);
 const MAIN=Object.keys(PACKS).filter(l=>!PACKS[l].side);
-const packOf=id=>OLDER[id]?packOf(OLDER[id]):G.craft&&CRAFTED[id]||moreOf(id)||(G.tree==1&&!FIRST.includes(id)?undefined:Object.keys(PACKS).find(l=>PACKS[l].opens.includes(id))||
+const packOf=id=>G.craft&&LATER.includes(id)?undefined:OLDER[id]?packOf(OLDER[id]):G.craft&&CRAFTED[id]||moreOf(id)||(G.tree==1&&!FIRST.includes(id)?undefined:Object.keys(PACKS).find(l=>PACKS[l].opens.includes(id))||
   (FUN(id)?'wreck':undefined)); // something new for the fun rooms that nobody gave a place yet
 const ready=()=>tree()?Object.keys(PACKS).find(l=>all(l)&&!opened(l)):undefined;
 const OLDER={station:'stop',dock:'quay'}; // the same two in the view from above, as they were before you could walk in
@@ -122,7 +123,7 @@ function no(id){
   id=OLDER[id]||id;
   if(!tree()||G.dev)return GEAR.no(id);
   const l=packOf(id);
-  if(l?opened(l)||kept(id):!LATER.includes(id))return GEAR.no(id);
+  if(l?opened(l)||kept(id):kept(id)||!LATER.includes(id))return GEAR.no(id);
   if(!l)return'Locked for now. The tech for it comes in a later version of the game';
   return all(l)?`Locked. Take the ${many(l)} ${PARTS[l].more} to Ada, on the boat of the Lost Cities Society, and the blueprints are yours`:
     `Locked. The Lost Cities Society trades the plans for the ${many(l)} ${PARTS[l].more} from ${PACKS[l].l}: ${count(l)} found so far`

@@ -10,7 +10,8 @@ const MATS=[
   {k:'glass',at:'ember',n:FIREGLASS.NAME,c:FIREGLASS.COL,from:'from Ember Ridge',
     way:'Fire glass is found by the lava in Ember Ridge, far to the northeast',
     first:'Fire glass! Cut it with your multitool. The grandest buildings and the bigger subs need it',
-    gift:40,use:'the grandest things you can build',PRICE:FIREGLASS.PRICE},
+    gift:40,use:'the grandest things you can build',PRICE:FIREGLASS.PRICE,
+    TREE:{minnow:0}}, // it is the first sub there, long before anybody goes to the lava (Tyler, Jan 2 2027)
   {k:'pearl',at:'mesa',n:'Pearls',c:'#ffd9ec',from:'from the giant clams in Table Reefs',
     way:'Pearls are kept by the giant clams of Table Reefs, far to the south, round the big red stones',
     first:'Giant clams! They shut when you rush at them. Drift up slowly, and take the pearls while they are open',
@@ -21,7 +22,7 @@ const MATS=[
     first:'Kelp silk! It winds up round this giant kelp. Swim along it and it comes with you',
     gift:20,use:'things that have to hold, like skybridges and the big farm dome',
     PRICE:{silker:5,bridge:2,bigdome:12,fishfarm:8},
-    TREE:{tadpole:15,lift:10,bigdome:25}} // the way from the galleon to the carrier: about four trips by hand, fewer with the Tadpole
+    TREE:{minnow:15,lift:10,bigdome:25}} // the Minnow is the first sub: about four trips by hand
 ];
 
 /* ---- a giant clam. One half; the other is the same one turned round, so the wavy edges fit into each other ---- */

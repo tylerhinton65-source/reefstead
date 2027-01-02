@@ -24,9 +24,7 @@ function machines(){
     if(!(l.v>.3)||l.wait>0||TRAIN.c&&TRAIN.c.l==l)continue;
     for(const c of l.cars){const v=1-c.position.distanceTo(p)/FAR.rail;if(v>n.rail){n.rail=v;n.run=l.v/17}}
   }
-  // its trolley slows down and stops at each end of the beam (quay.js)
-  const pace=Math.min(1,Math.abs(Math.cos(U.uT.value*.09))*1.6);
-  for(const b of city.b)if(b.t=='dock'&&b.m&&POWER.on(b))n.crane=Math.max(n.crane,(1-Math.hypot(b.x-p.x,b.y+7-p.y,b.z-p.z)/FAR.crane)*pace);
+  for(const b of city.b)if(b.slip&&Math.abs(b.slip.hookTo-b.slip.y)>.02)n.crane=Math.max(n.crane,1-Math.hypot(b.x-p.x,b.y+6-p.y,b.z-p.z)/FAR.crane);
   const q=LEAKS.leak;
   if(q&&q.state=='leak')n.leak=Math.max(0,1-Math.hypot(q.x-p.x,q.m.y0+q.m.l*3.6+1.5-p.y,q.z-p.z)/FAR.leak);
   n.crane=Math.max(n.crane,BELL.hum());
