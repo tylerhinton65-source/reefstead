@@ -158,12 +158,18 @@ let rest=0;
 const hush=()=>rest>0;
 const tick=dt=>{if(!menuUp)rest=Math.max(0,rest-dt)};
 const roomOf=q=>q.d.room||PARTS.RELIC[q.where].room;
+// PAM's instruments pick something up (Tyler, Jan 2 2027: "maybe the clues should be like artifact detected around xyz"). Rooms that begin with
+// "the" or "a" get a "near", the ones that say where already ("behind the waterfall") don't
+const spotted=(l,q)=>{
+  const w=PARTS[l].one,r=roomOf(q);
+  return w[0].toUpperCase()+w.slice(1)+' detected '+(/^(the|a|an) /.test(r)?'near ':'')+r
+};
 function seek(l=near()||'galleon'){
   const n=count(l),L=finds(l),q=L.filter(q=>!q.got),w=PARTS[l].more,from=PACKS[l].on||PACKS[l].l;
   if(!q.length)return[`All ${L.length} ${w} found`,1];
   // the last few: the room that is nearest to you
   const d=q=>Math.hypot(q.x-D.p.x,q.y-D.p.y,q.z-D.p.z),next=q.sort((a,b)=>d(a)-d(b))[0];
-  const hint=n?n>=fewOf(l)&&!hush()?'. Try '+roomOf(next):'':'. Look around for ancient technology';
+  const hint=n?n>=fewOf(l)&&!hush()?'. '+spotted(l,next):'':'. Look around for ancient technology';
   return[`Collect ${w} from ${from}: ${n} of ${L.length}${hint}`,n/L.length]
 }
 // the goal line while you are at the landmark
@@ -234,13 +240,13 @@ function taken(q,name){
   const first=q.d.t!='relic'&&finds(l).filter(p=>p.got&&p.d.t!='relic').length==1&&n<N;
   let end='';
   if(n==N)end=G.story&&!G.dev&&tree()?`That is all of them. Take them to ${HANDIN}. It is a long trip, so get ready at home first.`:'That is all of them. This game already has everything they open.';
-  LOOT.toast(`${name}, ${n} of ${N}`,end);
+  LOOT.toast(`${name}, ${n} of ${N}`,(q.d.note?`The note tied to it says: "${q.d.note}" `:'')+end);
   const s=first?'first':n==N/2?'half':n==fewOf(l)?'few':n==N-1?'last':n==N?'all':'';
   if(s&&(n==N||q.d.t!='relic'))VOICE.say(PACKS[l].say+s)
 }
 // for the journal
 const list=()=>Object.keys(PACKS).filter(count).map(l=>`${PARTS[l].n}: ${count(l)} of ${finds(l).length} ${PARTS[l].more}. `+
-  finds(l).filter(q=>q.got).map(q=>q.d.name||'The humming relic').join(', ')+'.').join(' ');
+  finds(l).filter(q=>q.got).map(q=>(q.d.name||'The humming relic')+(q.d.note?` ("${q.d.note}")`:'')).join(', ')+'.').join(' ');
 // Ada takes them: every pack that is complete opens. Gives the landmarks they came from
 function give(){
   const L=tree()?Object.keys(PACKS).filter(l=>all(l)&&!opened(l)):[];

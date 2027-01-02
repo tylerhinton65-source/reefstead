@@ -146,30 +146,21 @@ api.step=(dt,t)=>{
 };
 api.creak=()=>away<100?away*.25:1e9;
 
-/* ---- her story, told by PAM (js/lore.js): the war room, the radio room, the cold room, the hole, and leaving ----
-   The parts always come in this order, wherever you go first. Each has the place it belongs to, and most have a second way in:
-   the same line again, after a longer quiet, so that nobody misses the end by skipping a room. */
-const here=()=>A.toShip(D.p.x,D.p.y,D.p.z);
-const box=(x0,x1,y0,y1,z0,z1)=>()=>{
-  const[x,y,z]=here();
-  return x>x0&&x<x1&&y>y0&&y<y1&&z>z0&&z<z1
-};
-const inTower=box(-19.4,-12.6,P.fly-.5,P.isle[2]+3,-9,15),inHull=box(-11.5,11.5,0,P.fly-1,-76,76);
-const inside=()=>inTower()||inHull();
-const inCold=box(-9,9,P.low-.5,P.crew,33.5,44.5),byHole=box(-2,30,P.low-1,P.hang+2,-6,20);
+/* ---- her story, told by PAM (js/lore.js), piece by piece as you find the artifacts ----
+   Tyler, Jan 2 2027: "maybe the PAM story for this carrier should only come up when you find artifacts". So each part waits for a number of them, and
+   the artifact's own part, how it was found and locked away, for the stone in the cold room where it was kept. The order never changes. */
 const cold=()=>LOOT.items.some(q=>q.where=='wreck'&&q.got&&q.d.name=='Warm stone');
+const some=n=>()=>TECH.count('wreck')>=n;
 const off=()=>Math.hypot(D.p.x-P.at[0],D.p.z-P.at[1]);
 LORE.add('wreck',[
-  {say:'fleet1',when:()=>off()<115},
-  {say:'fleetlog',log:1,title:'PAM reads the admiral\'s log'},
-  {say:'fleetdot',log:2,title:'PAM reads Dot\'s note'},
-  {say:'fleet2',after:'fleet1',rest:2,when:()=>inTower()||inCold()},
-  {say:'fleet2',after:'fleet1',rest:25,when:inside},
+  {say:'fleet1',when:some(1)},
+  {say:'fleetfound',log:1,title:'PAM',skip:()=>LORE.said('fleetlog')}, // she says what it is before she reads it
+  {say:'fleetlog',log:1,after:'fleetfound',title:'PAM reads the admiral\'s log'},
+  {say:'fleet2',after:'fleet1',rest:2,when:some(2)},
   {say:'fleet3',after:'fleet2'}, // straight on, as one story (Tyler, Jan 1 2027: it came too late)
-  {say:'fleet4',after:'fleet3',rest:2,when:inCold},
-  {say:'fleet4',after:'fleet3',rest:12,when:()=>cold()&&inside()},
-  {say:'fleet5',after:'fleet4',rest:4,when:()=>byHole()||!inside()},
-  {say:'fleet6',after:'fleet5',rest:3},
+  {say:'fleet4',after:'fleet3',rest:2,when:()=>cold()||some(6)()},
+  {say:'fleet5',after:'fleet4',rest:4,when:some(7)},
+  {say:'fleet6',after:'fleet5',rest:4,when:some(8)},
   {say:'fleet7',after:'fleet6',rest:4,when:()=>TECH.all('wreck')&&off()>75}
 ]);
 

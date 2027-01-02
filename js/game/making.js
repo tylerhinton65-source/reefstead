@@ -6,17 +6,22 @@
    flies into your hands. It works at a workbench in the base, at the workshop on the boat and in the old pod (`plates`).
    What you make counts at once: this is only a picture, so nothing waits for it and a save can't fall in between.
    MAKING.mode   the switch. 'on': everybody sees it. 'soon': only with ?plan in the address, to try it. 'off': as it was, made at once.
+   MAKING.tallest is how many metres high the thing being made is.
    MAKING.show(pic,done)   plays it for ITEMS[pic] at the nearest plate and calls done() when it is finished. False when it can't.
    Nothing here has to be prepared by hand: a model is taken apart by itself (`apart`), so new gear in GEAR.LIST needs nothing extra.
    All the light is one effect (`mHolo`) and no real lights, and the parts wear the paint they always have. */
 const MAKING=(()=>{
-const api={mode:'on',show,step,clear,get now(){return run&&run.t}};
+const api={mode:'on',show,step,clear,get now(){return run&&run.t},get tallest(){return run&&run.hy*2*run.near[3]}};
 const on=()=>api.mode=='on'||api.mode=='soon'&&/[?&]plan\b/.test(location.search);
 const TAU=PI*2,UP=.42,MOST=[18,14,10]; // metres above the plate at home, and how many parts on High, Medium and Low
 // seconds: the lines are drawn, the parts turn real, they click together, the thing shows itself, and it is in your hands
 const DRAW=[.1,.8],REAL=[.75,1.45],SNAP=[1.55,2.6],EACH=.24,DONE=2.72,KEEP=3.5,END=3.95;
 // blueprints that have no model of their own borrow one
 const LIKE={fins:'gfins',tank:'gtank',reb:'greb',lamp:'glight',cutter:'multi',scan:'multi',satchel:'pouch',scooter:'scooter'};
+/* Real sizes (Tyler, Jan 2 2027: "when i build a westuit or a bigger object, can we make the object actually be built at those sizes?").
+   Models are in metres, so a big thing is drawn one to one and the light grows with it. Small things are still shown bigger than they are.
+   The pictures of these are larger than the real thing, so they only ever fill the plate: */
+const TOY=new Set(['builder','pouch','multi']);
 const uT={value:0},uPx={value:.001};
 
 /* a.x is what it is: 0 a skin of light, 1 a line (position and b are its ends, a.y the side, a.z the end, a.w how wide), 2 the cone of light over the
@@ -74,11 +79,12 @@ const holo=()=>new T.ShaderMaterial({transparent:true,depthWrite:false,blending:
   }`});
 const mHolo=holo();
 
-/* ---- where it can happen: [the thing the plate belongs to, the plate in its own directions, which way its front is, how big it all is, how high it floats, how wide the parts may spread] ---- */
+/* ---- where it can happen: [the thing the plate belongs to, the plate in its own directions, which way its front is, how big it all is, how high it floats, how wide the parts may spread,
+   how far a thing too tall for the bench comes forward, clear of its frame, and how high the ceiling is over the plate] ---- */
 function plates(){
-  const L=base.it.filter(q=>q.t=='workbench').map(q=>[q.g,[0,.98,.05],0,1,UP,.58]),b=podB();
-  if(SHIP.b)L.push([SHIP.b.g,BOAT.spots.plate,PI,.78,.5,.42]);
-  else if(b){const p=POD.spots.plate;L.push([b.g,p,Math.atan2(-p[0],-p[2]),1,.52,.46])}
+  const L=base.it.filter(q=>q.t=='workbench').map(q=>[q.g,[0,.98,.05],0,1,UP,.58,.12,1.85]),b=podB();
+  if(SHIP.b)L.push([SHIP.b.g,BOAT.spots.plate,PI,.78,.5,.42,.3,1.84]);
+  else if(b){const p=POD.spots.plate;L.push([b.g,p,Math.atan2(-p[0],-p[2]),1,.52,.46,.15,1.3])}
   return L
 }
 
@@ -227,12 +233,15 @@ function show(pic,done){
   }
   if(!near)return false;
   clear();
-  const up=near[4],wide=near[5];
   const g=new T.Group,turn=new T.Group,thing=ITEMS[pic]?itemG(pic):NEEDS.model(),bin=[],box=new T.Box3,add=(geo,m,to)=>{const o=new T.Mesh(geo,m);o.frustumCulled=false;to.add(o);return o};
   thing.updateMatrixWorld(true);
   const P=apart(thing);
   for(const p of P)box.union(p.box);
-  const size=box.getSize(new T.Vector3),c=box.getCenter(new T.Vector3),s=Math.min(.56/Math.hypot(size.x,size.z),.44/size.y);
+  const size=box.getSize(new T.Vector3),c=box.getCenter(new T.Vector3),fit0=Math.min(.56/Math.hypot(size.x,size.z),.44/size.y),s=TOY.has(pic)?fit0:Math.max(fit0,1/near[3]),grown=s/fit0;
+  // how much taller than the space over the plate: 0 to 1
+  const tall=clamp((size.y*s-.5)/.4,0,1);
+  // it hangs just over the plate, however tall it is
+  const hx=size.x*s/2,hy=size.y*s/2,hz=size.z*s/2,up=Math.min(Math.max(near[4],hy+.07),Math.max(near[4],near[7]-hy)),wide=Math.max(near[5],hx+.14),top=Math.max(.44,hy+.06),deep=Math.max(.22,Math.min(.4,hz+.06));
   thing.traverse(o=>{
     o.castShadow=o.receiveShadow=false;
     if(o.isMesh&&!PAINT(o))o.visible=false
@@ -250,11 +259,11 @@ function show(pic,done){
     P.forEach((q,j)=>{
       if(i==j)return;
       v.copy(p.mid).add(p.off).sub(q.mid).sub(q.off);
-      const l=v.length(),e=Math.min(.24,(p.r+q.r)*.9)-l;
+      const l=v.length(),e=Math.min(.24*Math.min(grown,1.8),(p.r+q.r)*.9)-l;
       if(e>0&&i)p.off.addScaledVector(l>.001?v.divideScalar(l):v.set(some(i,j),some(j,i),.3),e*.5)
     });
     v.copy(p.mid).add(p.off);
-    w.set(clamp(v.x,-wide,wide),clamp(v.y,-up+.06+p.r*.5,.44),clamp(v.z,-.22,.24));
+    w.set(clamp(v.x,-wide,wide),clamp(v.y,-up+.06+Math.min(p.r*.5,hy),top),clamp(v.z,-deep,deep+.02));
     if(i)p.off.add(w.sub(v))
   });
   P.forEach((p,i)=>{
@@ -285,12 +294,13 @@ function show(pic,done){
   for(let i=0;i<3+P.length;i++)L.push([v.set(0,0,0),v,0,i<3?1:.35,i<3?0:9,i<3?.0035:.0008]);
   const lines=add(strips(L),mL,turn);
   plate.position.y=-up;
+  plate.scale.y=Math.max(1,(up+hy)/.8); // the cone of light reaches to its top
   plate.renderOrder=dots.renderOrder=lines.renderOrder=6;
   dots.visible=false;
   bin.push(mP,mL,mS,lines.geometry);
   g.add(turn);
   scene.add(g);
-  run={t:0,near,g,turn,thing,P,mP,mL,mS,plate,dots,lines,bin,done,click:9,n:0};
+  run={t:0,near,g,turn,thing,P,mP,mL,mS,plate,dots,lines,bin,done,up,hy,tall,out:tall*near[6],click:9,n:0};
   step(0);
   SOUND.play('plan');
   return true
@@ -301,7 +311,7 @@ const put=(geo,i,p,q)=>{
 };
 function step(dt){
   if(!run)return;
-  const r=run,[of,spot,face,big,up]=r.near,P=r.P,N=P.length;
+  const r=run,[of,spot,face,big]=r.near,up=r.up,P=r.P,N=P.length;
   if(!D.on||!of.parent)return clear();
   const t=r.t+=Math.min(dt,.05);
   if(t>END)return clear();
@@ -310,9 +320,11 @@ function step(dt){
   r.g.position.y+=up*big;
   r.g.scale.setScalar(big);
   r.g.quaternion.copy(of.getWorldQuaternion(q0)).multiply(q1.setFromAxisAngle(Y,face));
+  r.g.position.add(v.set(0,0,r.out*big).applyQuaternion(r.g.quaternion));
+  r.plate.position.z=-r.out;
   uT.value=t;
   uPx.value=1.1*Math.tan(cam.fov*PI/360)/gl.domElement.height;
-  r.turn.rotation.y=mix(-.5,.55,smooth(part(t,0,SNAP[1])))+.25*Math.sin(Math.max(0,t-DONE)*1.6);
+  r.turn.rotation.y=(1-.55*r.tall)*(mix(-.5,.55,smooth(part(t,0,SNAP[1])))+.25*Math.sin(Math.max(0,t-DONE)*1.6));
   r.click+=dt;
   let hot=-1;
   const out=smooth(part(t,DRAW[0],DRAW[1]));
@@ -339,10 +351,12 @@ function step(dt){
     put(r.lines.geometry,3+i,p.mid,v.copy(p.mid).add(i&&x<1?p.now:w.set(0,0,0)))
   });
   // the beams go to whatever is turning real, and sweep over the finished thing
-  const show=t>DONE-.05&&t<DONE+.45,aim=hot>=0?v.copy(P[hot].mid).add(P[hot].now):show?v.set(0,mix(-.2,.24,part(t,DONE-.05,DONE+.45)),0):null;
+  const show=t>DONE-.05&&t<DONE+.45,aim=hot>=0?v.copy(P[hot].mid).add(P[hot].now):show?v.set(0,mix(-r.hy,r.hy,part(t,DONE-.05,DONE+.45)),0):null;
   for(let i=0;i<3;i++){
     const a=i/3*TAU+.5-r.turn.rotation.y;
     w.set(Math.sin(a)*.18,-up+.01,Math.cos(a)*.18);
+    w.x+=r.out*Math.sin(r.turn.rotation.y);
+    w.z-=r.out*Math.cos(r.turn.rotation.y);
     put(r.lines.geometry,i,w,aim||w)
   }
   r.lines.geometry.attributes.position.needsUpdate=r.lines.geometry.attributes.b.needsUpdate=true;
