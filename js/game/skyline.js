@@ -87,7 +87,7 @@ const lane=(m,x,z,wide,from,ways=/door|hatch/)=>ports(m).some(p=>Math.abs((x-p.i
 // where the porch of a dome begins, from the middle of its square: the wall of domeC stands close to that middle
 const s0=m=>ROUND.near(m)?-.7:.2;
 // indoors: is this point in the wall of a dome?
-const inWall=(m,x,z)=>{const[u,v]=own(m,x,z);return out(m,u,v)>-.26&&!lane(m,x,z,.85,s0(m),/door/)};
+const inWall=(m,x,z)=>{const[u,v]=own(m,x,z);return out(m,u,v)>-.26&&!lane(m,x,z,.85,s0(m))};
 // is there floor here, `pad` in from the glass and the railings?
 function floor(m,x,z,pad){
   const s=SKYP(m.t),[u,v]=own(m,x,z);
@@ -103,7 +103,7 @@ function stand(m,x,z){
   const[u,v]=own(m,x,z);
   if(m.plan&&HOMES.hit(m,u,v,.25)||post(m,u,v))return false;
   if(floor(m,x,z,.55))return true;
-  return out(m,u,v)>-.6-(SKYP(m.t).pad||0)&&lane(m,x,z,.58,SKYP(m.t).soft?s0(m):1,/door/)
+  return out(m,u,v)>-.6-(SKYP(m.t).pad||0)&&lane(m,x,z,.58,SKYP(m.t).soft?s0(m):1,SKYP(m.t).soft?/door|hatch/:/door/)
 }
 const holds=(m,x,z)=>!SKYP(m.t)||floor(m,x,z,SKYP(m.t).soft?.14:.4)&&!(m.plan&&HOMES.hit(m,...own(m,x,z),.01));
 // something with a top wider than its foot (`brim`) needs that much room to the glass
