@@ -189,7 +189,7 @@ function hello(){
       }}
     }
   },c.who);
-  if(!c.first)TOWN.came()
+  TOWN.came()
 }
 
 /* ---- drawing it ---- */

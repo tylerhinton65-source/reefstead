@@ -22,7 +22,7 @@ const TUNE={
   stock:[20,15] // and with the Farm job
 };
 const WHO=[...PEOPLE.WHO,...PEOPLE.MORE||[]],FIRST=PEOPLE.WHO.length,{HIP}=PEOPLE;
-let L=[],want={},here=false,clock=0;
+let L=[],want={},share={},here=false,clock=0;
 const v0=new T.Vector3,v1=new T.Vector3;
 const night=()=>city.time<.2||city.time>.78;
 
@@ -452,7 +452,7 @@ const homeAt=()=>{const h=hatches()[0];return h?doorOut(h,v1):camp({i:0},v1)};
 // enough food put by for everyone, so what is ripe can stay on the plant
 const stocked=c=>{const[a,b]=c.role=='farm'?TUNE.stock:TUNE.store;return base.food>=a+b*L.length};
 const JOBS=[
-  {id:'farm',n:'Farm',t:'Put seeds from your base in every empty place, pick what is ripe and make it grow twice as fast. With enough food in store, ripe plants wait.',none:'Nothing to grow in yet. Place a plot, or build a fish farm.',room:()=>base.it.filter(q=>ITEMS[q.t].grow||FISHFARM.isFarm(q)).length,find(c){
+  {id:'farm',n:'Farming',get now(){const[p,a]=JOBS[0].plots();return`${p} of ${a} plots planted`},plots(){const A=base.it.filter(q=>ITEMS[q.t].grow||FISHFARM.isFarm(q));return[A.filter(q=>q.crop||FISHFARM.isFarm(q)).length,A.length]},t:'Put seeds from your base in every empty place, pick what is ripe and make it grow twice as fast. With enough food in store, ripe plants wait.',none:'Nothing to grow in yet. Place a plot, or build a fish farm.',room:()=>base.it.filter(q=>ITEMS[q.t].grow||FISHFARM.isFarm(q)).length,find(c){
     let b=null,bs=0;
     for(const q of base.it){
       const d=ITEMS[q.t];
@@ -488,7 +488,7 @@ const JOBS=[
     }
     return b
   }},
-  {id:'mine',n:'Mine',t:'One person at each mine. It digs twice as fast.',none:'No mine yet. Build one from Mining.',room:()=>city.b.filter(b=>b.t=='mine').length,find(c){
+  {id:'mine',n:'Mining',quiet:1,now:'Mines dig twice as fast',t:'One person at each mine. It digs twice as fast.',none:'No mine yet. Build one from Mining.',room:()=>city.b.filter(b=>b.t=='mine').length,find(c){
     let b=null,bs=0;
     const h=homeAt();
     for(const m of city.b){
@@ -507,7 +507,7 @@ const JOBS=[
     }
     return b
   }},
-  {id:'dig',n:'Gather',t:'Gather ore by hand, whatever you have least of, up to 60 of each.',room:()=>99,find(c){
+  {id:'dig',n:'Gathering',get now(){const k=['iron','sand','copper'].reduce((a,b)=>G.res[b]<G.res[a]?b:a);return G.res[k]>TUNE.plenty?'You have plenty of ore':`Least in store: ${G.res[k]} ${k}`},t:'Gather ore by hand, whatever you have least of, up to 60 of each.',room:()=>99,find(c){
     let b=null,bs=0;
     const h=homeAt(),pd=podB();
     for(const o of ores.L){
@@ -537,8 +537,28 @@ const JOBS=[
     }}
   }}
 ];
+/* The jobs are shares of everybody, like 30% on the farm (Tyler, Jan 2 2027: "have like x% of colonists go to farming"), so new people fall in
+   by themselves. share is that part, 0 to 1, and want how many people it comes to now */
+function spread(){
+  const n=L.length,V=JOBS.map(j=>({k:j.id,v:(share[j.id]||0)*n}));
+  let left=Math.min(n,Math.round(V.reduce((a,q)=>a+q.v,0)+1e-6));
+  for(const q of V)left-=want[q.k]=Math.floor(q.v+1e-6);
+  for(const q of V.sort((a,b)=>b.v%1-a.v%1))if(left>0&&q.v-want[q.k]>1e-4){want[q.k]++;left--}
+}
+// one step more or less of a job: a tenth of everybody, or one person while there are fewer than ten
+const part=id=>L.length<10?(want[id]||0)/Math.max(1,L.length):share[id]||0;
+const spare=()=>Math.max(0,1-JOBS.reduce((a,j)=>a+part(j.id),0));
+function shift(id,way){
+  if(L.length<10)return assign(id,way);
+  const v=part(id)*10,to=Math.min((way>0?Math.floor(v+1e-4)+1:Math.ceil(v-1e-4)-1)/10,part(id)+spare());
+  if(to<-1e-4||Math.abs(to-part(id))<1e-4)return false;
+  share[id]=Math.max(0,to);
+  roles();
+  return true
+}
 // hand out the jobs you asked for. Whoever already has one keeps it; everyone else helps where they are needed most
 function roles(){
+  spread();
   const left={...want};
   for(const c of L)if(left[c.role]>0)left[c.role]--;else c.role='';
   for(const j of JOBS)for(const c of L)if(!c.role&&left[j.id]>0){
@@ -553,6 +573,7 @@ function assign(id,n){
   const v=(want[id]||0)+n;
   if(v<0||n>0&&free()<n)return false;
   want[id]=v;
+  for(const j of JOBS)share[j.id]=(want[j.id]||0)/L.length;
   roles();
   return true
 }
@@ -840,6 +861,8 @@ function goal(w){
 // always: also in dev mode, for the first goals (guide.js)
 function soon(w,always){
   // with the survival rules people are up to you: nothing asks for them, and a dock has its own goals (GUIDE, company)
+  // somebody who asks is announced once and then waits on the people page for as long as it takes (Tyler, Jan 2 2027: "it keeps saying Mara wants to live here")
+  if(GUESTS.ask.length)return null;
   if(G.craft&&!always)return GUESTS.busy||BELL.trip&&BELL.trip.n?[GUESTS.word(),110]:null;
   if(G.dev&&!always||here||!base.m.length||Math.min(NEEDS.S.food,NEEDS.S.water)<NEEDS.TUNE.low)return null;
   if(!POWER.grids.some(g=>g.rooms)||POWER.grids.some(g=>g.rooms&&!g.on))return null; // power comes first, SUPPORT and TOOLBAR say so
@@ -862,12 +885,13 @@ function soon(w,always){
 }
 
 /* ---- saves ---- */
-const dumpC=()=>here?{co:{v:2,who:L.map(c=>c.w.id),tot:L.map(c=>c.total),nd:L.map(CARE.dump),want:{...want}}}:{};
+const dumpC=()=>here?{co:{v:2,who:L.map(c=>c.w.id),tot:L.map(c=>c.total),nd:L.map(CARE.dump),want:{...want},sh:Object.fromEntries(Object.entries(share).map(([k,v])=>[k,+v.toFixed(3)]).filter(q=>q[1]))}}:{};
 function loadC(s){
   clearAll();
   CARE.fresh();
   TOWN.load();
   want={};
+  share={};
   const o=s.co;
   if(!o||!G.story)return;
   here=true;
@@ -883,6 +907,8 @@ function loadC(s){
   });
   L=L.filter(Boolean);
   for(const j of JOBS)want[j.id]=clamp(o.want&&o.want[j.id]|0,0,L.length);
+  // a save from before the shares has only the numbers
+  for(const j of JOBS)share[j.id]=o.sh?clamp(+o.sh[j.id]||0,0,1):want[j.id]/Math.max(1,L.length);
   roles()
 }
 // the rooms these people stand in moved: find their feet again
@@ -894,5 +920,5 @@ function settleIn(who){
     goHome(c)
   }
 }
-return{start,nearest,night,land,MOST:WHO.length,settle:settleIn,standBy,route,TUNE,JOBS,step,goal,soon,ready,machine,runs:t=>POWER.grids.some(g=>g.rooms&&runs(g,t)),doing,roles,free,assign,arrive,dump:dumpC,load:loadC,get L(){return L},get want(){return want},get here(){return here},get clock(){return clock}}
+return{start,nearest,night,land,MOST:WHO.length,settle:settleIn,standBy,route,TUNE,JOBS,step,goal,soon,ready,machine,runs:t=>POWER.grids.some(g=>g.rooms&&runs(g,t)),doing,roles,free,assign,shift,part,spare,arrive,dump:dumpC,load:loadC,get L(){return L},get want(){return want},get here(){return here},get clock(){return clock}}
 })();
