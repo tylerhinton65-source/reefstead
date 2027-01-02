@@ -266,7 +266,10 @@ function refreshBase(){
   WAYS.stale();
   base.m.forEach(roomAgain);
   for(const f of base.f){
-    const deck=f.s&&DECKS.look(f),e=[0,1,2,3].map(d=>{const n=fm.get((f.i+DX[d])+','+(f.k+DZ[d]));return!!n&&Math.abs(n.y0-f.y0)<.05}),len=LEVEL.legs(f.i,f.k,f.y0),j=deck?JSON.stringify(deck):e.join()+len;
+    const deck=f.s&&DECKS.look(f),e=[0,1,2,3].map(d=>{
+      const n=fm.get((f.i+DX[d])+','+(f.k+DZ[d]));
+      return!!n&&Math.abs(n.y0-f.y0)<.05
+    }),len=LEVEL.legs(f.i,f.k,f.y0),j=deck?JSON.stringify(deck):e.join()+len;
     if(j==f.j)continue;
     f.j=j;
     if(f.g){scene.remove(f.g);freeB(f.B)}

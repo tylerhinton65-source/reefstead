@@ -452,7 +452,13 @@ const homeAt=()=>{const h=hatches()[0];return h?doorOut(h,v1):camp({i:0},v1)};
 // enough food put by for everyone, so what is ripe can stay on the plant
 const stocked=c=>{const[a,b]=c.role=='farm'?TUNE.stock:TUNE.store;return base.food>=a+b*L.length};
 const JOBS=[
-  {id:'farm',n:'Farming',get now(){const[p,a]=JOBS[0].plots();return`${p} of ${a} plots planted`},plots(){const A=base.it.filter(q=>ITEMS[q.t].grow||FISHFARM.isFarm(q));return[A.filter(q=>q.crop||FISHFARM.isFarm(q)).length,A.length]},t:'Put seeds from your base in every empty place, pick what is ripe and make it grow twice as fast. With enough food in store, ripe plants wait.',none:'Nothing to grow in yet. Place a plot, or build a fish farm.',room:()=>base.it.filter(q=>ITEMS[q.t].grow||FISHFARM.isFarm(q)).length,find(c){
+  {id:'farm',n:'Farming',get now(){
+    const[p,a]=JOBS[0].plots();
+    return`${p} of ${a} plots planted`
+  },plots(){
+    const A=base.it.filter(q=>ITEMS[q.t].grow||FISHFARM.isFarm(q));
+    return[A.filter(q=>q.crop||FISHFARM.isFarm(q)).length,A.length]
+  },t:'Put seeds from your base in every empty place, pick what is ripe and make it grow twice as fast. With enough food in store, ripe plants wait.',none:'Nothing to grow in yet. Place a plot, or build a fish farm.',room:()=>base.it.filter(q=>ITEMS[q.t].grow||FISHFARM.isFarm(q)).length,find(c){
     let b=null,bs=0;
     for(const q of base.it){
       const d=ITEMS[q.t];
@@ -507,7 +513,10 @@ const JOBS=[
     }
     return b
   }},
-  {id:'dig',n:'Gathering',get now(){const k=['iron','sand','copper'].reduce((a,b)=>G.res[b]<G.res[a]?b:a);return G.res[k]>TUNE.plenty?'You have plenty of ore':`Least in store: ${G.res[k]} ${k}`},t:'Gather ore by hand, whatever you have least of, up to 60 of each.',room:()=>99,find(c){
+  {id:'dig',n:'Gathering',get now(){
+    const k=['iron','sand','copper'].reduce((a,b)=>G.res[b]<G.res[a]?b:a);
+    return G.res[k]>TUNE.plenty?'You have plenty of ore':`Least in store: ${G.res[k]} ${k}`
+  },t:'Gather ore by hand, whatever you have least of, up to 60 of each.',room:()=>99,find(c){
     let b=null,bs=0;
     const h=homeAt(),pd=podB();
     for(const o of ores.L){
@@ -920,5 +929,13 @@ function settleIn(who){
     goHome(c)
   }
 }
-return{start,nearest,night,land,MOST:WHO.length,settle:settleIn,standBy,route,TUNE,JOBS,step,goal,soon,ready,machine,runs:t=>POWER.grids.some(g=>g.rooms&&runs(g,t)),doing,roles,free,assign,shift,part,spare,arrive,dump:dumpC,load:loadC,get L(){return L},get want(){return want},get here(){return here},get clock(){return clock}}
+return{start,nearest,night,land,MOST:WHO.length,settle:settleIn,standBy,route,TUNE,JOBS,step,goal,soon,ready,machine,runs:t=>POWER.grids.some(g=>g.rooms&&runs(g,t)),doing,roles,free,assign,shift,part,spare,arrive,dump:dumpC,load:loadC,get L(){
+  return L
+},get want(){
+  return want
+},get here(){
+  return here
+},get clock(){
+  return clock
+}}
 })();

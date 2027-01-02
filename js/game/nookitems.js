@@ -42,7 +42,12 @@ ITEMS.rockturtle={n:'Rocking turtle',w:.75,d:1.3,h:.85,act:'Sit',seat:[0,.62,-.0
   // a wooden sea turtle: belly, shell with its plates, head, flippers
   k.sp(.3,0,.39,0,'#e4cf9a',0,.86,.36,1.2,26);
   k.sp(.32,0,.42,-.01,SH,0,.9,.62,1.2,30);
-  k.fine(()=>{for(let r=0;r<2;r++)for(let i=0;i<(r?9:5);i++){const a=i/(r?9:5)*TAU,q=r?.98:.52,X=S(a)*S(q)*.288,Z=C(a)*S(q)*.384,Y=C(q)*.198;k.sp(r?.075:.088,X*1.01,.42+Y*.99,Z*1.01-.01,r?'#a8743f':'#c08a4c',0,1,.28,1.1,10,C(a)*q*.8,0)}});
+  k.fine(()=>{
+    for(let r=0;r<2;r++)for(let i=0;i<(r?9:5);i++){
+      const a=i/(r?9:5)*TAU,q=r?.98:.52,X=S(a)*S(q)*.288,Z=C(a)*S(q)*.384,Y=C(q)*.198;
+      k.sp(r?.075:.088,X*1.01,.42+Y*.99,Z*1.01-.01,r?'#a8743f':'#c08a4c',0,1,.28,1.1,10,C(a)*q*.8,0)
+    }
+  });
   k.sp(.13,0,.55,.5,SK,0,.9,.88,1.15,22);
   k.cap(.075,.16,0,.47,.38,SK,0,.9);
   for(const s of[-1,1]){k.sp(.022,s*.085,.59,.58,INK,0,1,1,1,12);k.sp(.17,s*.32,.33,.24,SK,0,1.15,.2,.55,16,0,s*.6);k.sp(.12,s*.25,.33,-.36,SK,0,1,.2,.7,14,0,-s*.7)}
@@ -61,7 +66,12 @@ ITEMS.lavalamp={n:'Giant lava lamp',w:.62,d:.62,h:1.75,glow:{at:[0,1,0],r:4,c:0}
   k.lamps.push([0,1,0,'#ff8a4a',2])
 },dyn:Array.from({length:6},(_,i)=>({
   mk(k){k.sp(.07+.018*(i%3),0,0,0,LAVA[i%3],.7,1,1.15,1,20)},
-  an(m,t){const u=t*(.05+.013*i)+i*.37,y=.5-.5*C(u*TAU),r=.085*(1-y*.55);m.position.set(S(i*2.1+t*.11)*r,.62+y*.76,C(i*2.7+t*.09)*r);const s=1+.18*S(t*.5+i*2);m.scale.set((1-y*.35)/s,s*(1-y*.2),(1-y*.35)/s)}
+  an(m,t){
+    const u=t*(.05+.013*i)+i*.37,y=.5-.5*C(u*TAU),r=.085*(1-y*.55);
+    m.position.set(S(i*2.1+t*.11)*r,.62+y*.76,C(i*2.7+t*.09)*r);
+    const s=1+.18*S(t*.5+i*2);
+    m.scale.set((1-y*.35)/s,s*(1-y*.2),(1-y*.35)/s)
+  }
 }))};
 
 // its picture in the build list has everything in place
@@ -79,7 +89,13 @@ ITEMS.armil={n:'Star globe',w:.9,d:.9,h:1.75,glow:{at:[0,1.1,0],r:3,c:0},early:h
     an(m,t){m.position.y=1.12;m.rotation.set(0,t*.12,.41)}},
   {mk(k){hoop(k,.32,.01,STEEL);k.sp(.035,.32,0,0,'#e07a4a',.15,1,1,1,16)},an(m,t){m.position.y=1.12;m.rotation.set(.3,t*.42,.2)}},
   {mk(k){hoop(k,.235,.009,BRASS);k.sp(.042,0,0,.235,'#3f8fb8',.15,1,1,1,16);k.sp(.012,.04,.02,.27,'#e8edf0',.2,1,1,1,10)},an(m,t){m.position.y=1.12;m.rotation.set(-.25,-t*.6,.1)}},
-  {mk(k){k.sp(.085,0,0,0,'#ffcf5a',.85,1,1,1,24);for(let i=0;i<8;i++){const a=i/8*TAU;tip(k,S(a)*.1,0,C(a)*.1,PI/2,a,0,()=>k.cy(0,.016,.05,0,.01,0,BRASS,0,8))}},an(m,t){m.position.y=1.12;m.rotation.y=t*.3}}
+  {mk(k){
+    k.sp(.085,0,0,0,'#ffcf5a',.85,1,1,1,24);
+    for(let i=0;i<8;i++){const a=i/8*TAU;tip(k,S(a)*.1,0,C(a)*.1,PI/2,a,0,()=>k.cy(0,.016,.05,0,.01,0,BRASS,0,8))}
+  },an(m,t){
+    m.position.y=1.12;
+    m.rotation.y=t*.3
+  }}
 ]};
 ITEMS.armil.sample=still;
 
@@ -100,12 +116,20 @@ ITEMS.dartjerry={n:'Jerry dartboard',w:.8,d:.1,h:.8,wall:1,early:has('dartjerry'
       flat([[-.022,-.14],[.022,-.14],[.03,-.24],[0,-.27],[-.03,-.24]],'#2f6fb0',z+.006);
       k.cy(.15,.15,.012,0,.02,z+.004,'#eab896',0,34,PI/2);
       flat([[-.155,.04],[-.15,.14],[-.08,.19],[.05,.195],[.13,.16],[.155,.05],[.125,.1],[-.02,.115],[-.06,.14],[-.12,.1]],'#5a3f2c',z+.012);
-      for(const s of[-1,1]){k.sp(.019,s*.056,.035,z+.011,'#ffffff',0,1.2,.75,.3,12);k.sp(.009,s*.056+.004,.033,z+.017,INK,0,1,1,.4,8);k.bx(.05,.009,.006,s*.056,.068+(s>0?.012:0),z+.013,'#5a3f2c',0,0,0,-s*.12)}
+      for(const s of[-1,1]){
+        k.sp(.019,s*.056,.035,z+.011,'#ffffff',0,1.2,.75,.3,12);
+        k.sp(.009,s*.056+.004,.033,z+.017,INK,0,1,1,.4,8);
+        k.bx(.05,.009,.006,s*.056,.068+(s>0?.012:0),z+.013,'#5a3f2c',0,0,0,-s*.12)
+      }
       k.sp(.016,0,.0,z+.012,'#dfa27e',0,1,1.3,.5,10);
       const P=[];for(let i=0;i<=8;i++){const a=(i/8-.5)*1.5;P.push([S(a)*.065+.008,-.03-C(a)*.03+(i>5?.006:0),z+.012])}
       tube(k,P,.005,'#a34a3c',{n:5});
       // the darts so far
-      for(const[x,y,c]of[[.13,.2,'#f2c230'],[-.045,-.19,'#5ff0dc'],[.21,-.1,'#f2c230']])tip(k,x,y,z,.12,.1,0,()=>{k.cy(.004,.002,.05,0,0,.02,STEEL,0,6,PI/2);k.cy(.009,.009,.05,0,0,.06,BRASS,0,8,PI/2);for(let i=0;i<3;i++)k.bx(.03,.002,.035,0,0,.1,c,0,0,0,i*PI/3)})
+      for(const[x,y,c]of[[.13,.2,'#f2c230'],[-.045,-.19,'#5ff0dc'],[.21,-.1,'#f2c230']])tip(k,x,y,z,.12,.1,0,()=>{
+        k.cy(.004,.002,.05,0,0,.02,STEEL,0,6,PI/2);
+        k.cy(.009,.009,.05,0,0,.06,BRASS,0,8,PI/2);
+        for(let i=0;i<3;i++)k.bx(.03,.002,.035,0,0,.1,c,0,0,0,i*PI/3)
+      })
     })
   }};
 
@@ -133,12 +157,21 @@ ITEMS.rockhorse={n:'Rocking Trojan horse',w:.62,d:1.35,h:1.25,act:'Sit',seat:[0,
 
 ITEMS.shieldwall={n:'Viking shields',w:1.7,d:.16,h:1.05,wall:1,early:has('shieldwall'),mk(k){
   const face=(x,y,z,r,a,b,n)=>tip(k,x,y,z,0,0,0,()=>{
-    for(let i=0;i<n*2;i++){const s=new THREE.Shape;s.moveTo(0,0);for(let j=0;j<=6;j++){const q=(i+j/6)/(n*2)*TAU;s.lineTo(S(q)*r,C(q)*r)}s.closePath();k.add(new THREE.ExtrudeGeometry(s,{depth:.025,bevelEnabled:false}),i%2?a:b,0,k.m(0,0,0),WOOD)}
+    for(let i=0;i<n*2;i++){
+      const s=new THREE.Shape;
+      s.moveTo(0,0);
+      for(let j=0;j<=6;j++){const q=(i+j/6)/(n*2)*TAU;s.lineTo(S(q)*r,C(q)*r)}
+      s.closePath();
+      k.add(new THREE.ExtrudeGeometry(s,{depth:.025,bevelEnabled:false}),i%2?a:b,0,k.m(0,0,0),WOOD)
+    }
     k.to(r,.018,0,0,.014,STEEL,0,0,0,TAU,44);
     k.la([[.1,0],[.105,.01],[.075,.015],[.065,.05],[0,.075]],0,0,.022,STEEL,0,26,METAL);
     k.fine(()=>{for(let i=0;i<12;i++){const q=i/12*TAU;k.sp(.009,S(q)*(r-.035),C(q)*(r-.035),.03,BRASS,0,1,1,.6,8)}})
   });
-  for(const s of[-1,1])tip(k,0,0,.02,0,0,s*.85,()=>{k.cy(.016,.016,1.55,0,0,0,OAK,0,10);tip(k,0,.62,.0,0,0,0,()=>slabOf(k,[[.01,-.1],[.2,-.17],[.23,0],[.2,.13],[.01,.06]],.018,0,0,0,STEEL,METAL,{e:.004}))});
+  for(const s of[-1,1])tip(k,0,0,.02,0,0,s*.85,()=>{
+    k.cy(.016,.016,1.55,0,0,0,OAK,0,10);
+    tip(k,0,.62,.0,0,0,0,()=>slabOf(k,[[.01,-.1],[.2,-.17],[.23,0],[.2,.13],[.01,.06]],.018,0,0,0,STEEL,METAL,{e:.004}))
+  });
   face(-.46,-.06,.05,.35,'#a5303a',CREAM,3);face(.46,-.06,.05,.35,'#2b74a4','#e0a03c',4);face(0,.08,.09,.4,'#e0a03c','#7c2a30',2)
 }};
 
@@ -231,7 +264,11 @@ ITEMS.turtletable={n:'Turtle mosaic table',w:1.3,d:1.3,h:.5,table:1,early:has('t
   k.add(g,(x,y,z)=>new T.Color(THOLOS.pic(Math.round(x/s)*s*Z,-Math.round(z/s)*s*Z)),0,k.m(0,.482,0),GLOSS);
   k.la([[0,.42],[R-.03,.42],[R+.01,.44],[R+.015,.475],[R-.005,.49],[R-.03,.484],[R-.03,.478],[0,.478]],0,0,0,'#5a4a38',0,64,GLOSS);
   k.to(R+.012,.011,0,.462,0,G,0,PI/2,0,TAU,64);
-  for(let i=0;i<3;i++){const a=i/3*TAU+.5;tube(k,[[S(a)*.2,.42,C(a)*.2],[S(a)*.3,.3,C(a)*.3],[S(a)*.34,.14,C(a)*.34],[S(a)*.47,.03,C(a)*.47]],.035,G,{kind:METAL,seg:22,n:12});k.sp(.07,S(a)*.49,.025,C(a)*.49,G,0,1,.36,1,16)}
+  for(let i=0;i<3;i++){
+    const a=i/3*TAU+.5;
+    tube(k,[[S(a)*.2,.42,C(a)*.2],[S(a)*.3,.3,C(a)*.3],[S(a)*.34,.14,C(a)*.34],[S(a)*.47,.03,C(a)*.47]],.035,G,{kind:METAL,seg:22,n:12});
+    k.sp(.07,S(a)*.49,.025,C(a)*.49,G,0,1,.36,1,16)
+  }
 }};
 
 // a clam on a foot, open, with a pearl that glows
@@ -281,7 +318,12 @@ ITEMS.easel={n:'Painter\'s easel',w:.95,d:.9,h:1.85,early:has('easel'),mk(k){
     flat([[-.39,.05],[.39,.12],[.39,.34],[-.39,.34]],'#7cc9d0',.016);
     flat([[-.39,-.34],[.39,-.34],[.39,-.17],[.1,-.13],[-.2,-.19],[-.39,-.14]],'#e5b987',.019);
     // the arch, in far too many pinks
-    const A=(r,w,c,z)=>{const P=[];for(let i=0;i<=14;i++){const a=PI*i/14;P.push([-C(a)*(r+w),-.17+S(a)*(r+w)*1.15])}for(let i=14;i>=0;i--){const a=PI*i/14;P.push([-C(a)*r,-.17+S(a)*r*1.15])}flat(P,c,z)};
+    const A=(r,w,c,z)=>{
+      const P=[];
+      for(let i=0;i<=14;i++){const a=PI*i/14;P.push([-C(a)*(r+w),-.17+S(a)*(r+w)*1.15])}
+      for(let i=14;i>=0;i--){const a=PI*i/14;P.push([-C(a)*r,-.17+S(a)*r*1.15])}
+      flat(P,c,z)
+    };
     A(.15,.045,'#c8553d',.022);A(.195,.04,'#e88aa2',.022);A(.235,.035,'#ff9fc0',.022);
     k.fine(()=>{
       for(let i=0;i<16;i++){const h=MODELS.hash,a=PI*(.06+.88*h(i,4)),r=.17+.1*h(i,7);k.sp(.012+.012*h(i,9),-C(a)*r,-.17+S(a)*r*1.15,.026,['#ffd166','#ff5f8f','#8f5fd0','#5fd0b0'][i%4],0,1,1,.35,8)}

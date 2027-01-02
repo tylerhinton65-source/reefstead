@@ -3,14 +3,37 @@ const CREATURES=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,{Kit,hash}=MODELS,mix=(a,b,t)=>a+(b-a)*t,sst=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
 const nz=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),u=sst(0,1,x-i),v=sst(0,1,y-j);return mix(mix(hash(i,j),hash(i+1,j),u),mix(hash(i,j+1),hash(i+1,j+1),u),v)};
 /* grid surface: f(u,v) -> [x,y,z]; col(u,v,x,y,z) -> Color */
-function sheet(k,nu,nv,f,col,kind,glow=0,flip=false){const p=new Float32Array((nu+1)*(nv+1)*3),c=new Float32Array(p.length),u2=new Float32Array((nu+1)*(nv+1)*2),ix=[];let q=0;for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++,q++){const a=f(i/nu,j/nv);p.set(a,q*3);const K=col(i/nu,j/nv,...a);c.set([K.r,K.g,K.b],q*3);u2.set([i/nu,j/nv],q*2)}
+function sheet(k,nu,nv,f,col,kind,glow=0,flip=false){const p=new Float32Array((nu+1)*(nv+1)*3),c=new Float32Array(p.length),u2=new Float32Array((nu+1)*(nv+1)*2),ix=[];
+let q=0;
+for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++,q++){const a=f(i/nu,j/nv);p.set(a,q*3);const K=col(i/nu,j/nv,...a);c.set([K.r,K.g,K.b],q*3);u2.set([i/nu,j/nv],q*2)}
   for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*(nu+1)+i,b=a+1,d=a+nu+1,e=d+1;flip?ix.push(a,b,d,b,e,d):ix.push(a,d,b,b,d,e)}
-  const g=new T.BufferGeometry;g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('color',new T.BufferAttribute(c,3));g.setAttribute('uv',new T.BufferAttribute(u2,2));g.setIndex(ix);g.computeVertexNormals();
+  const g=new T.BufferGeometry;
+  g.setAttribute('position',new T.BufferAttribute(p,3));
+  g.setAttribute('color',new T.BufferAttribute(c,3));
+  g.setAttribute('uv',new T.BufferAttribute(u2,2));
+  g.setIndex(ix);
+  g.computeVertexNormals();
   // weld the seam where the sheet closes on itself
-  const n=g.attributes.normal;for(let j=0;j<=nv;j++){const a=j*(nu+1),b=a+nu;if(Math.hypot(p[a*3]-p[b*3],p[a*3+1]-p[b*3+1],p[a*3+2]-p[b*3+2])<1e-4){const v=new T.Vector3(n.getX(a)+n.getX(b),n.getY(a)+n.getY(b),n.getZ(a)+n.getZ(b)).normalize();n.setXYZ(a,v.x,v.y,v.z);n.setXYZ(b,v.x,v.y,v.z)}}
+  const n=g.attributes.normal;
+  for(let j=0;j<=nv;j++){
+    const a=j*(nu+1),b=a+nu;
+    if(Math.hypot(p[a*3]-p[b*3],p[a*3+1]-p[b*3+1],p[a*3+2]-p[b*3+2])<1e-4){
+      const v=new T.Vector3(n.getX(a)+n.getX(b),n.getY(a)+n.getY(b),n.getZ(a)+n.getZ(b)).normalize();
+      n.setXYZ(a,v.x,v.y,v.z);
+      n.setXYZ(b,v.x,v.y,v.z)
+    }
+  }
   const m=g,B=k.cur,P=m.attributes.position.array,N=m.attributes.normal.array,U=m.attributes.uv.array,K=m.attributes.color.array,o=k.o,nm=new T.Matrix3().getNormalMatrix(o),v=new T.Vector3,sd=k.sd=(k.sd*1.37+.71)%97;
   const v0=B.p.length/3;for(const i of ix)B.i.push(v0+i);
-  for(let i=0;i<P.length/3;i++){v.set(P[i*3],P[i*3+1],P[i*3+2]).applyMatrix4(o);B.p.push(v.x,v.y,v.z);v.set(N[i*3],N[i*3+1],N[i*3+2]).applyMatrix3(nm).normalize();B.n.push(v.x,v.y,v.z);B.c.push(K[i*3],K[i*3+1],K[i*3+2]);B.m.push(glow,kind,sd);B.u.push(U[i*2],U[i*2+1])}}
+  for(let i=0;i<P.length/3;i++){
+    v.set(P[i*3],P[i*3+1],P[i*3+2]).applyMatrix4(o);
+    B.p.push(v.x,v.y,v.z);
+    v.set(N[i*3],N[i*3+1],N[i*3+2]).applyMatrix3(nm).normalize();
+    B.n.push(v.x,v.y,v.z);
+    B.c.push(K[i*3],K[i*3+1],K[i*3+2]);
+    B.m.push(glow,kind,sd);
+    B.u.push(U[i*2],U[i*2+1])
+  }}
 /* A crisp edge in a pattern. Colors belong to the corners, so an edge painted across a triangle is a blur as wide as that triangle.
    cut() slices every triangle the edge runs through, right along it, and gives each side its own color. f(x,y,z,u,v) is above 0 on one
    side and below 0 on the other: paint with the same f. from: k.cur.i.length before the sheet was added */
@@ -61,7 +84,10 @@ function cut(k,from,f){
   }
 }
 /* body from cross sections: [z, y, halfWidth, halfHeight, belly] smoothed along the length */
-function loft(k,A,nu,nv,col,kind){const cr=(a,b,c,d,t)=>.5*((2*b)+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t),at=v=>{const s=v*(A.length-1),i=Math.min(A.length-2,Math.floor(s)),t=s-i,g=q=>A[Math.max(0,Math.min(A.length-1,q))];return[0,1,2,3].map(j=>cr(g(i-1)[j],g(i)[j],g(i+1)[j],g(i+2)[j],t))};
+function loft(k,A,nu,nv,col,kind){const cr=(a,b,c,d,t)=>.5*((2*b)+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t),at=v=>{
+  const s=v*(A.length-1),i=Math.min(A.length-2,Math.floor(s)),t=s-i,g=q=>A[Math.max(0,Math.min(A.length-1,q))];
+  return[0,1,2,3].map(j=>cr(g(i-1)[j],g(i)[j],g(i+1)[j],g(i+2)[j],t))
+};
   sheet(k,nu,nv,(u,v)=>{const[z,y,w,h]=at(v),a=u*TAU;return[S(a)*Math.max(0,w),y+C(a)*Math.max(0,h),z]},col,kind)}
 /* flat fin with a rounded section. L length along x, lead and trail edges as functions of t.
    side: -1 mirrors it for the left. root: how far (as a part of L) it reaches back inside the body, closed and rounded, so it never shows a gap */
@@ -77,22 +103,58 @@ const K=c=>new T.Color(c),mixc=(a,b,t)=>K(a).lerp(K(b),t);
 /* ---------- sea turtle, shell 2 long ---------- */
 // The plates are shaped here. Their pattern is painted dot by dot, so it stays sharp up close (CARAPACE in game/graphics.js)
 function turtle(hi){const parts={},N=hi?120:64,M=hi?44:24;
-  const W=z=>.8*(1-.34*Math.pow((1-z)/2,2.1))*(1-.05*Math.pow(Math.max(0,z),4)),V=[];for(let i=0;i<5;i++)V.push([0,.74-.366*i,1]);for(const s of[-1,1])for(let i=0;i<4;i++)V.push([s*.45,.52-.357*i,1]); // CARAPACE in graphics.js paints the same plates
+  const W=z=>.8*(1-.34*Math.pow((1-z)/2,2.1))*(1-.05*Math.pow(Math.max(0,z),4)),V=[];
+  for(let i=0;i<5;i++)V.push([0,.74-.366*i,1]);
+  for(const s of[-1,1])for(let i=0;i<4;i++)V.push([s*.45,.52-.357*i,1]); // CARAPACE in graphics.js paints the same plates
  
-  const near=(x,z,r,a)=>{if(r>.865){const q=a/TAU*26,i=Math.floor(q),f=q-i,e=Math.min(f,1-f)*.24;return{id:40+i,edge:Math.min(e,(r-.865)*.9),dx:f-.5,dz:r-.93,m:1}}let b=9,c=9,I=0;V.forEach((v,i)=>{const d=Math.hypot((x-v[0])*(v[0]?1:1.12),(z-v[1])*.92);if(d<b){c=b;b=d;I=i}else if(d<c)c=d});return{id:I,edge:Math.min((c-b)*.5,(.865-r)*.8),dx:x-V[I][0],dz:z-V[I][1]+.1,m:0}};
+  const near=(x,z,r,a)=>{
+    if(r>.865){const q=a/TAU*26,i=Math.floor(q),f=q-i,e=Math.min(f,1-f)*.24;return{id:40+i,edge:Math.min(e,(r-.865)*.9),dx:f-.5,dz:r-.93,m:1}}
+    let b=9,c=9,I=0;
+    V.forEach((v,i)=>{const d=Math.hypot((x-v[0])*(v[0]?1:1.12),(z-v[1])*.92);if(d<b){c=b;b=d;I=i}else if(d<c)c=d});
+    return{id:I,edge:Math.min((c-b)*.5,(.865-r)*.8),dx:x-V[I][0],dz:z-V[I][1]+.1,m:0}
+  };
   const dome=(r)=>.44*Math.pow(Math.max(0,1-Math.pow(r,2.3)),.72);
   {const k=parts.body=new Kit,info=(u,v)=>{const a=u*TAU,r=Math.pow(v,.85),z0=C(a),x=S(a)*W(z0)*r,z=z0*r;return{a,r,x,z,q:near(x,z,r,a)}};
-   sheet(k,N,M,(u,v)=>{const{a,r,x,z,q}=info(u,v),g=sst(0,.022,q.edge),bump=q.m?0:.016*(1-Math.min(1,Math.hypot(q.dx,q.dz)*3)),keel=.02*Math.exp(-x*x*90)*(1-r);return[x,dome(r)*(1+.05*z)-.014*(1-g)+bump+keel+(q.m?.02*S((r-.865)/.135*PI):0),z]},
-    (u,v)=>{const{r,x,z,q}=info(u,v),an=Math.atan2(q.dx,q.dz+.16),d=Math.hypot(q.dx,q.dz),st=nz(an*9+q.id*7,d*3+q.id),st2=nz(an*22+q.id*3,d*5),c=mixc('#3a2714','#7a5222',st);c.lerp(K('#c9963f'),sst(.55,.85,st)*.75);c.lerp(K('#22170d'),sst(.62,.9,st2)*.55);if(q.m)c.lerp(K('#d8bd78'),sst(.02,.0,q.edge)*.5+sst(.96,1,r)*.6);return c.lerp(K('#e6d29a'),(1-sst(0,.017,q.edge))*.62).multiplyScalar(.85+.3*nz(x*7+9,z*7))},22);
-   sheet(k,N,hi?18:10,(u,v)=>{const a=u*TAU,r=.99*(1-v*.999),z0=C(a),x=S(a)*W(z0)*r,z=z0*r;return[x,.02-.21*(1-Math.pow(r/.99,3.8)),z]},(u,v,x,y,z)=>{const e=Math.min(Math.abs(x),Math.abs(((z*3.1+9.5)%1)-.5)*.3);return mixc('#efdfae','#b99a5a',(1-sst(0,.02,e))*.5+.25*nz(x*5+3,z*5))},24);
+   sheet(k,N,M,(u,v)=>{
+     const{a,r,x,z,q}=info(u,v),g=sst(0,.022,q.edge),bump=q.m?0:.016*(1-Math.min(1,Math.hypot(q.dx,q.dz)*3)),keel=.02*Math.exp(-x*x*90)*(1-r);
+     return[x,dome(r)*(1+.05*z)-.014*(1-g)+bump+keel+(q.m?.02*S((r-.865)/.135*PI):0),z]
+   },
+    (u,v)=>{
+      const{r,x,z,q}=info(u,v),an=Math.atan2(q.dx,q.dz+.16),d=Math.hypot(q.dx,q.dz),st=nz(an*9+q.id*7,d*3+q.id),st2=nz(an*22+q.id*3,d*5),c=mixc('#3a2714','#7a5222',st);
+      c.lerp(K('#c9963f'),sst(.55,.85,st)*.75);
+      c.lerp(K('#22170d'),sst(.62,.9,st2)*.55);
+      if(q.m)c.lerp(K('#d8bd78'),sst(.02,.0,q.edge)*.5+sst(.96,1,r)*.6);
+      return c.lerp(K('#e6d29a'),(1-sst(0,.017,q.edge))*.62).multiplyScalar(.85+.3*nz(x*7+9,z*7))
+    },22);
+   sheet(k,N,hi?18:10,(u,v)=>{
+     const a=u*TAU,r=.99*(1-v*.999),z0=C(a),x=S(a)*W(z0)*r,z=z0*r;
+     return[x,.02-.21*(1-Math.pow(r/.99,3.8)),z]
+   },(u,v,x,y,z)=>{
+     const e=Math.min(Math.abs(x),Math.abs(((z*3.1+9.5)%1)-.5)*.3);
+     return mixc('#efdfae','#b99a5a',(1-sst(0,.02,e))*.5+.25*nz(x*5+3,z*5))
+   },24);
    // shoulders, hips and tail under the shell
-   loft(k,[[.42,-.04,.02,.02],[.56,-.045,.4,.09],[.74,-.04,.5,.125],[.92,-.025,.38,.145],[1.07,.0,.23,.14],[1.2,.03,.15,.12]],hi?30:18,hi?16:8,()=>K('#d9c98d'),23);loft(k,[[-.5,-.05,.02,.02],[-.64,-.055,.34,.08],[-.8,-.055,.38,.09],[-.98,-.05,.19,.065],[-1.14,-.06,.05,.03],[-1.24,-.07,.004,.004]],18,10,()=>K('#d2c388'),23);}
-  {const k=parts.head=new Kit;loft(k,[[-.16,-.02,.12,.1],[0,0,.135,.115],[.14,.03,.165,.145],[.27,.045,.172,.15],[.39,.03,.135,.118],[.48,.004,.075,.074],[.53,-.022,.022,.03],[.54,-.03,.001,.001]],hi?36:20,hi?30:14,(u,v,x,y,z)=>{const top=sst(-.02,.09,y-.02),c=mixc('#e5d8a6','#6b5a33',top);return c.lerp(K('#d9c48a'),sst(.46,.52,z)*.7)},23);
-   for(const s of[-1,1]){k.sp(.044,s*.136,.075,.315,'#0d1512',0,.75,1,1,16);k.sp(.012,s*.166,.09,.325,'#ffffff',.6,1,1,1,8);k.add(new T.TorusGeometry(.044,.013,8,20),'#cdbb82',0,k.m(s*.142,.075,.315,0,s*(PI/2-.25)),23);k.sp(.008,s*.03,.028,.507,'#2a2016',0,1,1,1,6)}k.pipe([[-.1,-.042,.35],[-.06,-.04,.45],[0,-.036,.515],[.06,-.04,.45],[.1,-.042,.35]],.007,'#5a4426')}
+   loft(k,[[.42,-.04,.02,.02],[.56,-.045,.4,.09],[.74,-.04,.5,.125],[.92,-.025,.38,.145],[1.07,.0,.23,.14],[1.2,.03,.15,.12]],hi?30:18,hi?16:8,()=>K('#d9c98d'),23);
+   loft(k,[[-.5,-.05,.02,.02],[-.64,-.055,.34,.08],[-.8,-.055,.38,.09],[-.98,-.05,.19,.065],[-1.14,-.06,.05,.03],[-1.24,-.07,.004,.004]],18,10,()=>K('#d2c388'),23);}
+  {const k=parts.head=new Kit;
+  loft(k,[[-.16,-.02,.12,.1],[0,0,.135,.115],[.14,.03,.165,.145],[.27,.045,.172,.15],[.39,.03,.135,.118],[.48,.004,.075,.074],[.53,-.022,.022,.03],[.54,-.03,.001,.001]],hi?36:20,hi?30:14,(u,v,x,y,z)=>{
+    const top=sst(-.02,.09,y-.02),c=mixc('#e5d8a6','#6b5a33',top);
+    return c.lerp(K('#d9c48a'),sst(.46,.52,z)*.7)
+  },23);
+   for(const s of[-1,1]){
+     k.sp(.044,s*.136,.075,.315,'#0d1512',0,.75,1,1,16);
+     k.sp(.012,s*.166,.09,.325,'#ffffff',.6,1,1,1,8);
+     k.add(new T.TorusGeometry(.044,.013,8,20),'#cdbb82',0,k.m(s*.142,.075,.315,0,s*(PI/2-.25)),23);
+     k.sp(.008,s*.03,.028,.507,'#2a2016',0,1,1,1,6)
+   }
+   k.pipe([[-.1,-.042,.35],[-.06,-.04,.45],[0,-.036,.515],[.06,-.04,.45],[.1,-.042,.35]],.007,'#5a4426')}
   const skin=(u,v)=>{const c=mixc('#5b4a28','#6d5b34',nz(v*9,u*7));return c.lerp(K('#dccb94'),sst(.86,1,Math.abs(C(u*TAU)))*.55+(S(u*TAU)<-.1?.55:0))};
   // each flipper grows out of its own shoulder: thick and pale where it leaves the shell, thinning into the blade
   const arm=(root,to)=>(u,v)=>skin(u,v).lerp(K('#d9c98d'),sst(to,0,v*(1+root)-root+.05*(nz(u*8,v*14)-.5))*.9),swell=(t,w)=>Math.exp(-t*t/w/w);
-  {const k=parts.fl=new Kit;fin(k,1.12,t=>.17+.05*S(t*PI*.9)-.62*Math.pow(t,1.7),t=>-.17-.13*S(Math.min(1,t*1.7)*PI)-.66*Math.pow(t,1.35),t=>.055*(1-t*.8)+.055*swell(t,.2),arm(.09,.3),23,hi?38:20,hi?14:8,1,.09)}
+  {
+    const k=parts.fl=new Kit;
+    fin(k,1.12,t=>.17+.05*S(t*PI*.9)-.62*Math.pow(t,1.7),t=>-.17-.13*S(Math.min(1,t*1.7)*PI)-.66*Math.pow(t,1.35),t=>.055*(1-t*.8)+.055*swell(t,.2),arm(.09,.3),23,hi?38:20,hi?14:8,1,.09)
+  }
   {const k=parts.rl=new Kit;fin(k,.5,t=>.1+.03*S(t*PI)-.24*t*t+.03*swell(t,.25),t=>-.11-.13*S(t*PI*.8)-.3*t*t,t=>.038*(1-t*.8)+.042*swell(t,.3),arm(.24,.5),23,hi?22:12,hi?10:8,1,.24)}
   return parts}
 /* ---------- manta ray, 6.8 across ----------
@@ -353,7 +415,14 @@ function shark(kind,hi,bite){
     f.edge=H||G?null:edge(t0);
     return f
   };
-  const put=(x,y,z,ry,rz,L,lead,trail,th,col,side=1,root=.2)=>{const o=k.o;k.o=o.clone().multiply(k.m(x,y,z,0,ry,rz));const from=k.cur.i.length;fin(k,L,lead,trail,th,col,24,hi?16:8,hi?7:5,side,root);if(col.edge)cut(k,from,col.edge);k.o=o};
+  const put=(x,y,z,ry,rz,L,lead,trail,th,col,side=1,root=.2)=>{
+    const o=k.o;
+    k.o=o.clone().multiply(k.m(x,y,z,0,ry,rz));
+    const from=k.cur.i.length;
+    fin(k,L,lead,trail,th,col,24,hi?16:8,hi?7:5,side,root);
+    if(col.edge)cut(k,from,col.edge);
+    k.o=o
+  };
   // the tall fin on the back, a small one behind it, one below, and the tail with its long upper half
   const D0=H?.56:G?.47:.4,Q=G?1.14:1;
   put(0,G?.29:.235,.36,0,PI/2,D0,t=>.24-.32*t-.2*t*t,t=>-.2-.05*t+.09*S(t*PI)-.33*t*t,.036,tip(H?.93:.62));
@@ -386,7 +455,10 @@ function shark(kind,hi,bite){
     // the hammer: a wing across the front, scalloped along its edge, an eye at each end
     const lead=t=>1.6-.2*t*t+.02*C(t*PI*4)*(1-Math.pow(Math.abs(t),6))-.022*Math.exp(-t*t*260),back=t=>1.2+.06*Math.abs(t)-.05*Math.exp(-t*t*9);
     const from=k.cur.i.length,low=(x,y)=>-.018+.02*(nz(x*9+3,7)-.5)-y;
-    sheet(k,hi?36:12,hi?72:26,(u,v)=>{const a=u*TAU,t=v*2-1,e=Math.pow(Math.max(0,1-Math.pow(Math.abs(t),10)),.5),l=lead(t),b=back(t),c=C(a);return[t*.56,.006+S(a)*(.056-.012*Math.abs(t))*e*(1-.25*c),(l+b)/2+c*(l-b)/2*e]},(u,v,x,y,z)=>{
+    sheet(k,hi?36:12,hi?72:26,(u,v)=>{
+      const a=u*TAU,t=v*2-1,e=Math.pow(Math.max(0,1-Math.pow(Math.abs(t),10)),.5),l=lead(t),b=back(t),c=C(a);
+      return[t*.56,.006+S(a)*(.056-.012*Math.abs(t))*e*(1-.25*c),(l+b)/2+c*(l-b)/2*e]
+    },(u,v,x,y,z)=>{
       const f=nz(z*18+8,x*16+44);
       return low(x,y)>0?BELLY.clone().lerp(SIDE,.08*f):TOP.clone().lerp(SIDE,.25+.35*nz(x*5+9,z*6)).multiplyScalar(.92+.16*f)
     },24);
@@ -491,12 +563,24 @@ function crab(hi=true,o={}){
   const k=o.kit||new Kit,L=[],tag=(f,build)=>{build();while(L.length<k.A.p.length)L.push(...f)},g2=(x,m,w)=>Math.exp(-(x-m)*(x-m)/w/w);
   const RED=K('#a8321b'),DEEP=K('#6b1c16'),SUN=K('#e8703a'),PALE=K('#f0d3a4'),TIP=K('#2b1614');
   // the outline: broad in front with a row of teeth, narrow behind
-  const rim=a=>{const c=C(a),f=Math.abs(a>PI?a-TAU:a),t=sst(.5,.7,f)*sst(1.65,1.45,f),w=1+.055*t*Math.abs(((f-.5)/.2%1+1)%1*2-1);return[S(a)*.186*(1-.3*sst(.1,-1,c))*w,(c>0?.118:.112)*Math.sign(c)*Math.pow(Math.abs(c),.8)*w+.012]};
+  const rim=a=>{
+    const c=C(a),f=Math.abs(a>PI?a-TAU:a),t=sst(.5,.7,f)*sst(1.65,1.45,f),w=1+.055*t*Math.abs(((f-.5)/.2%1+1)%1*2-1);
+    return[S(a)*.186*(1-.3*sst(.1,-1,c))*w,(c>0?.118:.112)*Math.sign(c)*Math.pow(Math.abs(c),.8)*w+.012]
+  };
   // swellings and grooves of the back, x and z from -1 to 1
-  const lumps=(x,z)=>{const a=Math.abs(x);return .012*g2(a,.42,.2)*g2(z,.28,.3)+.013*g2(a,0,.2)*g2(z,.1,.32)+.01*g2(a,.45,.22)*g2(z,-.42,.26)-.012*g2(a,.21+.12*z*z,.045)*sst(-.75,-.3,z)*sst(.8,.4,z)-.008*g2(z,-.14+.25*a,.05)*sst(.9,.5,a)};
+  const lumps=(x,z)=>{
+    const a=Math.abs(x);
+    return .012*g2(a,.42,.2)*g2(z,.28,.3)+.013*g2(a,0,.2)*g2(z,.1,.32)+.01*g2(a,.45,.22)*g2(z,-.42,.26)-.012*g2(a,.21+.12*z*z,.045)*sst(-.75,-.3,z)*sst(.8,.4,z)-.008*g2(z,-.14+.25*a,.05)*sst(.9,.5,a)
+  };
   tag([0,0,0],()=>{
     sheet(k,hi?72:36,hi?26:13,(u,v)=>{const a=u*TAU,r=Math.pow(v,.8),[X,Z]=rim(a);return[X*r,.1+.068*Math.pow(Math.max(0,1-Math.pow(r,2.6)),.8)+lumps(S(a)*r,C(a)*r)*sst(1,.85,r),Z*r]},
-      (u,v,x,y,z)=>{const a=u*TAU,r=Math.pow(v,.8),l=lumps(S(a)*r,C(a)*r),c=RED.clone().lerp(DEEP,.75*nz(x*30+9,z*30+4));c.lerp(SUN,sst(.0,.012,l)*.55+sst(.8,1,r)*.5);c.lerp(DEEP,sst(0,-.007,l)*.8);c.lerp(PALE,sst(.76,.8,nz(x*75+3,z*75+20))*.6+sst(.965,1,r)*.55);return c},24);
+      (u,v,x,y,z)=>{
+        const a=u*TAU,r=Math.pow(v,.8),l=lumps(S(a)*r,C(a)*r),c=RED.clone().lerp(DEEP,.75*nz(x*30+9,z*30+4));
+        c.lerp(SUN,sst(.0,.012,l)*.55+sst(.8,1,r)*.5);
+        c.lerp(DEEP,sst(0,-.007,l)*.8);
+        c.lerp(PALE,sst(.76,.8,nz(x*75+3,z*75+20))*.6+sst(.965,1,r)*.55);
+        return c
+      },24);
     sheet(k,hi?72:36,hi?8:5,(u,v)=>{const a=u*TAU,r=1-v*.999,[X,Z]=rim(a);return[X*r,.1-.05*(1-Math.pow(r,3)),Z*r]},(u,v)=>PALE.clone().lerp(SUN,sst(.35,.0,v)*.8).lerp(RED,.15*S(v*60)),24);
     for(const s of[-1,1]){
       // mouth plates, feelers and stalked eyes
@@ -514,7 +598,12 @@ function crab(hi=true,o={}){
     const t=[.42,.1,-.24,-.62][i],l=[.94,1.06,1.02,.84][i],c=C(t),q=S(t),x0=.128-(i==3?.03:0),z0=.062-i*.043;
     const P=[[-.035,.09,.006],[.035,.106,.0185],[.088,.146,.021],[.128,.168,.015],[.138,.169,.0115],[.158,.163,.0165],[.182,.144,.013],[.19,.136,.0105],[.212,.103,.0135],[.236,.064,.0095],[.242,.054,.0075],[.254,.03,.0068],[.262,-.004,.0008]].map(([d,y,r])=>[s*(x0+d*l*c),y,z0+d*l*q,r*(i==3?.88:1)]);
     const v0=L.length/3;
-    tag([1,0,0],()=>limb(k,P,hi?8:6,hi?2:1,(u,v)=>{const j=Math.min(...[4,7,10].map(e=>Math.abs(v*12-e))),c=RED.clone().lerp(DEEP,.55*nz(v*30+i*5,u*6)*(.6+.4*C(u*TAU)));c.lerp(SUN,.3+.35*S(v*40));c.lerp(PALE,sst(.6,.1,j)*.65);return c.lerp(TIP,sst(.86,.93,v))},24,1.3));
+    tag([1,0,0],()=>limb(k,P,hi?8:6,hi?2:1,(u,v)=>{
+      const j=Math.min(...[4,7,10].map(e=>Math.abs(v*12-e))),c=RED.clone().lerp(DEEP,.55*nz(v*30+i*5,u*6)*(.6+.4*C(u*TAU)));
+      c.lerp(SUN,.3+.35*S(v*40));
+      c.lerp(PALE,sst(.6,.1,j)*.65);
+      return c.lerp(TIP,sst(.86,.93,v))
+    },24,1.3));
     // bend from the hip: nothing moves where the leg meets the body
     for(let n=v0;n<L.length/3;n++)L[n*3+1]=sst(.02,.22,Math.hypot(k.A.p[n*3]-s*x0,k.A.p[n*3+2]-z0)),L[n*3+2]=((i+(s>0?0:1))%2)*PI+i*.35
   }
@@ -627,13 +716,41 @@ function whale(hi=true){
   return k.geo()
 }
 /* ---------- garden eel: a wiggly tube the shader lifts out of the sand ---------- */
-function eel(hi){const k=new Kit;sheet(k,hi?9:6,hi?18:9,(u,v)=>{const a=u*TAU,r=.021*(v>.93?Math.sqrt(Math.max(0,1-Math.pow((v-.93)/.07,2)))*1.15+.0001:1+.18*sst(.8,.93,v));return[S(a)*r,v*.62,C(a)*r]},(u,v)=>{const d=hash(Math.floor(v*26),Math.floor(u*6));return d>.8&&v<.88?K('#4a3b34'):mixc('#f3efe2','#e9c56a',S(v*40)>.3?.55:0)},24);for(const s of[-1,1])k.sp(.008,s*.019,.595,.012,'#101010',0,1,1,1,6);return k}
+function eel(hi){
+  const k=new Kit;
+  sheet(k,hi?9:6,hi?18:9,(u,v)=>{
+    const a=u*TAU,r=.021*(v>.93?Math.sqrt(Math.max(0,1-Math.pow((v-.93)/.07,2)))*1.15+.0001:1+.18*sst(.8,.93,v));
+    return[S(a)*r,v*.62,C(a)*r]
+  },(u,v)=>{
+    const d=hash(Math.floor(v*26),Math.floor(u*6));
+    return d>.8&&v<.88?K('#4a3b34'):mixc('#f3efe2','#e9c56a',S(v*40)>.3?.55:0)
+  },24);
+  for(const s of[-1,1])k.sp(.008,s*.019,.595,.012,'#101010',0,1,1,1,6);
+  return k
+}
 /* ---------- jellyfish: bell, frilly arms and tentacles; part id sits in uv2 (x) ---------- */
-function jelly(hi){const P=[],U=[],Q=[],I=[];let b=0;const add=(nu,nv,f,id)=>{for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){P.push(...f(i/nu,j/nv));U.push(i/nu,j/nv);Q.push(id)}for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=b+j*(nu+1)+i;I.push(a,a+1,a+nu+1,a+1,a+nu+2,a+nu+1)}b+=(nu+1)*(nv+1)};
-  const n=hi?48:24;add(n,hi?18:9,(u,v)=>{const a=u*TAU,q=v*PI*.56,r=S(q)*(1+.035*Math.cos(a*16)*v*v);return[S(a)*r,C(q)*.82,C(a)*r]},0);add(n,6,(u,v)=>{const a=u*TAU,q=PI*.5*(1-v)*1.02,r=S(q)*.82;return[S(a)*r,C(q)*.42,C(a)*r]},.5);
-  for(let i=0;i<5;i++){const a0=i/5*TAU;add(6,hi?26:12,(u,v)=>{const w=(.16+.1*S(v*PI))*(1-v*.55),e=(u-.5)*2,a=a0+v*.9,r=.16+.1*v;return[S(a)*r+C(a)*e*w,.3-v*2.5,C(a)*r-S(a)*e*w+.06*S(v*34+u*5)*Math.abs(e)]},1)}
+function jelly(hi){const P=[],U=[],Q=[],I=[];
+let b=0;
+const add=(nu,nv,f,id)=>{
+  for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){P.push(...f(i/nu,j/nv));U.push(i/nu,j/nv);Q.push(id)}
+  for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=b+j*(nu+1)+i;I.push(a,a+1,a+nu+1,a+1,a+nu+2,a+nu+1)}
+  b+=(nu+1)*(nv+1)
+};
+  const n=hi?48:24;
+  add(n,hi?18:9,(u,v)=>{const a=u*TAU,q=v*PI*.56,r=S(q)*(1+.035*Math.cos(a*16)*v*v);return[S(a)*r,C(q)*.82,C(a)*r]},0);
+  add(n,6,(u,v)=>{const a=u*TAU,q=PI*.5*(1-v)*1.02,r=S(q)*.82;return[S(a)*r,C(q)*.42,C(a)*r]},.5);
+  for(let i=0;i<5;i++){
+    const a0=i/5*TAU;
+    add(6,hi?26:12,(u,v)=>{const w=(.16+.1*S(v*PI))*(1-v*.55),e=(u-.5)*2,a=a0+v*.9,r=.16+.1*v;return[S(a)*r+C(a)*e*w,.3-v*2.5,C(a)*r-S(a)*e*w+.06*S(v*34+u*5)*Math.abs(e)]},1)
+  }
   const m=hi?22:10;for(let i=0;i<m;i++){const a=i/m*TAU,L=1.7+hash(i,3)*2.1;add(1,hi?18:8,(u,v)=>[S(a)*.94+(u-.5)*.022*C(a),-.08-v*L,C(a)*.94-(u-.5)*.022*S(a)],2)}
-  const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setAttribute('part',new T.Float32BufferAttribute(Q,1));g.setIndex(I);g.computeVertexNormals();return g}
+  const g=new T.BufferGeometry;
+  g.setAttribute('position',new T.Float32BufferAttribute(P,3));
+  g.setAttribute('uv',new T.Float32BufferAttribute(U,2));
+  g.setAttribute('part',new T.Float32BufferAttribute(Q,1));
+  g.setIndex(I);
+  g.computeVertexNormals();
+  return g}
 /* ---------- lobster ----------
    About 1.1 long from claws to tail, standing on y=0. It wears the crab effect: `lg` says 1.3 legs that step forward,
    2 claws, 3 the finger that opens, 4 the tail, 5 feelers. blue: the rare coat. */
@@ -678,13 +795,19 @@ function lobster(hi,blue){
     for(const[a,len,w,y]of[[0,.13,.03,.084],[.42,.135,.034,.071],[-.42,.135,.034,.071],[.85,.125,.034,.058],[-.85,.125,.034,.058]])for(const d of[1,-1])sheet(k,hi?14:8,hi?14:7,(u,v)=>{
       const x=(u-.5)*2,r=.012+(len-.012)*v,h=w*Math.pow(S(PI*(.12+.62*v)),.8)*Math.sqrt(1-Math.pow(v,7)*.8)*x,s=S(a),c=C(a);
       return[s*r+c*h,y+d*.003*(1-x*x)*(1-v*.6)-.012*v+.007*x*x,-.418-c*r+s*h]
-    },(u,v)=>{const x=Math.abs(u-.5)*2;return MAIN.clone().lerp(DEEP,.6*sst(.3,.7,nz(u*7+a*9,v*8))).lerp(SUN,.7*sst(.12,.02,x)).lerp(SUN,.8*sst(.74,.82,v)).lerp(PALE,.9*sst(.9,.95,v)).multiplyScalar(1-.12*(S(u*50)*.5+.5))},24,0,d<0);
+    },(u,v)=>{
+      const x=Math.abs(u-.5)*2;
+      return MAIN.clone().lerp(DEEP,.6*sst(.3,.7,nz(u*7+a*9,v*8))).lerp(SUN,.7*sst(.12,.02,x)).lerp(SUN,.8*sst(.74,.82,v)).lerp(PALE,.9*sst(.9,.95,v)).multiplyScalar(1-.12*(S(u*50)*.5+.5))
+    },24,0,d<0);
     for(const s of[-1,1])for(let i=0;i<4;i++)limb(k,[[s*.028,.058,-.13-i*.055,.006],[s*.036,.04,-.145-i*.055,.0095],[s*.034,.022,-.165-i*.055,.002]],6,2,()=>SUN.clone().lerp(PALE,.4),24)
   });
   for(const s of[-1,1])for(let i=0;i<4;i++){
     const t=[.62,.2,-.22,-.62][i],l=[.94,1,1,.95][i],c=C(t),q=S(t),x0=.045,z0=.07-i*.043,P=[[-.012,.078,.008],[.03,.09,.0105],[.075,.122,.009],[.1,.13,.0075],[.108,.13,.0085],[.135,.1,.0065],[.158,.062,.0052],[.164,.054,.0055],[.18,.02,.0035],[.188,-.004,.0008]].map(([d,y,r])=>[s*(x0+d*l*c),y,z0+d*l*q,r]);
     const v0=L.length/3;
-    tag([1.3,0,0],()=>limb(k,P,hi?8:6,hi?2:1,(u,v)=>{const j=Math.min(...[3.4,6.6].map(e=>Math.abs(v*9-e)));return MAIN.clone().lerp(DEEP,.5*nz(v*24+i*5,u*6)).lerp(SUN,.35).lerp(PALE,sst(.7,.1,j)*.75).lerp(TIP,sst(.86,.94,v))},24,1.2));
+    tag([1.3,0,0],()=>limb(k,P,hi?8:6,hi?2:1,(u,v)=>{
+      const j=Math.min(...[3.4,6.6].map(e=>Math.abs(v*9-e)));
+      return MAIN.clone().lerp(DEEP,.5*nz(v*24+i*5,u*6)).lerp(SUN,.35).lerp(PALE,sst(.7,.1,j)*.75).lerp(TIP,sst(.86,.94,v))
+    },24,1.2));
     for(let n=v0;n<L.length/3;n++)L[n*3+1]=sst(.02,.17,Math.hypot(k.A.p[n*3]-s*x0,k.A.p[n*3+2]-z0)),L[n*3+2]=((i+(s>0?0:1))%2)*PI+i*.4
   }
   // one heavy claw for crushing and a slimmer one for cutting
@@ -836,7 +959,14 @@ function grouper(hi){
   },24);
   // thick lips, turned down at the corners
   const lip=(k,Q,z0,z1,r,dy)=>{
-    const n=hi?12:7,pt=t=>{const s=t<0?-1:1,q=Math.abs(t);let lo=0,hi2=1;const z=mix(z1,z0,1-Math.sqrt(Math.max(0,1-q*q)));for(let i=0;i<22;i++){const m=(lo+hi2)/2;spline(Q,m)[0]<z?lo=m:hi2=m}const[,y,w,h]=spline(Q,lo),e=(lipAt(z)-y)/Math.max(.01,h);return[s*Math.max(0,w)*Math.sqrt(Math.max(0,1-e*e)),lipAt(z)+dy,z]};
+    const n=hi?12:7,pt=t=>{
+      const s=t<0?-1:1,q=Math.abs(t);
+      let lo=0,hi2=1;
+      const z=mix(z1,z0,1-Math.sqrt(Math.max(0,1-q*q)));
+      for(let i=0;i<22;i++){const m=(lo+hi2)/2;spline(Q,m)[0]<z?lo=m:hi2=m}
+      const[,y,w,h]=spline(Q,lo),e=(lipAt(z)-y)/Math.max(.01,h);
+      return[s*Math.max(0,w)*Math.sqrt(Math.max(0,1-e*e)),lipAt(z)+dy,z]
+    };
     const P=[];for(let i=-n;i<=n;i++)if(i)P.push(pt(i/n));
     const cv=new T.CatmullRomCurve3(P.map(p=>V(...p)));
     sheet(k,hi?12:7,hi?64:26,(u,v)=>{
@@ -857,7 +987,13 @@ function grouper(hi){
     },24,0,s<0)
   };
   const spots=(c,u,v)=>c.lerp(PALE,.7*sst(.62,.74,nz(u*13+3,v*7+20))*(1-v*.4)).lerp(DARK,.75*sst(.78,.93,v)).lerp(PALE,.8*sst(.965,.99,v));
-  const back=z=>{for(let i=1,n=80;i<=n;i++){const q=spline(A,1-i/n);if(q[0]<=z)return q[1]+q[3]}return 0},under=z=>{for(let i=1,n=80;i<=n;i++){const q=spline(A,1-i/n);if(q[0]<=z)return q[1]-q[3]}return 0};
+  const back=z=>{
+    for(let i=1,n=80;i<=n;i++){const q=spline(A,1-i/n);if(q[0]<=z)return q[1]+q[3]}
+    return 0
+  },under=z=>{
+    for(let i=1,n=80;i<=n;i++){const q=spline(A,1-i/n);if(q[0]<=z)return q[1]-q[3]}
+    return 0
+  };
   const X1=V(1,0,0);
   // along the back: eleven stiff spines, then a soft round sail
   web(u=>{const z=mix(.27,-.2,u);return[V(0,back(z)-.03,z),V(0,1,-.55-.2*u).normalize(),X1]},11,u=>.05+.12*Math.pow(S(Math.min(1,u*1.5+.1)*PI/2),.8),.38,spots);
@@ -877,7 +1013,10 @@ function grouper(hi){
     body.sp(.007,s*(ex+.028),ey+.012,ez+.022,'#ffffff',.6,1,1,1,8);
     const on=(z,y)=>{let q=A[0];for(let i=0;i<=120;i++){q=spline(A,i/120);if(q[0]>=z)break}return V(s*q[2]*Math.sqrt(Math.max(0,1-Math.pow((y-q[1])/q[3],2))),y,z)};
     const brow=new T.CatmullRomCurve3([on(.36,.165),on(.42,.162),on(.48,.148),on(.535,.112),on(.58,.066)]);
-    sheet(body,hi?12:7,hi?20:10,(u,v)=>{const p=brow.getPoint(v),a=u*TAU,r=.031*Math.pow(S(PI*(.03+.94*v)),.7);return[p.x+C(a)*r,p.y+S(a)*r*.8,p.z]},(u,v)=>B.clone().lerp(DARK,.45+.4*nz(v*9,u*4)),24);
+    sheet(body,hi?12:7,hi?20:10,(u,v)=>{
+      const p=brow.getPoint(v),a=u*TAU,r=.031*Math.pow(S(PI*(.03+.94*v)),.7);
+      return[p.x+C(a)*r,p.y+S(a)*r*.8,p.z]
+    },(u,v)=>B.clone().lerp(DARK,.45+.4*nz(v*9,u*4)),24);
     // a nostril
     body.sp(.009,s*.083,.035,.645,'#20140c',0,1,1,1,8)
   }

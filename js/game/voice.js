@@ -289,7 +289,24 @@ function dug(k,n){
   if(q>=10&&q<25)say('iron')
 }
 // a different game: nothing said yet
-function reset(){cur='';later=[];LORE.reset();hush();bags={};told={};queue=lesson=greet=null;lastLesson=-99;lastTalk=now-QUIET;lastJoke=now-REST;lastHi=-99;idle=140;low=99;calm=-99;swum=0;away=gone=0}
+function reset(){
+  cur='';
+  later=[];
+  LORE.reset();
+  hush();
+  bags={};
+  told={};
+  queue=lesson=greet=null;
+  lastLesson=-99;
+  lastTalk=now-QUIET;
+  lastJoke=now-REST;
+  lastHi=-99;
+  idle=140;
+  low=99;
+  calm=-99;
+  swum=0;
+  away=gone=0
+}
 
 /* ---- settings ---- */
 const btn=$('mVoice'),label=()=>option('mVoice','PAM, your base computer',NAMES[mode]);
@@ -306,5 +323,15 @@ const hide=SOUND.hide;
 SOUND.hide=h=>{hide(h);hold(h)};
 const toggle=SOUND.toggle;
 SOUND.toggle=v=>{const on=toggle(v);if(!on)hush();return on};
-return{clip,say,aloud,get at(){return player?player.currentTime:0},get talking(){return now<free-BREATH()},get over(){return now>=free-1.1},quiet:()=>now>=free&&!lesson&&!queue&&!later.length&&!greet,step,dug,hush,reset,choose,WHEN,get mode(){return mode},get text(){return el.hidden?'':el.lastChild.textContent}}
+return{clip,say,aloud,get at(){
+  return player?player.currentTime:0
+},get talking(){
+  return now<free-BREATH()
+},get over(){
+  return now>=free-1.1
+},quiet:()=>now>=free&&!lesson&&!queue&&!later.length&&!greet,step,dug,hush,reset,choose,WHEN,get mode(){
+  return mode
+},get text(){
+  return el.hidden?'':el.lastChild.textContent
+}}
 })();

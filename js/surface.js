@@ -10,7 +10,10 @@
 const SURFACE=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,SEA=62,cl=(v,a,b)=>v<a?a:v>b?b:v,mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 // direction, height, length, steepness: a long swell with shorter chop crossing it
-const W=[[.92,.39,.52,41,.55],[.55,.83,.3,23,.6],[-.32,.95,.17,13.5,.6],[.71,-.7,.1,8.1,.55],[-.86,-.5,.055,4.9,.5],[.18,.98,.032,2.9,.45]].map(([x,z,a,l,q])=>{const k=TAU/l;return{x,z,a,k,w:Math.sqrt(9.8*k)*.82,q:q/(k*a*6)}});
+const W=[[.92,.39,.52,41,.55],[.55,.83,.3,23,.6],[-.32,.95,.17,13.5,.6],[.71,-.7,.1,8.1,.55],[-.86,-.5,.055,4.9,.5],[.18,.98,.032,2.9,.45]].map(([x,z,a,l,q])=>{
+  const k=TAU/l;
+  return{x,z,a,k,w:Math.sqrt(9.8*k)*.82,q:q/(k*a*6)}
+});
 let big=1; // how high the waves are: more in the storm of the promo video
 const put=(x,z,t,o)=>{let X=0,Y=0,Z=0;for(const w of W){const f=w.k*(w.x*x+w.z*z)-w.w*t,c=C(f);X+=w.q*w.a*w.x*c;Z+=w.q*w.a*w.z*c;Y+=w.a*S(f)}o[0]=X*big;o[1]=Y*big;o[2]=Z*big;return o},tm=[0,0,0];
 function level(x,z,t){let a=x,b=z;for(let i=0;i<4;i++){put(a,b,t,tm);a=x-tm[0];b=z-tm[2]}return SEA+put(a,b,t,tm)[1]}
@@ -42,14 +45,22 @@ const end=new T.Vector3,UP=new T.Vector3(0,1,0);
 const api={SEA,level,NOI,swell(k){big=uni.uLie.value.y=k},parts:()=>({sea,sky:dome2}),air:false,active:false,uni};
 /* The water behind the boat is held down below the step you dive from, so no wave washes over it. calm() is the same sum as in the shader */
 const cq=new T.Vector3;
-const calm=(x,z,y)=>{if(!uni.uShip.value)return y;const q=cq.set(x,y,z).applyMatrix4(uni.uBoat.value),e=Math.hypot(Math.max(0,Math.abs(q.x)-2.1),Math.max(0,-7.5-q.z,q.z+5.4));let o=y-Math.max(0,q.y+.1)*(1-ss(0,1.8,e));
-  if(uni.uGale.value>0){cq.set(x,o,z).applyMatrix4(uni.uBoat.value);o-=Math.max(0,cq.y-.12)*uni.uGale.value*(1-ss(.6,5,Math.hypot(Math.max(0,Math.abs(cq.x)-2),Math.max(0,Math.abs(cq.z-.4)-6))))}return o};
+const calm=(x,z,y)=>{if(!uni.uShip.value)return y;
+const q=cq.set(x,y,z).applyMatrix4(uni.uBoat.value),e=Math.hypot(Math.max(0,Math.abs(q.x)-2.1),Math.max(0,-7.5-q.z,q.z+5.4));
+let o=y-Math.max(0,q.y+.1)*(1-ss(0,1.8,e));
+  if(uni.uGale.value>0){cq.set(x,o,z).applyMatrix4(uni.uBoat.value);o-=Math.max(0,cq.y-.12)*uni.uGale.value*(1-ss(.6,5,Math.hypot(Math.max(0,Math.abs(cq.x)-2),Math.max(0,Math.abs(cq.z-.4)-6))))}
+  return o};
 /* The same sea and sky somewhere else: for the dock in the opening. y is how high it lies, wave how big the waves are (1 is the open sea) */
 api.twin=(y,wave)=>{
   const un={...sea.material.uniforms};
   for(const n of['uSD','uDusk','uUnder','uShip','uBoat','uLie','uShore','uT'])un[n]={value:un[n].value.clone?un[n].value.clone():un[n].value};
   un.uLie.value.set(y,wave);un.uUnder.value=0;un.uShip.value=1;un.uDusk.value=0;
-  const mk=(o,x)=>{const m=new T.ShaderMaterial({...x,uniforms:un,vertexShader:o.material.vertexShader,fragmentShader:o.material.fragmentShader}),q=new T.Mesh(o.geometry,m);q.frustumCulled=false;q.renderOrder=o.renderOrder;return q};
+  const mk=(o,x)=>{
+    const m=new T.ShaderMaterial({...x,uniforms:un,vertexShader:o.material.vertexShader,fragmentShader:o.material.fragmentShader}),q=new T.Mesh(o.geometry,m);
+    q.frustumCulled=false;
+    q.renderOrder=o.renderOrder;
+    return q
+  };
   return{un,sea:mk(sea,{side:T.DoubleSide}),sky:mk(dome2,{side:T.BackSide,depthWrite:false})}};
 
 api.install=ctx=>{X=ctx;const{scene,cam,U,Kit,build,bakeKit,H,small}=ctx,un={uT:U.uT,uDay:U.uDay,uFog:U.uFog,uDeep:U.uDeep,uTop:U.uTop,...uni};
@@ -107,9 +118,28 @@ void main(){float sd=9.; // how far this bit of sea is from the boat
   if(n.y<0.)c=mix(sky(normalize(vec3(n.x,.01,n.z)),0),vec3(.004,.05,.07)*(.1+uDay),smoothstep(0.,-.05,n.y));gl_FragColor=vec4(c,1.);}`}));
   dome2.renderOrder=-1;dome2.visible=false;dome2.frustumCulled=false;scene.add(dome2);
   /* ---- a marker buoy tied to the reef ---- */
-  {const P=MODELS.C,k=new Kit;k.la([[0,-1.5],[.35,-1.45],[.5,-1],[1.1,-.55],[1.5,-.1],[1.55,.25],[1.35,.5],[.7,.62]],0,0,0,P.COR,0,40);k.to(1.56,.12,0,.08,0,'#23343c',0,PI/2,0,TAU,48);for(let i=0;i<4;i++){const a=i*PI/2+PI/4;k.st([S(a)*1.05,.5,C(a)*1.05],[S(a)*.32,3.5,C(a)*.32],.055,P.YEL,10);k.st([S(a)*.82,1.45,C(a)*.82],[S(a+PI/2)*.82,1.45,C(a+PI/2)*.82],.035,P.YEL,8);k.st([S(a)*.58,2.45,C(a)*.58],[S(a+PI/2)*.58,2.45,C(a+PI/2)*.58],.035,P.YEL,8)}
-   k.cy(.5,.5,.1,0,3.52,0,P.DRK,0,24);k.cy(.2,.24,.38,0,3.78,0,P.TEA,1,20);k.la([[.3,3.96],[.2,4.12],[0,4.18]],0,0,0,P.DRK,0,20);k.la([[0,2.5],[.1,2.48],[.17,2.3],[.21,2.05],[.31,1.9],[.29,1.88]],0,0,0,'#d8a54a',0,26);k.sp(.07,0,1.9,0,'#8a6a32');k.st([0,2.5,0],[0,3.5,0],.025,P.STL);
-   for(const s of[-1,1]){k.at(0,0,0,s>0?0:PI,()=>{k.sign(GAMENAME.toUpperCase(),1.5,0,1.42,.86,0,'#ffffff','#1c5061')})}k.ladder(1.4,0,-.9,.7,PI/2);k.fine(()=>{for(let i=0;i<26;i++){const a=i*2.4;k.cy(.02,.07,.09,S(a)*(1.1+.35*((i%5)/5)),-.62+.1*(i%4),C(a)*1.3,'#d9d2bd',0,7)}for(let i=0;i<14;i++){const a=i*.45,q=S(i*3)*.2;k.pipe([[S(a)*1.2,-.5,C(a)*1.2],[S(a)*1.25,-1.1,C(a)*1.25],[S(a)*1.2+q,-1.9,C(a)*1.2]],.03,'#5f7a3a')}});k.lamp(0,3.8,0,P.TEA,6);
+  {const P=MODELS.C,k=new Kit;
+  k.la([[0,-1.5],[.35,-1.45],[.5,-1],[1.1,-.55],[1.5,-.1],[1.55,.25],[1.35,.5],[.7,.62]],0,0,0,P.COR,0,40);
+  k.to(1.56,.12,0,.08,0,'#23343c',0,PI/2,0,TAU,48);
+  for(let i=0;i<4;i++){
+    const a=i*PI/2+PI/4;
+    k.st([S(a)*1.05,.5,C(a)*1.05],[S(a)*.32,3.5,C(a)*.32],.055,P.YEL,10);
+    k.st([S(a)*.82,1.45,C(a)*.82],[S(a+PI/2)*.82,1.45,C(a+PI/2)*.82],.035,P.YEL,8);
+    k.st([S(a)*.58,2.45,C(a)*.58],[S(a+PI/2)*.58,2.45,C(a+PI/2)*.58],.035,P.YEL,8)
+  }
+   k.cy(.5,.5,.1,0,3.52,0,P.DRK,0,24);
+   k.cy(.2,.24,.38,0,3.78,0,P.TEA,1,20);
+   k.la([[.3,3.96],[.2,4.12],[0,4.18]],0,0,0,P.DRK,0,20);
+   k.la([[0,2.5],[.1,2.48],[.17,2.3],[.21,2.05],[.31,1.9],[.29,1.88]],0,0,0,'#d8a54a',0,26);
+   k.sp(.07,0,1.9,0,'#8a6a32');
+   k.st([0,2.5,0],[0,3.5,0],.025,P.STL);
+   for(const s of[-1,1]){k.at(0,0,0,s>0?0:PI,()=>{k.sign(GAMENAME.toUpperCase(),1.5,0,1.42,.86,0,'#ffffff','#1c5061')})}
+   k.ladder(1.4,0,-.9,.7,PI/2);
+   k.fine(()=>{
+     for(let i=0;i<26;i++){const a=i*2.4;k.cy(.02,.07,.09,S(a)*(1.1+.35*((i%5)/5)),-.62+.1*(i%4),C(a)*1.3,'#d9d2bd',0,7)}
+     for(let i=0;i<14;i++){const a=i*.45,q=S(i*3)*.2;k.pipe([[S(a)*1.2,-.5,C(a)*1.2],[S(a)*1.25,-1.1,C(a)*1.25],[S(a)*1.2+q,-1.9,C(a)*1.2]],.03,'#5f7a3a')}
+   });
+   k.lamp(0,3.8,0,P.TEA,6);
    buoy=build(bakeKit(k),false);const bx=-14,bz=46,by=H(bx,bz);buoy.position.set(bx,SEA,bz);scene.add(buoy);
    // its rope: a slack curve with floats threaded on it, up to a joint, then a taut end that follows the buoy (tie)
    const q=new Kit,top=SEA-6,L=top-by-.6,at=u=>[S(u*11.7)*.5*S(u*PI),by+.6+L*u,C(u*9.1)*.5*S(u*PI)];
@@ -121,12 +151,28 @@ void main(){float sd=9.; // how far this bit of sea is from the boat
    api.moor=on=>{buoy.visible=tie.visible=m.visible=on}} // the buoy and its rope can be left out of a film shot
   /* ---- dolphins ---- */
   if(ctx.dolphin)for(let i=0;i<3;i++){const m=ctx.dolphin(i);m.rotation.order='YXZ';m.visible=false;scene.add(m);pod.push({m,o:i})}else
-  {const k=new Kit,top=new T.Color('#4d6b7c'),bel=new T.Color('#dfe8ea'),q=new T.Color,g=new T.LatheGeometry([[0,-1.25],[.05,-1.2],[.09,-1],[.2,-.6],[.31,-.1],[.34,.25],[.3,.6],[.22,.85],[.12,1.0],[.075,1.08],[.065,1.25],[.045,1.33],[0,1.35]].map(p=>new T.Vector2(...p)),30).rotateX(PI/2);k.add(g,(x,y,z)=>q.copy(top).lerp(bel,ss(-.02,-.17,y-Math.max(0,z-.7)*.12)),.02,null,0);
-   const fin=(m,w)=>k.add(new T.SphereGeometry(1,16,8),'#48636f',0,m,0);fin(k.m(0,.4,-.12,-.5,0,0,.025,.24,.13));for(const e of[-1,1]){fin(k.m(e*.36,-.2,.35,.1,e*.5,-e*.5,.26,.025,.1));fin(k.m(e*.2,.02,-1.28,0,-e*.45,0,.25,.025,.11));k.sp(.02,e*.2,.06,.86,'#0b1418',0,1,1,1,8)}k.fine(()=>{for(const e of[-1,1])k.pipe([[e*.05,-.03,1.28],[e*.1,-.04,1.02],[e*.17,0,.92]],.006,'#2d434e')});const B=bakeKit(k);for(let i=0;i<3;i++){const m=build(B,false);m.scale.setScalar(1.05-i*.1);m.rotation.order='YXZ';m.visible=false;scene.add(m);pod.push({m,o:i})}}
+  {const k=new Kit,top=new T.Color('#4d6b7c'),bel=new T.Color('#dfe8ea'),q=new T.Color,g=new T.LatheGeometry([[0,-1.25],[.05,-1.2],[.09,-1],[.2,-.6],[.31,-.1],[.34,.25],[.3,.6],[.22,.85],[.12,1.0],[.075,1.08],[.065,1.25],[.045,1.33],[0,1.35]].map(p=>new T.Vector2(...p)),30).rotateX(PI/2);
+  k.add(g,(x,y,z)=>q.copy(top).lerp(bel,ss(-.02,-.17,y-Math.max(0,z-.7)*.12)),.02,null,0);
+   const fin=(m,w)=>k.add(new T.SphereGeometry(1,16,8),'#48636f',0,m,0);
+   fin(k.m(0,.4,-.12,-.5,0,0,.025,.24,.13));
+   for(const e of[-1,1]){fin(k.m(e*.36,-.2,.35,.1,e*.5,-e*.5,.26,.025,.1));fin(k.m(e*.2,.02,-1.28,0,-e*.45,0,.25,.025,.11));k.sp(.02,e*.2,.06,.86,'#0b1418',0,1,1,1,8)}
+   k.fine(()=>{for(const e of[-1,1])k.pipe([[e*.05,-.03,1.28],[e*.1,-.04,1.02],[e*.17,0,.92]],.006,'#2d434e')});
+   const B=bakeKit(k);
+   for(let i=0;i<3;i++){const m=build(B,false);m.scale.setScalar(1.05-i*.1);m.rotation.order='YXZ';m.visible=false;scene.add(m);pod.push({m,o:i})}}
   /* ---- spray ---- */
-  {const n=90,g=new T.BufferGeometry;g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3).fill(-999),3));spl=new T.Points(g,new T.PointsMaterial({color:0xeefcff,size:.09,transparent:true,opacity:.85,depthWrite:false,map:X.dot||null}));spl.frustumCulled=false;spl.userData={v:new Float32Array(n*3),i:0,n};scene.add(spl)}
+  {
+    const n=90,g=new T.BufferGeometry;
+    g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3).fill(-999),3));
+    spl=new T.Points(g,new T.PointsMaterial({color:0xeefcff,size:.09,transparent:true,opacity:.85,depthWrite:false,map:X.dot||null}));
+    spl.frustumCulled=false;
+    spl.userData={v:new Float32Array(n*3),i:0,n};
+    scene.add(spl)
+  }
   return api};
-function splash(x,z,n,f,t){const a=spl.geometry.attributes.position.array,u=spl.userData,y=level(x,z,t);while(n--){const i=u.i=(u.i+1)%u.n,q=Math.random()*TAU,r=Math.random();a.set([x+S(q)*r*.7,y+.05,z+C(q)*r*.7],i*3);u.v.set([S(q)*f*(.3+r*.7),f*(.7+Math.random()),C(q)*f*(.3+r*.7)],i*3)}}
+function splash(x,z,n,f,t){
+  const a=spl.geometry.attributes.position.array,u=spl.userData,y=level(x,z,t);
+  while(n--){const i=u.i=(u.i+1)%u.n,q=Math.random()*TAU,r=Math.random();a.set([x+S(q)*r*.7,y+.05,z+C(q)*r*.7],i*3);u.v.set([S(q)*f*(.3+r*.7),f*(.7+Math.random()),C(q)*f*(.3+r*.7)],i*3)}
+}
 api.splash=splash;
 api.float=(p,v,dt,t,want=0)=>{const y=calm(p.x,p.z,level(p.x,p.z,t));let h=p.y-y;
   if(h>.62){v.y-=(15+Math.max(0,want)*30)*dt} // out of the water: no thrust, only gravity
@@ -135,20 +181,45 @@ api.float=(p,v,dt,t,want=0)=>{const y=calm(p.x,p.z,level(p.x,p.z,t));let h=p.y-y
 const e1=new T.Vector3;
 api.update=(dt,t,o)=>{const{scene,cam,U,dome,specks,hemi,sun}=X,c=cam.position,near=o.on&&c.y>SEA-46;api.active=near;time=o.time;
   // a sun that really rises and sets, for the sky
-  const a=o.time,k=cl((a-.165)/.61,-.12,1.12),el=S(k*PI)*1.05;uni.uSD.value.set(C(k*PI)*.92,Math.max(el,-.25),.38).normalize();uni.uDusk.value=cl(Math.max(1-Math.abs(a-.725)/.085,1-Math.abs(a-.195)/.07),0,1);
+  const a=o.time,k=cl((a-.165)/.61,-.12,1.12),el=S(k*PI)*1.05;
+  uni.uSD.value.set(C(k*PI)*.92,Math.max(el,-.25),.38).normalize();
+  uni.uDusk.value=cl(Math.max(1-Math.abs(a-.725)/.085,1-Math.abs(a-.195)/.07),0,1);
   // on the boat you are above the water, also down in the cabin
-  const lv=o.on?calm(c.x,c.z,level(c.x,c.z,t)):1e9,out=o.on&&(c.y>lv||!!o.above);api.air=o.on&&(c.y>lv-.12||!!o.above);uni.uUnder.value=out?0:1;sea.visible=near;dome2.visible=out;dome.visible=!out;specks.visible=!out;
+  const lv=o.on?calm(c.x,c.z,level(c.x,c.z,t)):1e9,out=o.on&&(c.y>lv||!!o.above);
+  api.air=o.on&&(c.y>lv-.12||!!o.above);
+  uni.uUnder.value=out?0:1;
+  sea.visible=near;
+  dome2.visible=out;
+  dome.visible=!out;
+  specks.visible=!out;
   if(near){sea.position.set(c.x,0,c.z);dome2.position.copy(c);sea.material.transparent=!out;sea.material.depthWrite=out||c.y>SEA-20}
   if(o.on&&o.above&&!was)was=true; // woke up aboard: no splash
   if(o.on&&out!=was){const sp=Math.abs(c.y-lastY)/Math.max(dt,.001);splash(c.x-S(cam.rotation.y)*1.1,c.z-C(cam.rotation.y)*1.1,Math.min(46,12+sp*4|0),1.3+Math.min(3,sp*.28),t);was=out}lastY=c.y;
-  if(out){U.uMurk.value=1;const d=U.uDay.value,q=uni.uDusk.value;U.uSun.value=.015;scene.fog.density=.0022;scene.fog.color.setRGB(mix(.03,.46,d)+.3*q,mix(.06,.66,d)*(1-.25*q),mix(.1,.74,d)*(1-.35*q));hemi.intensity*=1.5;sun.intensity*=1.12}
+  if(out){
+    U.uMurk.value=1;
+    const d=U.uDay.value,q=uni.uDusk.value;
+    U.uSun.value=.015;
+    scene.fog.density=.0022;
+    scene.fog.color.setRGB(mix(.03,.46,d)+.3*q,mix(.06,.66,d)*(1-.25*q),mix(.1,.74,d)*(1-.35*q));
+    hemi.intensity*=1.5;
+    sun.intensity*=1.12
+  }
   if(X.fx&&X.fx.ao){if(near&&ao0==null)ao0=X.fx.aoOn;if(ao0){X.fx.ao(near?ao0*ss(-14,-34,c.y-SEA):ao0);if(!near)ao0=null}}
   // buoy rides the waves
-  {const b=buoy.position,y=level(b.x,b.z,t),e=1.3,dx=(level(b.x+e,b.z,t)-level(b.x-e,b.z,t))/(2*e),dz=(level(b.x,b.z+e,t)-level(b.x,b.z-e,t))/(2*e);b.y=mix(b.y,y-.1,Math.min(1,dt*5));buoy.rotation.set(dz*.9+S(t*.9)*.05,S(t*.1)*.6,-dx*.9+C(t*.7)*.05);
+  {const b=buoy.position,y=level(b.x,b.z,t),e=1.3,dx=(level(b.x+e,b.z,t)-level(b.x-e,b.z,t))/(2*e),dz=(level(b.x,b.z+e,t)-level(b.x,b.z-e,t))/(2*e);
+  b.y=mix(b.y,y-.1,Math.min(1,dt*5));
+  buoy.rotation.set(dz*.9+S(t*.9)*.05,S(t*.1)*.6,-dx*.9+C(t*.7)*.05);
    end.set(0,-1.45,0).applyEuler(buoy.rotation).add(b).sub(tie.position);tie.scale.y=end.length();tie.quaternion.setFromUnitVectors(UP,end.normalize())}
   // the pod swims in a wide loop and leaps in turn
-  for(const q of pod){const m=q.m;m.visible=near&&!(api.low>.97);if(!m.visible)continue;const b=t*.075-q.o*.05,R=27+q.o*1.7,x=c.x*.35+S(b)*R,z=c.z*.35+C(b)*R*1.15,T0=8.5,ph=((t-q.o*.55)%T0)/T0,J=.2,j=ph<J?ph/J:-1,base=level(x,z,t),y=(j>=0?base-1.1+S(j*PI)*3:base-1.1-.5*S((ph-J)/(1-J)*PI))-9*(api.low||0),sl=j>=0?C(j*PI)*1.05:.12*S(t*2+q.o);
+  for(const q of pod){const m=q.m;
+  m.visible=near&&!(api.low>.97);
+  if(!m.visible)continue;
+  const b=t*.075-q.o*.05,R=27+q.o*1.7,x=c.x*.35+S(b)*R,z=c.z*.35+C(b)*R*1.15,T0=8.5,ph=((t-q.o*.55)%T0)/T0,J=.2,j=ph<J?ph/J:-1,base=level(x,z,t),y=(j>=0?base-1.1+S(j*PI)*3:base-1.1-.5*S((ph-J)/(1-J)*PI))-9*(api.low||0),sl=j>=0?C(j*PI)*1.05:.12*S(t*2+q.o);
     m.position.set(x,y,z);m.rotation.set(-sl,Math.atan2(C(b),-S(b)*1.15),S(t*1.3+q.o)*.08);const up=y>base-.15;if(up!=q.up){q.up=up;if(e1.copy(m.position).distanceTo(c)<60)splash(x,z,9,1.5,t)}}
-  {const p=spl.geometry.attributes.position,u=spl.userData;for(let i=0;i<u.n;i++){if(p.array[i*3+1]<-900)continue;u.v[i*3+1]-=9.8*dt;for(let j=0;j<3;j++)p.array[i*3+j]+=u.v[i*3+j]*dt;if(p.array[i*3+1]<SEA-1.6)p.array[i*3+1]=-999}p.needsUpdate=true}
+  {
+    const p=spl.geometry.attributes.position,u=spl.userData;
+    for(let i=0;i<u.n;i++){if(p.array[i*3+1]<-900)continue;u.v[i*3+1]-=9.8*dt;for(let j=0;j<3;j++)p.array[i*3+j]+=u.v[i*3+j]*dt;if(p.array[i*3+1]<SEA-1.6)p.array[i*3+1]=-999}
+    p.needsUpdate=true
+  }
   api.out=out;api.near=near;return{out,air:api.air,level:lv}};
 return api})();

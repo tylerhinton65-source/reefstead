@@ -123,7 +123,10 @@ function fish(q,hi){
   };
   const hump=u=>Math.pow(S(PI*Math.min(1,u*.84+.12)),.6),jag=u=>q.split?1-.85*Math.exp(-Math.pow((u-.36)/.07,2)):q.spiny&&hi&&u<.55?1-.22*Math.abs(C(u*11*PI)):1;
   const z0=q.long?.36:.28,z1=-.52;
-  fin(nu,nv,u=>{const z=mix(z0,z1,u);return[[0,top(z)-.02,z],[0,.8,-.6]]},u=>.03+q.up*hump(u)*jag(u)+.1*sst(.6,.92,u)*sst(1.04,.94,u)+(q.pennant?.95*Math.exp(-Math.pow((u-.17)/.05,2)):0),q.pennant?(u,v)=>u<.34?WHITE.clone():ray(F,14)(u,v):ray(F,14));
+  fin(nu,nv,u=>{
+    const z=mix(z0,z1,u);
+    return[[0,top(z)-.02,z],[0,.8,-.6]]
+  },u=>.03+q.up*hump(u)*jag(u)+.1*sst(.6,.92,u)*sst(1.04,.94,u)+(q.pennant?.95*Math.exp(-Math.pow((u-.17)/.05,2)):0),q.pennant?(u,v)=>u<.34?WHITE.clone():ray(F,14)(u,v):ray(F,14));
   fin(hi?10:5,nv,u=>{const z=mix(q.long?.12:-.04,z1,u);return[[0,bot(z)+.02,z],[0,-.8,-.6]]},u=>.03+q.low*hump(u)+.07*sst(.6,.92,u)*sst(1.04,.94,u),ray(LOW,11));
   // the tail: two lobes with a fork between them, and with plume the tips run out into threads
   const L=q.tail||.28;
@@ -134,8 +137,14 @@ function fish(q,hi){
   for(const s of[-1,1]){
     // fins at its sides and under its chest
     const[x,y,z]=B.on(B.aOf(-h*.2,.26,s),.26);
-    sheet(k,hi?6:3,hi?2:1,(u,v)=>{const f=mix(-.75,.55,u),r=.21*v*(1-.3*u);return[x-s*.006+s*r*.42,y+.035*f+S(f)*r*.85,z-C(f)*r*.9]},(u,v)=>SIDE.clone().lerp(WHITE,(.06+.14*v)*(q.matte?.3:1)),FIN,0,s>0);
-    sheet(k,hi?6:3,hi?2:1,(u,v)=>{const f=mix(-.75,.55,u),r=.21*v*(1-.3*u);return[x-s*.006+s*r*.42,y+.035*f+S(f)*r*.85,z-C(f)*r*.9]},(u,v)=>SIDE.clone().lerp(WHITE,(.06+.14*v)*(q.matte?.3:1)),FIN,0,s<0);
+    sheet(k,hi?6:3,hi?2:1,(u,v)=>{
+      const f=mix(-.75,.55,u),r=.21*v*(1-.3*u);
+      return[x-s*.006+s*r*.42,y+.035*f+S(f)*r*.85,z-C(f)*r*.9]
+    },(u,v)=>SIDE.clone().lerp(WHITE,(.06+.14*v)*(q.matte?.3:1)),FIN,0,s>0);
+    sheet(k,hi?6:3,hi?2:1,(u,v)=>{
+      const f=mix(-.75,.55,u),r=.21*v*(1-.3*u);
+      return[x-s*.006+s*r*.42,y+.035*f+S(f)*r*.85,z-C(f)*r*.9]
+    },(u,v)=>SIDE.clone().lerp(WHITE,(.06+.14*v)*(q.matte?.3:1)),FIN,0,s<0);
     const b=bot(.18);
     if(hi)for(const o of[1,-1])sheet(k,3,2,(u,v)=>{const r=(.2-.13*u)*v;return[s*(.03+r*.2),b+.03-r*.72,.2-.07*u-r*.62]},ray(LOW,4),FIN,0,o*s<0);
     // the eye: a bright ring, a big dark pupil and a spark of light

@@ -47,7 +47,16 @@ function act(){
 function sleepNow(q){
   if(G.craft)return WARM.sleep(0,q); // only from 4 pm to dawn there (warm.js)
   if(NAP.on)return;
-  NAP.sleep(q,()=>{city.time=.3;jump=null;grow(150);MINES.skip(150);CARGO.skip(150);GOODS.skip(150);WATER.skip(150);say('Good morning'+(base.it.some(q=>q.crop)?'. Your plants grew overnight.':''))},[city.time,.3])
+  NAP.sleep(q,()=>{
+    city.time=.3;
+    jump=null;
+    grow(150);
+    MINES.skip(150);
+    CARGO.skip(150);
+    GOODS.skip(150);
+    WATER.skip(150);
+    say('Good morning'+(base.it.some(q=>q.crop)?'. Your plants grew overnight.':''))
+  },[city.time,.3])
 }
 // one farm dome should feed a small colony, not a hundred people. Ages in saves count the same as before, plants only take longer
 const CROPPACE=.4,cropPace=c=>CROPS[c].tree?1:CROPPACE;
@@ -98,7 +107,11 @@ function takeItem(q){
   for(const o of[q,...on]){dropItem(o);refund(o.t)}
   closeCard();
   save();
-  say(n+(on.length?` and ${on.length>1?on.length+' things':'the thing'} on it`:'')+' taken apart',()=>{if(inside2(q))return say('Something else stands there now');for(const o of[q,...on]){pay(o.t,1);addItem(o)}save()});
+  say(n+(on.length?` and ${on.length>1?on.length+' things':'the thing'} on it`:'')+' taken apart',()=>{
+    if(inside2(q))return say('Something else stands there now');
+    for(const o of[q,...on]){pay(o.t,1);addItem(o)}
+    save()
+  });
   lock()
 }
 function dropFound(f){
@@ -117,7 +130,10 @@ function modCard(q){
   unlock();
   D.card=q;
   if(q.f){
-    card(DECKS.name(q.f),'Raise or lower it, and everything joined to it moves along.',[['Lower',()=>FIX.raise(q.f,-1)],['Raise',()=>FIX.raise(q.f,1)],['Take apart',()=>dropFound(q.f),'bad'],['Close',()=>{closeCard();lock()}]]);
+    card(DECKS.name(q.f),'Raise or lower it, and everything joined to it moves along.',[['Lower',()=>FIX.raise(q.f,-1)],['Raise',()=>FIX.raise(q.f,1)],['Take apart',()=>dropFound(q.f),'bad'],['Close',()=>{
+      closeCard();
+      lock()
+    }]]);
     return
   }
   const m=MONO.whole(q.m),A=[];
@@ -134,7 +150,19 @@ function modCard(q){
 // the glass of a dome is part of it: there only the hatches cost something
 const freeWall=(m,t)=>ROUND.free(m,t);
 const after=()=>{refreshBase();tidyDecor();ores.draw();closeCard();hud();save();lock()};
-function setWall(q,t){const s=short(t);if(s)return say(s);if(q.e==t)return say('That wall already has one');if(t=='hatch'&&ROUND.taken(q.m,q.i,q.k,q.d))return say(ROUND.TAKEN);if(t=='hatch'&&ROUND.across(q.m,q.i,q.k,q.d))return say(ROUND.NOWAY);if(t=='hatch'&&shutIn(q))return say(shutIn(q));if(!freeWall(q.m,t))pay(t,1);if(!freeWall(q.m,q.e))refund(q.e);q.m.w[q.i+','+q.k+','+q.d]=t;after();FURNISH.hides(q,t)}
+function setWall(q,t){
+  const s=short(t);
+  if(s)return say(s);
+  if(q.e==t)return say('That wall already has one');
+  if(t=='hatch'&&ROUND.taken(q.m,q.i,q.k,q.d))return say(ROUND.TAKEN);
+  if(t=='hatch'&&ROUND.across(q.m,q.i,q.k,q.d))return say(ROUND.NOWAY);
+  if(t=='hatch'&&shutIn(q))return say(shutIn(q));
+  if(!freeWall(q.m,t))pay(t,1);
+  if(!freeWall(q.m,q.e))refund(q.e);
+  q.m.w[q.i+','+q.k+','+q.d]=t;
+  after();
+  FURNISH.hides(q,t)
+}
 const onTop=m=>!MONO.upper(m)&&m.t!='quay'&&cellsOf(m).some(([i,k])=>cm.get(key(i,k,m.l+(RAMP(m.t)?2:1))));
 // hatches and windows go back too, but not the glass a piece came with, which was in its price
 function wallsBack(m){
@@ -155,7 +183,10 @@ function dropModule(m){
   if(D.dry&&MONO.whole(cellAt(D.p.x,D.p.y-.6,D.p.z)?.m)==m)return say('Step out of this room first');
   const C=cellsOf(m);
   if(onTop(m))return say('Take apart the room above first');
-  base.it.filter(o=>onRoof(o,m)||!o.out&&(o.link?C.some(([i,k])=>o.i==i&&o.k==k&&(o.l==m.l||o.l==m.l-1&&!ITEMS[o.t].lift)):MONO.whole(cellAt(o.x,o.y+.5,o.z)?.m)==m)).forEach(o=>{dropItem(o);refund(o.t)});
+  base.it.filter(o=>onRoof(o,m)||!o.out&&(o.link?C.some(([i,k])=>o.i==i&&o.k==k&&(o.l==m.l||o.l==m.l-1&&!ITEMS[o.t].lift)):MONO.whole(cellAt(o.x,o.y+.5,o.z)?.m)==m)).forEach(o=>{
+    dropItem(o);
+    refund(o.t)
+  });
   scene.remove(m.g);
   freeB(m.B);
   base.m.splice(base.m.indexOf(m),1);

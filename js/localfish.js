@@ -253,7 +253,10 @@ function seahorse(hi,tone=0){
     k.st([0,y+dz*h*.9,z-dy*h*.9],[0,y+dz*(h+.035),z-dy*(h+.035)],.008,'#'+LIGHT.getHexString(),4)
   }
   // the fin on its back is all that drives it
-  sail(k,hi?16:7,hi?5:3,u=>{const[y,z,,h,dy,dz]=at(mix(.44,.55,u));return[[0,y+dz*h*.8,z-dy*h*.8],[0,.25,-1]]},u=>.05+.12*Math.pow(S(PI*(.1+.8*u)),.6),(u,v)=>LIGHT.clone().lerp(BASE,.3+.5*Math.pow(S(u*40),2)).lerp(DARK,.5*sst(.8,1,v)));
+  sail(k,hi?16:7,hi?5:3,u=>{
+    const[y,z,,h,dy,dz]=at(mix(.44,.55,u));
+    return[[0,y+dz*h*.8,z-dy*h*.8],[0,.25,-1]]
+  },u=>.05+.12*Math.pow(S(PI*(.1+.8*u)),.6),(u,v)=>LIGHT.clone().lerp(BASE,.3+.5*Math.pow(S(u*40),2)).lerp(DARK,.5*sst(.8,1,v)));
   for(const s of[-1,1]){
     sail(k,5,3,u=>[[s*.055,.55-.06*u,-.015],[s*.7,0,-.7],[.7,0,s*.7]],u=>.07,(u,v)=>LIGHT.clone().lerp(BASE,.4));
     k.sp(.03,s*.05,.607,.1,'#'+LIGHT.getHexString(),0,.6,1,1,hi?14:8);

@@ -102,7 +102,10 @@ const turns=b=>b.mod||HALL(b.t)||RAMP(b.t)||PIECES[b.t]&&PIECES[b.t].w!=PIECES[b
 function hoist(n){if(!bp||!PIECES[bp.t])return;bp.up=(bp.used??bp.up??0)+n;aimPart()}
 const partCard=()=>{
   if(!bp)return;
-  card(PN(bp.t),bp.bad||(PIECES[bp.t]?(RAMP(bp.t)?(bp.down?'Goes down one level from here.':'Goes up one level from here.')+(coarse?' Rotate switches between up and down.':' The wheel or R switches between up and down.'):bp.l>0&&bp.under?'Upstairs. Add stairs or a ladder to reach it.':base.m.length||base.f.length?DECKS.is(bp.t)?DECKS.hint(bp):bp.t!='found'&&!bp.joins?'It does not touch your base here, so nobody can walk across. Move it closer until a green ring shows.':'Joins your base at the green ring.':'Your base starts here.')+(bp.t=='bridge'?BRIDGE.note(bp):'')+LEVEL.note(bp.lift,bp.used):'Looks good here.')+SUPPORT.note(bp.t)+TOWN.note(bp.t)+POWER.note(bp.t),[[bp.from||bp.mod?'Cancel':'Back',()=>TOOLBAR.back()],...(!turns(bp)?[]:[['Rotate',()=>{bp.r++;aimPart()}]]),...(PIECES[bp.t]?[['Lower',()=>hoist(-1)],['Raise',()=>hoist(1)]]:[]),[bp.from?'Move here':'Place',placePart,'go',!!bp.bad]])
+  card(PN(bp.t),bp.bad||(PIECES[bp.t]?(RAMP(bp.t)?(bp.down?'Goes down one level from here.':'Goes up one level from here.')+(coarse?' Rotate switches between up and down.':' The wheel or R switches between up and down.'):bp.l>0&&bp.under?'Upstairs. Add stairs or a ladder to reach it.':base.m.length||base.f.length?DECKS.is(bp.t)?DECKS.hint(bp):bp.t!='found'&&!bp.joins?'It does not touch your base here, so nobody can walk across. Move it closer until a green ring shows.':'Joins your base at the green ring.':'Your base starts here.')+(bp.t=='bridge'?BRIDGE.note(bp):'')+LEVEL.note(bp.lift,bp.used):'Looks good here.')+SUPPORT.note(bp.t)+TOWN.note(bp.t)+POWER.note(bp.t),[[bp.from||bp.mod?'Cancel':'Back',()=>TOOLBAR.back()],...(!turns(bp)?[]:[['Rotate',()=>{
+    bp.r++;
+    aimPart()
+  }]]),...(PIECES[bp.t]?[['Lower',()=>hoist(-1)],['Raise',()=>hoist(1)]]:[]),[bp.from?'Move here':'Place',placePart,'go',!!bp.bad]])
 };
 /* Nothing is built right in front of a hatch, or over one (Tyler, Jan 2 2027: "I think i built a coridor right over my hatch, dont let me
    do that"), and no hatch goes where something stands right outside */
@@ -261,7 +264,15 @@ function aimPart(){
         v=cx*cx+cz*cz+cy*cy+(DOME(t)||SKYP(t)?.soft?l*45:0)-(f.side?DOME(t)||SKYP(t)?.soft?110:60:0)+(l&&!f.under?12:0)+(!f.back||SKYP(t)&&!SKYP(t).soft?0:DOME(t)||SKYP(t)?105:55)+f.lift.reduce((q,g)=>q+Math.abs(g[1]-f.up)*2,0);
       if(v<bv){bv=v;best={i:I+a,k:K+c,l,y0:f.y0,lift:f.lift,used:f.up,under:f.under,back:f.back}}
     }
-    if(best&&bv<110){bad=best.back;Object.assign(b,best);b.g.position.set((b.i+(w-1)/2)*CE,b.y0+b.l*LV,(b.k+(d-1)/2)*CE);b.g.rotation.y=b.mod?(b.r-b.mod.r)*PI/2:t=='quay'?b.r%4*PI/2:PIECES[t].w!=PIECES[t].d&&b.r%2?PI/2:0}else{b.g.visible=false;bad=bad||'Aim at open space'}
+    if(best&&bv<110){
+      bad=best.back;
+      Object.assign(b,best);
+      b.g.position.set((b.i+(w-1)/2)*CE,b.y0+b.l*LV,(b.k+(d-1)/2)*CE);
+      b.g.rotation.y=b.mod?(b.r-b.mod.r)*PI/2:t=='quay'?b.r%4*PI/2:PIECES[t].w!=PIECES[t].d&&b.r%2?PI/2:0
+    }else{
+      b.g.visible=false;
+      bad=bad||'Aim at open space'
+    }
     if(HALL(t)&&!bad)hallGhost(b)
   }
   else if(WALLS[t]){
@@ -284,7 +295,10 @@ function aimPart(){
       else if(t=='hatch'&&ROUND.across(q.m,q.i,q.k,q.d))bad=ROUND.NOWAY;
       else if(t=='hatch'&&ROUND.taken(q.m,q.i,q.k,q.d))bad=ROUND.TAKEN;
       else if(t=='hatch')bad=shutIn(q)
-    }else{b.g.visible=false;bad=q&&q.m&&q.m.t=='plat'?'The platform keeps its glass':q&&q.m&&q.m.t=='quay'?'The hall and its gate stay as they are. Aim at the back or the sides':q&&q.e=='tube'?'Corridor sides are glass. This goes on a room or at the end of a corridor':base.m.length?'Aim at an outside wall':'Build a room first'}
+    }else{
+      b.g.visible=false;
+      bad=q&&q.m&&q.m.t=='plat'?'The platform keeps its glass':q&&q.m&&q.m.t=='quay'?'The hall and its gate stay as they are. Aim at the back or the sides':q&&q.e=='tube'?'Corridor sides are glass. This goes on a room or at the end of a corridor':base.m.length?'Aim at an outside wall':'Build a room first'
+    }
   }
   else{const I=ITEMS[t],q=look3(9);bad=aimItem(b,I,q)}
   if(!bad&&!b.from)bad=short(t);
@@ -469,7 +483,10 @@ function aimItem(b,I,q){
         if(dn&&(dn.t!='ladder'?Math.hypot(X-dn.x,Z-dn.z)<1.45:Math.abs(w.x-DX[dn.d]*1.5)<.6&&Math.abs(w.z-DZ[dn.d]*1.5)<.6))return true;
         return false
       }))return'Something is in the way';
-      if(P.some(([X,Z])=>{const w=cellAt(X,y+.3,Z);return[0,1,2,3].some(d=>/door|hatch/.test(edge(w.m,w.i,w.k,d))&&w.x*DX[d]+w.z*DZ[d]>(ROUND.soft(w.m)?ROUND.doorway(w.m):1.35)&&Math.abs(w.x*DZ[d]-w.z*DX[d])<.8)}))return'Keep the doorway clear'
+      if(P.some(([X,Z])=>{
+        const w=cellAt(X,y+.3,Z);
+        return[0,1,2,3].some(d=>/door|hatch/.test(edge(w.m,w.i,w.k,d))&&w.x*DX[d]+w.z*DZ[d]>(ROUND.soft(w.m)?ROUND.doorway(w.m):1.35)&&Math.abs(w.x*DZ[d]-w.z*DX[d])<.8)
+      }))return'Keep the doorway clear'
     }
     if(D.dry&&!I.flat&&inRect(me,p.x,p.z,.3))return'Back up a little';
     return''

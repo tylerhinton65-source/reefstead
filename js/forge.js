@@ -105,7 +105,12 @@ function workshop(){
   put(k,new T.CylinderGeometry(.11,.11,1.7,seg(12)).rotateX(PI/2),GOLD,GILT,px,py,pz);
   // finished bolts in a rack, a bench with tools, armor nobody came back for
   k.at(-3.6,BASE,3.9,.9,()=>{box(k,2.4,.14,.8,0,.7,0,'#7a5a3c',.03,WOOD);for(const s of[-1,1])box(k,.16,.65,.7,s*1,.33,0,ASH);
-    for(let i=0;i<3;i++){tip(k,-.75+i*.62,.82,0,PI/2,0,.1*(i-1),()=>{box(k,.05,1,.05,0,0,0,DEEP,.01,BRONZE);if(i<2)box(k,.3,.2,.2,0,.5,0,BZ,.03,BRONZE);else for(const s of[-1,1])box(k,.05,.4,.05,s*.07,.55,0,BZ,.01,BRONZE)})}});
+    for(let i=0;i<3;i++){
+      tip(k,-.75+i*.62,.82,0,PI/2,0,.1*(i-1),()=>{
+        box(k,.05,1,.05,0,0,0,DEEP,.01,BRONZE);
+        if(i<2)box(k,.3,.2,.2,0,.5,0,BZ,.03,BRONZE);else for(const s of[-1,1])box(k,.05,.4,.05,s*.07,.55,0,BZ,.01,BRONZE)
+      })
+    }});
   K.block(-3.6,3.9,2.2,1.4,BASE,BASE+.85);
   k.at(3.9,BASE,-3.3,-.55,()=>{
     for(const s of[-1,1])box(k,.18,2.5,.18,s*1.5,1.25,0,DEEP,.03,BRONZE);
@@ -160,7 +165,10 @@ function giant(){
     tip(k,0,3.05,1.22,PI/2,0,0,()=>turn(k,[[.3,-.1],[.34,.02],[.24,.08],[.2,.03],[0,.03]],0,0,0,GOLD,GILT,18));
     // a belt, and a skirt of plates
     put(k,sweep([[1.24,.72],[1.33,.76],[1.33,1.04],[1.24,1.08]],0,TAU,seg(34)).scale(1.05,1,.76),GOLD,GILT);
-    for(let i=0;i<(small?14:22);i++){const n=small?14:22,a=(i+.5)/n*TAU;tip(k,S(a)*1.32,.7,C(a)*.96,0,a,0,()=>tip(k,0,0,0,-.35*Math.max(0,C(a))-.12,0,0,()=>{put(k,hewn(.4,1.15,.1,.04),i%2?DEEP:BZ,BRONZE,0,-.5,0);ball(.1,0,-.85,.07,GOLD,1,1,.5,GILT,8)}))}
+    for(let i=0;i<(small?14:22);i++){
+      const n=small?14:22,a=(i+.5)/n*TAU;
+      tip(k,S(a)*1.32,.7,C(a)*.96,0,a,0,()=>tip(k,0,0,0,-.35*Math.max(0,C(a))-.12,0,0,()=>{put(k,hewn(.4,1.15,.1,.04),i%2?DEEP:BZ,BRONZE,0,-.5,0);ball(.1,0,-.85,.07,GOLD,1,1,.5,GILT,8)}))
+    }
   });
   LIMBS.forEach(([a,b],i)=>limb(a,b,i<4?i%2?[.46,.5,.4,.33]:[.58,.62,.5,.42]:i%2?[.58,.64,.46,.36]:[.8,.82,.7,.56]));
   for(const s of[-1,1]){
@@ -197,7 +205,12 @@ const head=q=>{
     arc([[.93,.2],[1.02,.2],[1.02,.32],[.94,.34]],0,TAU,GOLD,GILT);
     arc([[.9,-.16],[.93,.2]],.72,TAU-.72);
     arc([[1.02,-.42],[.99,-.05],[.96,.24]],-.085,.085,GOLD,GILT);
-    for(const s of[0,1]){const f=a=>s?TAU-a:a,A=(P,a,b,c,kd)=>arc(P,Math.min(f(a),f(b)),Math.max(f(a),f(b)),c,kd);A([[.72,-1.05],[.88,-.62],[.91,-.14]],.13,1.5);A([[.93,-.14],[.99,-.14],[.99,-.06],[.93,-.06]],.13,.74,GOLD,GILT);A([[1,-1.02],[.96,-.7],[.9,-.14]],1.5,PI)}
+    for(const s of[0,1]){
+      const f=a=>s?TAU-a:a,A=(P,a,b,c,kd)=>arc(P,Math.min(f(a),f(b)),Math.max(f(a),f(b)),c,kd);
+      A([[.72,-1.05],[.88,-.62],[.91,-.14]],.13,1.5);
+      A([[.93,-.14],[.99,-.14],[.99,-.06],[.93,-.06]],.13,.74,GOLD,GILT);
+      A([[1,-1.02],[.96,-.7],[.9,-.14]],1.5,PI)
+    }
     // the crest
     const N=small?14:30;
     for(let i=0;i<N;i++){const a=-.95+i/(N-1)*3.1;tip(k,0,.1,0,-a,0,0,()=>{box(k,.1,.24,.2,0,1.12,0,GOLD,.02,GILT);put(k,hewn(.26,.75+.12*S(i*2.1),.22,.05),tone(WINE,i,.16),SMOOTH,0,1.55,0)})}
@@ -208,17 +221,33 @@ const eyes=q=>{k=q;for(const s of[-1,1])put(k,new T.SphereGeometry(.17,10,8).sca
 /* ---------- round about ---------- */
 function rocks(g){
   // what he leans on
-  const at=(x,y,z,s,id)=>{const v=new T.Vector3(x,y,z).applyMatrix4(GIANT);blk(k,s*1.5,s*1.2,s*1.3,v.x,v.y,v.z,tone('#5c4c4a',id,.2),hash(id,1)*.5-.25,hash(id,2)*3,hash(id,3)*.5-.25,.16,SMOOTH);K.post(v.x,v.z,s*.72,v.y-s*.6,v.y+s*.55)};
+  const at=(x,y,z,s,id)=>{
+    const v=new T.Vector3(x,y,z).applyMatrix4(GIANT);
+    blk(k,s*1.5,s*1.2,s*1.3,v.x,v.y,v.z,tone('#5c4c4a',id,.2),hash(id,1)*.5-.25,hash(id,2)*3,hash(id,3)*.5-.25,.16,SMOOTH);
+    K.post(v.x,v.z,s*.72,v.y-s*.6,v.y+s*.55)
+  };
   [[0,1,-2.9,2.3],[-1.9,.6,-2.7,1.8],[1.9,.7,-2.8,1.9],[.3,3,-3,1.7],[-1.1,2.6,-3.2,1.5],[1.4,2.7,-3.1,1.4],[3.1,.3,-1.9,1.2],[-3.1,.3,-1.7,1.3],[.2,4.2,-3,1.1]].forEach((p,i)=>at(...p,i));
   rubble(k,8.5,-6.5,10,2.4,1.1,g(8.5,-6.5));rubble(k,-9.5,-5,8,2.2,1,g(-9.5,-5));
   // the rim of the lava pool
   const[x,z,r]=POOL;
-  for(let i=0;i<(small?14:26);i++){const n=small?14:26,a=i/n*TAU,R=r*(1.02+.1*hash(i,4)),X=x+S(a)*R,Z=z+C(a)*R*.86,s=.55+.6*hash(i,5);if(X>-9.8&&Math.abs(Z-4.2)<1.5)continue;blk(k,s*1.5,s,s*1.2,X,g(X,Z)+s*.16,Z,tone('#4a4046',i,.2),hash(i,6)*.6-.3,a,hash(i,7)*.6-.3,.2,SMOOTH)}
+  for(let i=0;i<(small?14:26);i++){
+    const n=small?14:26,a=i/n*TAU,R=r*(1.02+.1*hash(i,4)),X=x+S(a)*R,Z=z+C(a)*R*.86,s=.55+.6*hash(i,5);
+    if(X>-9.8&&Math.abs(Z-4.2)<1.5)continue;
+    blk(k,s*1.5,s,s*1.2,X,g(X,Z)+s*.16,Z,tone('#4a4046',i,.2),hash(i,6)*.6-.3,a,hash(i,7)*.6-.3,.2,SMOOTH)
+  }
   lamp(x,1.4,z,0,15,'#ff6a22',3);
   for(const s of[-1,1])brazier(k,s*4.3,g(s*4.3,10.8)-.1,10.8,.85,13,EMBER);
-  for(let i=0;i<(small?8:20);i++){const X=(i%2-.5)*1.7+(hash(i,1)-.5)*.2,Z=10+Math.floor(i/2)*1.45;if(hash(i,5)<.15)continue;blk(k,1.6,.3,1.35,X,g(X,Z)-.05+hash(i,2)*.05,Z,ASH,(hash(i,3)-.5)*.08,(hash(i,4)-.5)*.08,0,.05,SMOOTH)}
+  for(let i=0;i<(small?8:20);i++){
+    const X=(i%2-.5)*1.7+(hash(i,1)-.5)*.2,Z=10+Math.floor(i/2)*1.45;
+    if(hash(i,5)<.15)continue;
+    blk(k,1.6,.3,1.35,X,g(X,Z)-.05+hash(i,2)*.05,Z,ASH,(hash(i,3)-.5)*.08,(hash(i,4)-.5)*.08,0,.05,SMOOTH)
+  }
   const RED=['#c9402f','#e0683a','#d9534a'];
-  for(let i=0;i<(small?14:44);i++){const a=i*2.399,q=10.6+hash(i,31)*7,X=S(a)*q,Z=C(a)*q;if(Math.abs(X)<3&&Z>0||Math.hypot(X-x,Z-z)<r+1.4||X>8&&Math.abs(Z-3)<8)continue;if(i%3)sprig(X,g(X,Z)-.06,Z,hash(i,33),hash(i,34),1.1);else for(let j=0;j<4;j++)grow('tubes',X+S(j*1.9)*.7,g(X,Z)-.05,Z+C(j*1.9)*.7,1.1+hash(i,j)*.9,RED[(i+j)%3])}
+  for(let i=0;i<(small?14:44);i++){
+    const a=i*2.399,q=10.6+hash(i,31)*7,X=S(a)*q,Z=C(a)*q;
+    if(Math.abs(X)<3&&Z>0||Math.hypot(X-x,Z-z)<r+1.4||X>8&&Math.abs(Z-3)<8)continue;
+    if(i%3)sprig(X,g(X,Z)-.06,Z,hash(i,33),hash(i,34),1.1);else for(let j=0;j<4;j++)grow('tubes',X+S(j*1.9)*.7,g(X,Z)-.05,Z+C(j*1.9)*.7,1.1+hash(i,j)*.9,RED[(i+j)%3])
+  }
 }
 /* ---------- what moves ---------- */
 const hammer=q=>{ // its axle is the middle, the head hangs over the anvil
@@ -245,11 +274,24 @@ function lava(floor){
   const P=[],A=[],Q=[],I=[],W=6;
   FLOW.forEach((p,i)=>{
     const a=FLOW[Math.max(0,i-1)],b=FLOW[Math.min(FLOW.length-1,i+1)],dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz)||1;
-    for(let j=0;j<=W;j++){const u=j/W*2-1,x=p[0]-dz/l*u*p[3],z=p[2]+dx/l*u*p[3];P.push(x,p[1],z);A.push(Math.abs(u)*.92,.25);Q.push(x,z);if(i&&j){const n=i*(W+1)+j;I.push(n-W-2,n-W-1,n-1,n-1,n-W-1,n)}}
+    for(let j=0;j<=W;j++){
+      const u=j/W*2-1,x=p[0]-dz/l*u*p[3],z=p[2]+dx/l*u*p[3];
+      P.push(x,p[1],z);
+      A.push(Math.abs(u)*.92,.25);
+      Q.push(x,z);
+      if(i&&j){const n=i*(W+1)+j;I.push(n-W-2,n-W-1,n-1,n-1,n-W-1,n)}
+    }
   });
   const n0=P.length/3,[x,z,r]=POOL,N=6,M=30;
   P.push(x,Math.max(.1,floor(x,z)+.12),z);A.push(0,.25);Q.push(x,z);
-  for(let j=1;j<=N;j++)for(let i=0;i<M;i++){const a=i/M*TAU,X=x+S(a)*r*j/N,Z=z+C(a)*r*.86*j/N;P.push(X,Math.max(floor(X,Z)+.1,.1),Z);A.push(j/N,.25);Q.push(X,Z);const n=n0+1+(j-1)*M;if(j==1)I.push(n0,n+i,n+(i+1)%M);else I.push(n-M+i,n+i,n-M+(i+1)%M,n-M+(i+1)%M,n+i,n+(i+1)%M)}
+  for(let j=1;j<=N;j++)for(let i=0;i<M;i++){
+    const a=i/M*TAU,X=x+S(a)*r*j/N,Z=z+C(a)*r*.86*j/N;
+    P.push(X,Math.max(floor(X,Z)+.1,.1),Z);
+    A.push(j/N,.25);
+    Q.push(X,Z);
+    const n=n0+1+(j-1)*M;
+    if(j==1)I.push(n0,n+i,n+(i+1)%M);else I.push(n-M+i,n+i,n-M+(i+1)%M,n-M+(i+1)%M,n+i,n+(i+1)%M)
+  }
   return[P,A,Q,I]
 }
 const site=NOOKKIT.add({id:'forge',name:'The Forge of Hephaestus',sub:'Zeus had his lightning made here. One bolt was never picked up.',

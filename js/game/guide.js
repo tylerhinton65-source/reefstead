@@ -746,7 +746,10 @@ function note(what,n=1,k){
   if(what=='picked')picked=true
 }
 // the piece that glows in the build list, and the short list it is in
-const want=()=>{const w=co?co[3]:on()&&!bring()&&(home(140)&&dark()?dusky()?'battery':GEN():home(140)&&evening()?lack():now().want);return[].concat(typeof w=='function'?w():w||[],val((aside()||{}).want)||[],SECRETS.fresh())};
+const want=()=>{
+  const w=co?co[3]:on()&&!bring()&&(home(140)&&dark()?dusky()?'battery':GEN():home(140)&&evening()?lack():now().want);
+  return[].concat(typeof w=='function'?w():w||[],val((aside()||{}).want)||[],SECRETS.fresh())
+};
 const wants=k=>want().includes(k);
 const shelf=()=>{const w=want()[0];return w?Object.keys(TABS).find(k=>TABS[k].indexOf(w)>0):''};
 // where to go, for the heading strip and the maps
@@ -780,7 +783,13 @@ function loadG(s){
   line=null
 }
 const nth=n=>STEPS.findIndex(s=>s.id==n);
-return{step,home,goal,paint,write,side,dismiss,note,wants,shelf,signal,sign,dump:dumpG,load:loadG,STEPS,fits,get at(){return id},get unpicked(){return!!id&&!picked&&nth(id)<=nth('pick')},get won(){return won>0},
+return{step,home,goal,paint,write,side,dismiss,note,wants,shelf,signal,sign,dump:dumpG,load:loadG,STEPS,fits,get at(){
+  return id
+},get unpicked(){
+  return!!id&&!picked&&nth(id)<=nth('pick')
+},get won(){
+  return won>0
+},
   // the clock stands still until the first dive
   get early(){return on()&&['crate','deck'].includes(id)&&!!D.boat},
   // why you can't dive yet, or '': first the crate, then PAM finishes what she is saying (Tyler, Dec 31 2026: no jumping off "before PAM is done talking")

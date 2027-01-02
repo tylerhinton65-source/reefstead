@@ -31,7 +31,10 @@ function clearFleet(){
   if(headL)scene.add(...cabL,headL,headL.target);for(const e of fleet)e.sub.g.visible=false;fleet.length=0}
 function subHit(e,x,y,z,yaw){
   const b=e.d.body,S=Math.sin(yaw),C=Math.cos(yaw);
-  for(const[l,w,h]of[[0,0,0],[1,0,0],[-1,0,0],[.55,.85,0],[.55,-.85,0],[-.55,.85,0],[-.55,-.85,0],[0,0,.95],[0,0,-.95],[1.25,0,0],[.6,0,.8],[-.6,0,.8]]){const X=x+S*b.l*l+C*b.w*w,Z=z+C*b.l*l-S*b.w*w,Y=y+b.h*h;if(solidAt(X,Y,Z)||baseSolid(X,Y,Z))return true}
+  for(const[l,w,h]of[[0,0,0],[1,0,0],[-1,0,0],[.55,.85,0],[.55,-.85,0],[-.55,.85,0],[-.55,-.85,0],[0,0,.95],[0,0,-.95],[1.25,0,0],[.6,0,.8],[-.6,0,.8]]){
+    const X=x+S*b.l*l+C*b.w*w,Z=z+C*b.l*l-S*b.w*w,Y=y+b.h*h;
+    if(solidAt(X,Y,Z)||baseSolid(X,Y,Z))return true
+  }
   for(const o of fleet)if(o!=e&&Math.hypot(o.s.p.x-x,o.s.p.z-z)<(o.d.body.l+b.l)*.8&&Math.abs(o.s.p.y-y)<o.d.body.h+b.h)return true;
   return false
 }
@@ -202,7 +205,17 @@ function subAct(){
   // during the short fade you may have left the sub or opened another game
   quick(()=>{
     if(D.sub!=e)return;
-    if(a=='Stand up'){subFoot(...e.d.walk.spawn,PI);size();diveUI()}else if(a=='Take the helm'){D.sm='seat';D.yaw=e.s.yaw-PI;D.pit=0;size();diveUI()}else if(QUAY.at(e))QUAY.ashore(e,QUAY.at(e));else swimOut(e)
+    if(a=='Stand up'){
+      subFoot(...e.d.walk.spawn,PI);
+      size();
+      diveUI()
+    }else if(a=='Take the helm'){
+      D.sm='seat';
+      D.yaw=e.s.yaw-PI;
+      D.pit=0;
+      size();
+      diveUI()
+    }else if(QUAY.at(e))QUAY.ashore(e,QUAY.at(e));else swimOut(e)
   });
   return true
 }
@@ -245,7 +258,18 @@ function pilot(dt){
     }
     const aim=aimed?[D.yaw+PI+PLAYERSUB.coast(e.co,hd),D.pit]:null;
     PLAYERSUB.drive(s,wk?{go:0,turn:0,rise:0}:ABOARD.drive(e,{go,turn:aimed?0:-lr,rise:up,fast,aim}),dt,hd);
-    if(bad0){s.p.y+=dt*2.4}else if(subHit(e,s.p.x,s.p.y,s.p.z,s.yaw)){const hit=s.v.length();s.p.copy(q1);s.yaw=y0;s.wy*=-.3;s.v.multiplyScalar(-.22);s.thr*=.4;ABOARD.bump(e,hit);if(hit>1.6)SOUND.tone(70,.12,.005,.3,{to:42,wet:.5})}
+    if(bad0){
+      s.p.y+=dt*2.4
+    }else if(subHit(e,s.p.x,s.p.y,s.p.z,s.yaw)){
+      const hit=s.v.length();
+      s.p.copy(q1);
+      s.yaw=y0;
+      s.wy*=-.3;
+      s.v.multiplyScalar(-.22);
+      s.thr*=.4;
+      ABOARD.bump(e,hit);
+      if(hit>1.6)SOUND.tone(70,.12,.005,.3,{to:42,wet:.5})
+    }
     let lift=0;
     for(const[a,w]of[[0,0],[b.l*.92,0],[-b.l*.92,0],[0,b.w],[0,-b.w],[b.l*1.55,0]]){
       const x=s.p.x+Math.sin(s.yaw)*a+Math.cos(s.yaw)*w,z=s.p.z+Math.cos(s.yaw)*a-Math.sin(s.yaw)*w;

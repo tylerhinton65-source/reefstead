@@ -391,7 +391,10 @@ const aimed=()=>hold?{t:hold.t,x:hold.x,z:hold.z,from:hold.from}
   :bp&&bp.g.visible&&!WALLS[bp.t]&&!ITEMS[bp.t]?.wall&&!ITEMS[bp.t]?.free?{t:bp.t,from:bp.from,...(PIECES[bp.t]?{x:bp.i*CE,z:bp.k*CE}:{x:bp.x,z:bp.z})}:null;
 function plan(a=aimed()){
   if(!G.story||!a||a.x==null)return null;
-  const my=(a.t=='pylon'?FAR:RANGE)+(WIDE[a.t]||0),near=bases.map(h=>[h,Math.min(...h.pts.map(p=>{const d=Math.hypot(p[0]-a.x,p[1]-a.z);return d<=Math.max(my,(p[2]||RANGE)+(WIDE[a.t]||0))?d:1e9}))]).filter(q=>q[1]<1e9).sort((p,q)=>p[1]-q[1]).map(q=>q[0]),
+  const my=(a.t=='pylon'?FAR:RANGE)+(WIDE[a.t]||0),near=bases.map(h=>[h,Math.min(...h.pts.map(p=>{
+    const d=Math.hypot(p[0]-a.x,p[1]-a.z);
+    return d<=Math.max(my,(p[2]||RANGE)+(WIDE[a.t]||0))?d:1e9
+  }))]).filter(q=>q[1]<1e9).sort((p,q)=>p[1]-q[1]).map(q=>q[0]),
     named=near.filter(h=>h.name),g=[...new Set(near.map(h=>h.g))],sum=k=>g.reduce((n,q)=>n+q[k],0),add=a.from?0:1;
   return{a,near,h:named[0]||near.map(kin).find(h=>h.name)||near[0]||null,named,
     use:sum('use')+add*uses(a.t),make:sum('make')+add*makes(a.t,a.x,a.z),had:sum('make'),
@@ -617,5 +620,15 @@ const sun=()=>!TECH.no('solarbig')&&most(g=>g.use-mean(g))>SUN.solar*MEAN*2?'sol
 const nightLack=(g,more=0)=>(g.use+more-g.old-g.gen.reduce((a,b)=>a+(SUN[b.t]?0:makes(b.t,b.x,b.z)),0))*NIGHT-holds(g.bat);
 // for the page about your base (supply.js): what one of these makes on average, day and night together, and what one battery is good for over a night
 const gives=t=>SUN[t]?SUN[t]*MEAN:t=='geo'?HEAT:12,covers=t=>HOLDS[t]/NIGHT;
-return{gives,covers,get NIGHT(){return NIGHT},yours,keep,kw,charged,pace,skip,under,at:()=>D.on&&!D.sub&&!ride&&!D.in?(q=>q&&kin(q))(here())||null:null,cell,nightLack,dusk,mean,store,sun,first,word,dim,dark:mDark,mats:[mPaneOff,mLeafOff],isBat,isSun:t=>!!SUN[t],HEAD,step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){return aimText},get bases(){return bases},get ends(){return ends},dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
+return{gives,covers,get NIGHT(){
+  return NIGHT
+},yours,keep,kw,charged,pace,skip,under,at:()=>D.on&&!D.sub&&!ride&&!D.in?(q=>q&&kin(q))(here())||null:null,cell,nightLack,dusk,mean,store,sun,first,word,dim,dark:mDark,mats:[mPaneOff,mLeafOff],isBat,isSun:t=>!!SUN[t],HEAD,step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){
+  return aimText
+},get bases(){
+  return bases
+},get ends(){
+  return ends
+},dump:dumpP,load:loadP,RANGE,get grids(){
+  return grids
+},wire}
 })();
