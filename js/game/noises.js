@@ -57,7 +57,7 @@ function step(dt){
   if((wait-=dt)<0){wait=.3;machines()}
   const up=!!(D.climb&&D.climb.lift);
   if(up!=lifted){lifted=up;if(!up)SOUND.play('ding')}
-  SOUND.near({...near,...WAKE.sound,...WEATHER.sound(),lift:up?1:0,dull:home,sub:s?1:0,push:s?Math.abs(s.s.thr):0});
+  SOUND.near({...near,...WAKE.sound,...WEATHER.sound(),...WEATHER.k<.03&&CURRENTS.sound(),lift:up?1:0,dull:home,sub:s?1:0,push:s?Math.abs(s.s.thr):0});
   rungs(home&&!!D.climb&&!D.sit&&!podGo&&!up,D.p);
   if(!o)return;
   // through a hatch, but not when you wake up in the pod or change from one dry place to another

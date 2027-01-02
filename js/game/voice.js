@@ -10,7 +10,7 @@ const VOICE=(()=>{
 const QUIET=50; // seconds between small talk
 const WHEN={
   air60:[3,60],airlast:[3,40],airend:[3,40],leak:[3,60],seam:[3,60],patched:[2,60],mended:[2,60],battery:[3,200],
-  fusewarn:[3,60],fuse:[3,60],currentwarn:[3,60],current:[3,60],stormwarn:[3,60],storm:[3,60],stormout:[3,60],stormpower:[3,60],stormover:[2,60],stormfind:[2,60],air:[3,60],blackout:[3,5],nopower:[3,600],
+  fusewarn:[3,60],fuse:[3,60],currentwarn:[3,60],stormwarn:[3,60],storm:[3,60],stormout:[3,60],stormpower:[3,60],stormover:[2,60],stormfind:[2,60],air:[3,60],blackout:[3,5],nopower:[3,600],
   thirsty:[2,300],waterlow:[2,300],hungry:[2,300],thin:[2,900],nofood:[2,900],power:[2,60],
   hungrybread:[2,300],hungrygrapes:[2,300],map:[2,60],maptouch:[2,60],waypoint:[2,60],waypointtouch:[2,60],coldzone:[2,60],
   start:[2,60],startboat:[2,60],nightdive:[2,60],colonists:[2,60],alive:[2,60],

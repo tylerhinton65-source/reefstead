@@ -1,7 +1,7 @@
 /* ---------- Getting ready: effects first, then the menu, then the small pictures ---------- */
 // The graphics card has to prepare every effect before the first picture. Doing that inside a frame freezes
 // the whole browser, so ask for all of them at once and let the page breathe until they are done.
-const SPARE=[...UNDERCOAT.spare,...MINELIGHT.spare,...CRAG.spare,mLeaf,mPane,mGhost,...HOME.spare,...MAKING.spare,SLIPWAY.mPool,...DEPOT.mats,...OUTSIDE.spare,...POWER.mats,...LEAKS.mats,...TROUBLE.mats,...RUINS.spare,...VEIL.spare,...MAGPIE.spare,...FLATTOP.spare,...PAINTED.spare,...CHIMES.spare,...BONES.spare,...UNDER.spare,...PORT.spare,...EDEN.spare,...LAZY.spare,...WONDERS.spare,...WEATHER.spare,...WAYPOINTS.spare]; // looks that only turn up later in play
+const SPARE=[...UNDERCOAT.spare,...MINELIGHT.spare,...CRAG.spare,mLeaf,mPane,mGhost,...HOME.spare,...MAKING.spare,SLIPWAY.mPool,...DEPOT.mats,...OUTSIDE.spare,...POWER.mats,...LEAKS.mats,...TROUBLE.mats,...CURRENTS.spare,...RUINS.spare,...VEIL.spare,...MAGPIE.spare,...FLATTOP.spare,...PAINTED.spare,...CHIMES.spare,...BONES.spare,...UNDER.spare,...PORT.spare,...EDEN.spare,...LAZY.spare,...WONDERS.spare,...WEATHER.spare,...WAYPOINTS.spare]; // looks that only turn up later in play
 const spareG=(()=>{const k=new Kit;k.bx(1,1,1,0,0,0,'#ffffff');return k.geo()})();
 const breathe=()=>new Promise(r=>setTimeout(r,30));
 // about how many times longer an effect takes than a small one, so the bar moves evenly. Measured with the Windows compiler
@@ -178,7 +178,7 @@ const keepQ=()=>{try{localStorage.setItem(QK,JSON.stringify({v:2,c:choice,l:leve
 // a chip built into the processor starts low, a real card starts high. After that, carry on from last time,
 // unless the game is now on a different card: what the old one managed says nothing about this one
 const basicChip=/swiftshader|basic render|intel(?!.*\barc\b)/i.test(gpu);
-if(basicChip)THRIFT.plainShadows();
+if(basicChip){THRIFT.plainShadows();sun.shadow.mapSize.setScalar(2048)}
 // A real card has pixels to spare: what slows it down is the number of things. So it leaves out small things first,
 // and edges stay smooth. Without this the picture went blocky on a card that ran everything at full speed.
 if(!coarse&&!basicChip){

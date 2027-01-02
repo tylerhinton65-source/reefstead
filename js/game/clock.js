@@ -48,7 +48,7 @@ function step(dt){
   was=t;
   left=held>3?null:(((dark?DAWN:DUSK)-t)%1+1)%1*CRAFT.day;
   const icy=!dark&&left!=null&&left<SOON&&WARM.nightly(),
-    storm=WEATHER.clock(), // it takes the small line, in red (weather.js)
+    storm=WEATHER.clock()||CURRENTS.clock(), // it takes the small line, in red (weather.js, currents.js)
     cls='clock'+(dark?' night':'')+(icy||storm?' low':'')+(storm?' storm':'');
   put(el.querySelector('span'),text(t));
   // in the clock's own time. It counted real minutes before, and an hour on this clock is about one of those, so "dark in 4 min" seemed to
