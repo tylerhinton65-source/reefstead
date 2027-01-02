@@ -190,6 +190,9 @@ ripe:[
 sub:[
   'Your new submarine is ready. She\'s a beauty. Have fun out there.'
 ],
+subdeep:[ // once for each kind of sub with a limit (js/game/subs.js)
+  'Careful, this sub can\'t go much deeper. It won\'t break, but it will float back up if you push it.'
+],
 /* the first goals (js/game/guide.js). Tyler picked or wrote these: goal and the step's name */
 moveit:[
   'If you don\'t like where something is, pick it up and move it.'
