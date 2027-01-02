@@ -124,7 +124,7 @@ const lead=()=>open()&&G.said.oldtold&&to?{x:to.x,y:NOOKS.floor(to)+9,z:to.z,n:N
 GUIDE.side({id:'oldplace',far:true,
   when:()=>!!lead()&&!TECH.hunt(),
   say:()=>'Find a hidden furniture plan',
-  tip:()=>here&&here.id==to.id?'It is somewhere right here':`Look round ${NOOKS.state.s.includes(to.id)?to.name:'the old place'}${D.in||D.dry?'':LEAKS.way(to.x,to.z)}`});
+  tip:()=>here&&here.id==to.id?'It is somewhere right here':`${NOOKS.state.s.includes(to.id)?to.name:'An old place'}${D.in||D.dry?'':LEAKS.way(to.x,to.z)}`});
 function talk(dt){
   if(first>0&&!menuUp&&(first-=dt)<=0&&G.story&&!G.said.planfound){G.said.planfound=1;VOICE.say('planfound')}
   if(!open()||G.said.oldtold||!GUIDE.home(140)||menuUp||TECH.hunt()){quiet=0;return}
