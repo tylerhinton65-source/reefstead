@@ -21,7 +21,7 @@ const PACKS={
     near:75,say:'parts',sign:'Galleon',
     way:'When you like: there is more of that glow in the galleon'},
   wreck:{l:'the sunken aircraft carrier',on:'the Cold Comfort',opens:['minnow','stop','geo','heatbig','bar','gym','mwhale','barc','bar1','bar3','bar7','tread','dumb','pbag','reels','pwall'],
-    near:115,say:'carrier',sign:'Strange hum',
+    near:115,say:'carrier',sign:'Shipwreck',seen:'Aircraft carrier',
     way:'When you like: look into the other strange hum, for Ada'},
   atlantis:{l:'Atlantis',opens:['bridge','grand','swim','cinema','everin','everout','pool','hottub','lounge','parasol','guard','floats','cscreen','cseats','cbig','ticket','ropes','carpet'],
     near:230,few:10,say:'atlantis',sign:'Atlantis',
@@ -53,7 +53,8 @@ const MORE={
 // with the survival rules power from the sea and far cables wait as well: the pylon for the Magpie (Tyler, Dec 30 2026), the turbine for the
 // carrier (Jan 1 2027). Without those rules the turbine is the first power there is
 // The first sub and everything for colonists wait for the carrier too (Tyler, Jan 1 2027): the time before it is survival craft, on your own
-const CRAFTED={pylon:'galleon',turbine:'wreck',tadpole:'wreck',quay:'wreck',silker:'wreck',pad:'wreck',dorm:'wreck',dormR:'wreck',dormC:'wreck'};
+const CRAFTED={pylon:'galleon',turbine:'wreck',tadpole:'wreck',quay:'wreck',silker:'wreck',pad:'wreck',dorm:'wreck',dormR:'wreck',dormC:'wreck',
+  stop:'harbor'}; // the monorail station waits for landmark 4 (Tyler, Jan 1 2027)
 const SIZES=/^(c[a-z]+)[SLWF]$/; // curved pieces come in four sizes (js/curved.js), all locked together
 const plain=id=>id.replace(SIZES,'$1');
 const moreOf=id=>G.tree>3?Object.keys(MORE).find(l=>MORE[l].includes(plain(id))):undefined;
@@ -83,6 +84,8 @@ function load(s){
 }
 const dump=()=>had.size?{th:[...had]}:{};
 function settle(){
+  // a station from when the carrier gave it: you can build more of them
+  if(G.craft&&G.tree==4&&base.m.some(m=>m.t=='stop'))had.add('stop');
   if(!G.craft||G.tree!=3)return;
   for(const q of[...base.m,...base.it,...city.b])if(moreOf4(q.t)||CRAFTED[q.t])had.add(plain(q.t));
   // who has a small sub, or a colonist, keeps what belongs to it
@@ -183,7 +186,7 @@ const signal=()=>{
   return l&&near()!=l?{x:at(l).x,z:at(l).z}:null
 };
 const wayTo=l=>hid(l)?'When you like: something in the east hums the same five notes':PACKS[l].way;
-const signOf=l=>hid(l)?'Five notes':PACKS[l].sign;
+const signOf=l=>hid(l)?'Five notes':at(l).seen&&PACKS[l].seen||PACKS[l].sign; // what it is, and no more than you know (Tyler, Jan 2 2027)
 // the ring, Atlantis and the gardens lie in icy water, and the first wetsuit is not enough there (warm.js)
 const suit=()=>{
   if(!G.craft||G.dev||!opened('wreck')||opened('babylon')||GEAR.has('suit2')||!target())return null;
@@ -212,8 +215,8 @@ const hunt=()=>{
   }
   const here=goal(),l=here?near():target();
   if(!l||l=='galleon'||hid(l)||!count(l))return null;
-  const s=seek(l),[,line,clue]=s[0].match(/^(.*: \d+ of \d+)(?:\. )?(.*)$/),q=!here&&D.on&&!D.in&&signal(),way=q?LEAKS.way(q.x,q.z).replace(/^, /,''):'';
-  return[line,s[1]*100,clue||way||' ']
+  const s=seek(l),[,line,clue]=s[0].match(/^(.*: \d+ of \d+)(?:\. )?(.*)$/),q=!here&&D.on&&!D.in&&signal(),way=q?LEAKS.way(q.x,q.z):'';
+  return[line+way,s[1]*100,clue||' ']
 };
 // the last few are on the heading strip as well
 const marks=p=>{

@@ -286,7 +286,7 @@ function hurt(k,why){
   return true
 }
 // the red edge of the screen: a bump, or little health left
-const red=()=>on()&&!G.dev?Math.max(flash*.55,clamp((.3-S.h)/.3,0,1)*.6):0;
+const red=()=>on()&&!G.dev?Math.max(flash*1.25,clamp((.3-S.h)/.3,0,1)*.6):0;
 
 // ice round the edges: from the first warning on, and all of it when you are frozen through (Tyler, Jan 1 2027)
 const frost=()=>on()&&!G.dev&&at!='warm'&&(S.w>.5||(FROST.warmup(),1))?clamp((TUNE.low+.005-S.w)/TUNE.low,0,1):0;

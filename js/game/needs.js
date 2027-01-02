@@ -176,7 +176,7 @@ const rig=(()=>{
   tip.position.z=.25;
   g.add(tip);
   const nose=new T.Group;
-  nose.position.set(0,.2,-.2);
+  nose.position.set(0,SCOOTKIT.NOSE[1],-SCOOTKIT.NOSE[2]);
   nose.rotation.y=PI;
   scoot.add(nose);
   nose.add(g);
@@ -271,8 +271,10 @@ function show(){
 }
 
 /* ---- the next thing to aim for ---- */
-// hunger and thirst go before every other goal
+// hunger and thirst go before every other goal, until the Magpie's pack is open. From then on the meter and PAM's word do (Tyler, Jan 2 2027:
+// "The you are hungry note shouldnt overtake our primary objective")
 function urgent(){
+  if(POWER.yours())return WARM.urgent();
   for(const k of KINDS)if(S[k]<TUNE.low&&!G.dev){
     if(WARM.urgent())break;
     if(D.in&&!D.camp)return[k=='water'?'You need water. Have a drink at the sink':'You need food. Take something from the food locker',S[k]*100];
