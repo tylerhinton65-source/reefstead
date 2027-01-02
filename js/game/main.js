@@ -9,7 +9,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...CARRY.dump(),...CARGO.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...WEATHER.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...REGROW.dump(),...TRAPS.dump(),...PINS.dump(),...WARM.dump(),...PONY.dump(),...WEAR.dump(),...GUIDE.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...CARRY.dump(),...CARGO.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...WEATHER.dump(),...CURRENTS.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...REGROW.dump(),...TRAPS.dump(),...PINS.dump(),...WARM.dump(),...PONY.dump(),...WEAR.dump(),...GUIDE.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),...FOOD.dump(),...SEEDS.dump(),inv:INV.dump(),...SUPPORT.dump(),...CAMP.dump(),...VISIT.dump()}:{}),
@@ -121,6 +121,7 @@ function load(s){
   LEAKS.load(s);
   TROUBLE.load(s,B);
   WEATHER.load(s);
+  CURRENTS.load(s);
   QUAY.load();
   NEEDS.load(s);
   WARM.load(s);
@@ -318,6 +319,38 @@ const swim=(m,x,y,z,r,yaw,roll,dt)=>{
   m.rotation.z=clamp(-d*.35,-.35,.35)+roll
 };
 let shR=75;
+/* The sun only throws shadows inside a box round you (half as wide as shR), drawn again after every few metres. Its edge was a hard line that
+   jumped ahead as you swam, so the shadow of a spire came in in pieces (Tyler, Jan 2 2027). Now they fade out before they get there: light.shadow.radius,
+   which this kind of shadow has no use for, says how far they reach (js/game/thrift.js; 1: no fading) */
+const shadeX=new T.Vector3,shadeY=new T.Vector3,shadeAt=new T.Vector3,RAY=new T.Vector3(42,110,26).normalize();
+shadeX.set(0,1,0).cross(RAY).normalize();
+shadeY.copy(RAY).cross(shadeX);
+let sy=1e9;
+function shadeBox(x,y,z){
+  const R=!D.on?75:level>2?40:level?46:52,sh=sun.shadow;
+  if(Math.hypot(x-sx,y-sy,z-sz)>(D.on?7:9)||shR!=R){
+    if(shR!=R){
+      shR=R;
+      Object.assign(sh.camera,{left:-R,right:R,top:R,bottom:-R});
+      sh.camera.updateProjectionMatrix();
+      sh.normalBias=D.on?.09+.0015*(R-38):.25;
+      sh.radius=D.on?R-9:1
+    }
+    sx=x;
+    sy=y;
+    sz=z;
+    dirtyShadow=true
+  }
+  if(!dirtyShadow)return;
+  // in whole dots of the shadow picture, or every edge trembles when it is drawn again
+  const dot=2*R/sh.mapSize.x,at=shadeAt.set(sx,sy,sz),a=at.dot(shadeX),b=at.dot(shadeY);
+  at.addScaledVector(shadeX,Math.round(a/dot)*dot-a).addScaledVector(shadeY,Math.round(b/dot)*dot-b);
+  sun.target.position.copy(at);
+  sun.position.copy(at).addScaledVector(RAY,120);
+  sun.target.updateMatrixWorld();
+  gl.shadowMap.needsUpdate=true;
+  dirtyShadow=false
+}
 function step(dt){
   U.uT.value+=dt;
   keyMove(dt);
@@ -333,7 +366,7 @@ function step(dt){
     }
     {
       const q=b.g.userData;
-      if(!TROUBLE.broken(b))for(const[m,f]of q.an)f(m,t+q.ph);
+      for(const[m,f]of q.an)f(m,t+q.ph);
       const D=cam.position.distanceTo(b.g.position)-TYPES[b.t].r;
       b.g.traverse(o=>{if(o.userData.fine)o.visible=D<FINE})
     }
@@ -368,6 +401,7 @@ function step(dt){
   LEAKS.step(dt);
   TROUBLE.step(dt);
   WEATHER.step(dt);
+  CURRENTS.step(dt);
   MONO.step(dt);
   BOARDS.step(dt);
   QUAY.step(dt);
@@ -577,18 +611,7 @@ function step(dt){
   specks.userData.step(t,dt);
   dome.position.copy(cam.position);
   const fx=ride?cam.position.x:V.x,fz=ride?cam.position.z:V.z;
-  if(Math.hypot(fx-sx,fz-sz)>(D.on?5:9)||shR!=(D.on?38:75)){
-    if(shR!=(D.on?38:75)){
-      shR=D.on?38:75;
-      Object.assign(sun.shadow.camera,{left:-shR,right:shR,top:shR,bottom:-shR});
-      sun.shadow.camera.updateProjectionMatrix();
-      sun.shadow.normalBias=D.on?.09:.25
-    }
-    sx=fx;
-    sz=fz;
-    dirtyShadow=true
-  }
-  if(dirtyShadow){sun.target.position.set(sx,0,sz);sun.position.set(sx+42,110,sz+26);sun.target.updateMatrixWorld();gl.shadowMap.needsUpdate=true;dirtyShadow=false}
+  shadeBox(fx,ride?cam.position.y:D.on?V.y:0,fz);
   SHIP.shade();
   keysSeen()
 }
@@ -701,6 +724,7 @@ window.FATHOM={
   PONY,
   CRAFT,
   WEATHER,
+  CURRENTS,
   TOWN,
   addItem,
   cancel,
