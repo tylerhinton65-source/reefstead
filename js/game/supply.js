@@ -147,7 +147,7 @@ function panel(){
     h.append(CREW.icon(k),name);
     tube.append(w);
     const uw=el('span');
-    M.append(m,k=='bed'?'built':k=='food'?'grown':k=='air'?'can breathe':'made');
+    M.append(m,k=='bed'?'built':k=='food'?'grown':k=='air'?'supplied':'made');
     U.append(u,uw);
     d.append(h,unit,tube,M,U,is);
     tubes.append(CREW.hint(d,()=>now(aim())[i].hint()));
