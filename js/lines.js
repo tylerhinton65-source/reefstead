@@ -167,7 +167,7 @@ nofood:[
 ],
 /* things that happen */
 colonists:[
-  'Our first neighbors are here. I\'m so excited, I polished a wall.'
+  'Congratulations! Our first colonists have arrived.'
 ],
 join:[
   'Somebody new has moved in. They picked us. I\'m very flattered.'
