@@ -40,6 +40,8 @@ function marks(){
     }
     for(const m of HAUL.chart())L.push({...m,k:'ore',rare:true})
   }
+  const old=SECRETS.lead();
+  if(old&&!NOOKS.state.s.includes(NOOKS.L.find(b=>b.x==old.x&&b.z==old.z).id))L.push({x:old.x,z:old.z,s:3.8,c:'#ffe3a1',n:old.n,k:'way'});
   for(const m of NOOKS.marks(all))L.push({...m,late:true}); // the small places
   for(const b of PLACES.sites){
     const d=TYPES[b.t];
