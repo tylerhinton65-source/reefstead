@@ -278,14 +278,14 @@ add('tunnel',{r:19,lush:.22,fine:.52,box:[[-15,-2,-13],[17,15,16]],hollow:[ROOM[
    as high as the old edge, with a broad round top and steep sides. CREST.lay(H) feels where the edge runs, once, before the net is made.
    It makes way for a building like every other rock. x and z: where its middle is; y = 0 is that height in the sea. */
 const CREST={x:74,z:-136,lay(H){
-  const A=52,N=A*2+1,edge=[],T=CREST.T=new Float32Array(N*N);
-  for(let x=-42;x<=42;x+=1.5)for(let z=-32;z<=32;z+=1.5){
+  const A=60,N=A*2+1,edge=[],T=CREST.T=new Float32Array(N*N);
+  for(let x=-51;x<=51;x+=1.5)for(let z=-39;z<=39;z+=1.5){
     const X=x+CREST.x,Z=z+CREST.z,h=H(X,Z);
-    if(h<9||hyp(x/42,z/32)>1)continue;
+    if(h<9||hyp(x/51,z/39)>1)continue;
     // how far the ground drops on both sides, in the direction where it drops most
     let s=0;
     for(let a=0;a<8;a++){const c=C(a*PI/8)*5,e=S(a*PI/8)*5;s=max(s,min(h-H(X+c,Z+e),h-H(X-c,Z-e)))}
-    if(s>2.5)edge.push([x,z,h+1-5*ss(.72,1,hyp(x/42,z/32))])
+    if(s>2.5)edge.push([x,z,h+1-6*ss(.82,1,hyp(x/51,z/39))])
   }
   for(let i=0;i<N;i++)for(let k=0;k<N;k++){
     const x=i-A,z=k-A;
@@ -295,10 +295,10 @@ const CREST={x:74,z:-136,lay(H){
   }
 },top(x,z){
   // the height of its back, between four spots a metre apart
-  const A=52,N=A*2+1,a=cl(x+A,0,N-1.01),b=cl(z+A,0,N-1.01),i=Math.floor(a),k=Math.floor(b),u=a-i,v=b-k,T=CREST.T,o=i*N+k;
+  const A=60,N=A*2+1,a=cl(x+A,0,N-1.01),b=cl(z+A,0,N-1.01),i=Math.floor(a),k=Math.floor(b),u=a-i,v=b-k,T=CREST.T,o=i*N+k;
   return mix(mix(T[o],T[o+N],u),mix(T[o+1],T[o+N+1],u),v)
 }};
-add('crest',{r:46,lush:.16,fine:.8,box:[[-46,-4,-36],[46,35,36]],f(x,y,z){
+add('crest',{r:56,lush:.16,fine:.8,box:[[-56,-4,-44],[56,35,44]],f(x,y,z){
   const t=CREST.top(x,z);
   if(y-t>12)return y-t-6;
   const a=CREST.top(x+1,z)-CREST.top(x-1,z),b=CREST.top(x,z+1)-CREST.top(x,z-1);
