@@ -539,6 +539,7 @@ function step(dt){
   PAINTED.step();
   CHIMES.step(dt,t);
   NOOKS.step(dt,t);
+  SECRETS.step(dt);
   BONES.step(dt,t);
   FLATTOP.step(dt,t);
   PORT.step(dt,t);

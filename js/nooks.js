@@ -7,7 +7,7 @@
              stand: [x,up,z] and look: [x,up,z] for a visitor from the travel list, cols: [[x,z,r,h]] that fish swim round,
              build(o): a generator that makes it, y 0 is the sea floor in its middle. o.open(name,at,r,see) gives a Kit, yield o.part()
              when it is full. o.g(x,z) is the sea floor, o.small a phone}. Solids and lamps go through ATLANTIS.kit (note, lamp)
-   PLANS     hidden furniture plans: the piece they open (ITEMS in js/game/nookitems.js), and at: the place they lie at, or w: the region
+   PLANS     hidden furniture plans: the piece they open (ITEMS in js/game/nookitems.js), and at: the place they lie at, in: a landmark, or w: the region
    COINS     the old coins, two in each region. coin(k,i) is the shape, about .4 across, its picture towards +z
    finds(H)  all plans and coins as LOOT keeps them. A key never changes: saves remember finds by it */
 const NOOKKIT=(()=>{
@@ -40,7 +40,13 @@ const PLANS=[
   {id:'eggswing',w:'kelp'},{id:'rockturtle',w:'meadow'},{id:'lavalamp',w:'ember'},{id:'armil',w:'deep'},{id:'dartjerry',w:'mesa'},
   // new ones go at the end, so the others stay where they are
   {id:'boltjar',at:'forge'},{id:'handchair',at:'hand'},{id:'runelamp',at:'runes'},
-  {id:'turtletable',at:'turtles'},{id:'clamlamp',at:'clams'},{id:'starthrone',at:'stars'}
+  {id:'turtletable',at:'turtles'},{id:'clamlamp',at:'clams'},{id:'starthrone',at:'stars'},
+  // in: a landmark of js/places.js, and where in its own space. sand: counted from the sea floor. wait: what has to happen first. later: nothing to do there, it only comes later in the game
+  {id:'easel',in:'arch',hint:'A painter lived near the Painted Arch.',pos:()=>PLACES.painted(356.4,-6.3,549.6)},
+  {id:'stonechimes',in:'ring',hint:'The Listening Ring keeps it until you know its tune.',pos:()=>[-3.4,1.3,3],wait:()=>CHIMES.awake},
+  {id:'ribbench',in:'bones',hint:'Ask Old Grandfather. Gently.',pos:()=>PLACES.boneyard(-109,1.2,-549.4),sand:1,wait:()=>BONES.woken},
+  {id:'glowstool',in:'cave',hint:'Somewhere in the Lantern Cave, close to the ground.',pos:()=>[4.9,1.2,-5.2],sand:1},
+  {id:'goodchair',in:'outpost',hint:'The people of Outpost 7 left the good chairs behind.',pos:()=>[8.6,4.4,1],wait:()=>G.dev||!G.craft||TECH.opened('galleon'),later:1}
 ];
 
 /* ---------- the coins. All twelve pictures were really on the money of that city ---------- */
@@ -109,12 +115,15 @@ function finds(H){
     }
     return null
   };
-  const put=(key,d,at,up)=>at&&all.push({key,d,x:at[0],y:at[1]+up,z:at[2],ry:hs(all.length,3)*TAU,where:d.w||d.at});
+  const put=(key,d,at,up)=>at&&all.push({key,d,x:at[0],y:at[1]+up,z:at[2],ry:hs(all.length,3)*TAU,where:d.w||d.at||d.in});
   PLANS.forEach((d,n)=>{
     const b=d.at&&L.find(b=>b.id==d.at);
     // at a place it lies behind the thing you do there, and shows once that is done
     if(b){const[x,y,z]=b.plan(b.floor),q=world(b,x,z);put('plan-'+d.id,{t:'plan',...d,wait:()=>NOOKS.gave(d.at)},[q[0],b.y+y,q[1]],0)}
-    else if(d.w)put('plan-'+d.id,{t:'plan',...d},lie(d.w,n+20,n%2),1.3)
+    else if(d.in){
+      const s=PLACES.sites.find(b=>b.t==d.in),[x,y,z]=d.pos(),c=C(s.r),e=S(s.r),X=s.x+x*c+z*e,Z=s.z-x*e+z*c;
+      put('plan-'+d.id,{t:'plan',...d},[X,(d.sand?H(X,Z):s.y+(PLACES.list[d.in].Y||0))+y,Z],0)
+    }else if(d.w)put('plan-'+d.id,{t:'plan',...d},lie(d.w,n+20,n%2),1.3)
   });
   COINS.forEach((d,n)=>put('coin-'+d.id,{t:'coin',id:d.id,w:d.w},lie(d.w,n+40,n%2),.5));
   return known=all

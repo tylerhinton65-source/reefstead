@@ -443,10 +443,10 @@ const ATSIDE=[{id:'solo',say:'Build an arrivals dock',want:'pad',
   tip:()=>short('pad')&&missing('pad').length?needsMore(missing('pad')):'If you want people to live here'}];
 /* Another file adds its own with GUIDE.side({id, say, tip, when, want}), and the first one that fits shows, at home. `when` is true while it makes sense
    and false once it is done, `tip` is the small line, `want` the piece that glows. say, tip and want can be functions. N sends one away for good and
-   remembers it as G.said[id], so the id has to be new there */
+   remembers it as G.said[id], so the id has to be new there. far: it shows away from home too */
 const side=q=>ATSIDE.push(q);
 const val=v=>typeof v=='function'?v():v||'';
-const aside=()=>G.craft&&G.story&&!G.dev&&D.on&&home(140)?ATSIDE.find(q=>!G.said[q.id]&&q.when()):null;
+const aside=()=>G.craft&&G.story&&!G.dev&&D.on?ATSIDE.find(q=>!G.said[q.id]&&(q.far||home(140))&&q.when()):null;
 function dismiss(){
   const q=aside();
   if(!q)return false;
@@ -746,7 +746,7 @@ function note(what,n=1,k){
   if(what=='picked')picked=true
 }
 // the piece that glows in the build list, and the short list it is in
-const want=()=>{const w=co?co[3]:on()&&!bring()&&(home(140)&&dark()?dusky()?'battery':GEN():home(140)&&evening()?lack():now().want);return[].concat(typeof w=='function'?w():w||[],val((aside()||{}).want)||[])};
+const want=()=>{const w=co?co[3]:on()&&!bring()&&(home(140)&&dark()?dusky()?'battery':GEN():home(140)&&evening()?lack():now().want);return[].concat(typeof w=='function'?w():w||[],val((aside()||{}).want)||[],SECRETS.fresh())};
 const wants=k=>want().includes(k);
 const shelf=()=>{const w=want()[0];return w?Object.keys(TABS).find(k=>TABS[k].indexOf(w)>0):''};
 // where to go, for the heading strip and the maps

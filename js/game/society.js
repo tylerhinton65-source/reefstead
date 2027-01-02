@@ -235,6 +235,7 @@ function words(){
       if(n)say('next'+(n=='atlantis'&&ATLANTIS.hid?'ring':n));
       else if(TECH.done())say('nextend')
     }
+    if(SECRETS.ada())say('oldplaces')
   }else if(!met){
     if(T1)say('deal')
   }else{

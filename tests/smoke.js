@@ -1928,7 +1928,7 @@ want(!INV.slots.includes('seeds')&&!INV.THINGS.seeds,'seeds are still carried: '
     F.load({v:1,story:1,fh:1,ox:1,kit:1,time:.45,best:0,b:[['pod',0,0,.7,0],['turbine',-46,-2,0,0]],l:[],told:1,res:{iron:99,sand:99,copper:99},pw:{v:1}});F.setDev(false);F.podOut();D.dry=false;D.sub=null;NOOKS.now=true;
     const n0=lights(),P=LOOT.items.filter(q=>q.d.t=='plan'),C=LOOT.items.filter(q=>q.d.t=='coin');
     want(P.length==NOOKKIT.PLANS.length&&C.length==NOOKKIT.COINS.length,'only '+P.length+' plans and '+C.length+' coins lie in the sea');
-    for(const q of[...P,...C])if(!q.d.at){const y=F.H(q.x,q.z);want(q.y>y-.2&&q.y<y+2.5&&!F.solidAt(q.x,q.y+1,q.z),q.key+' is out of reach')}
+    for(const q of[...P,...C])if(q.d.in)want(!F.solidAt(q.x,q.y+.3,q.z),q.key+' is stuck in something');else if(!q.d.at){const y=F.H(q.x,q.z);want(q.y>y-.2&&q.y<y+2.5&&!F.solidAt(q.x,q.y+1,q.z),q.key+' is out of reach')}
     want(!GEAR.lists('goldcat')&&!GEAR.lists('coincase'),'a new game lists the hidden furniture');
     const still=(x,y,z)=>{D.p.set(x,y,z);D.v.set(0,0,0);G.air=99};
     for(const b of L){
@@ -2014,6 +2014,20 @@ want(!INV.slots.includes('seeds')&&!INV.THINGS.seeds,'seeds are still carried: '
     for(let r=0;r<4;r++){p=put([['turn',-2,2,0,A,r,{}]]);const g=p?gap(p):99;O.push(+g.toFixed(2));want(g<.7,'floats over the bend '+r)}
     p=put([['round',-5,1,0,A,0,{}],['round',-5,1,1,A,0,{}]]);O.push(p&&+gap(p).toFixed(2));want(p&&gap(p)<.7,'floats over the tower');return{O,fail:bad.join('; ')||0}`);
   // hot vents: the chimneys are solid, the water between them is not, no grass on the hot ground, and mine bubbles start beside the rig
+  // something is hidden here: the card beside the small map, the gold card for a plan, the piece in the build list past the carrier, Ada's and PAM's words and the second goal
+  await run('hidden plans',`const bad=[],want=(q,t)=>q||bad.push(t),$=i=>document.getElementById(i),past={fh:2,tree:4,cr:1,gd:{s:'deep',v:6,n:1},time:.45,lt:{v:2,got:[],made:['scooter','pack-galleon','pack-wreck']}},y0=F.H(-27.5,12.5)+.3;
+    const game=(o,p)=>{F.load({v:1,story:1,ox:1,kit:1,dm:2,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,res:{iron:99,sand:99,copper:99},...past,base:{m:[['roomS',-6,2,0,y0,0,{}]],f:[],it:[]},...o});F.setDev(false);if(D.in)F.podOut();D.dry=false;D.sub=null;VOICE.hush()};
+    const at=(x,y,z,s)=>{for(let i=0;i<s*10;i++){D.p.set(x,y,z);D.v.set(0,0,0);G.air=99;F.step(.1)}},goalX=()=>$('goalX').hidden?'':$('goalX').textContent,home=s=>at(-20,y0+9,4,s);
+    NOOKS.now=true;game({said:{solo:1,offer:1,athome:1}});
+    for(const p of NOOKKIT.PLANS)want(!TECH.no(p.id),p.id+' stays locked past the carrier');
+    want(Object.keys(SECRETS.CLUES).sort().join()==NOOKKIT.PLANS.filter(p=>p.at||p.in).map(p=>p.at||p.in).sort().join(),'a place has no clue, or no plan');
+    home(25);want(G.said.oldtold,'PAM says nothing about the old places');const q=SECRETS.lead();want(q&&/hidden furniture plan/.test(goalX()),'no second goal: '+goalX());
+    if(q){want(WARM.level({x:q.x,y:q.y,z:q.z})<.3&&Math.hypot(q.x,q.z)<600,'the first old place is cold or far');at(q.x+60,q.y+4,q.z,3);want(/hidden furniture plan/.test(goalX()),'the goal is gone on the way');
+      at(q.x+22,q.y-2,q.z,8);const b=$('secret');want(b.classList.contains('on')&&/hidden here/.test(b.textContent)&&b.querySelector('img').src.length>500,'no word that something is hidden: '+b.textContent);at(q.x+22,q.y-2,q.z,50);want(Object.values(SECRETS.CLUES).some(c=>b.textContent.includes(c)),'no clue after a while: '+b.textContent)}
+    const p=LOOT.items.find(q=>q.key=='plan-clamlamp');p.got=true;NOOKS.took(p);const T=$('ltoast');want(T.matches('.on.found.plan')&&/plan found: 1 of/.test(T.textContent)&&!T.querySelector('img').hidden,'no gold card: '+T.textContent);
+    home(3);want(!goalX(),'the second goal stays');want(GUIDE.wants('clamlamp'),'the piece does not glow');tab='decor';CATALOG.go(tab);want(document.querySelector('#tray [data-k=clamlamp]')&&!document.querySelector('#tray [data-k=starthrone]'),'the build list is wrong');
+    game({said:{solo:1,offer:1,athome:1}});want(!SECRETS.fresh().length||!GUIDE.wants('clamlamp'),'a new game remembers it');home(25);dispatchEvent(new KeyboardEvent('keydown',{code:'KeyN'}));home(2);want(!goalX()&&!SECRETS.lead()&&!SECRETS.pins().length,'N does not send it away');
+    game({said:{}});want(SECRETS.ada()&&!SECRETS.ada(),'Ada says it never, or twice');game({said:{},lt:{v:2,got:[],made:[]}});home(20);want(!G.said.oldtold,'PAM says it before the Magpie');NOOKS.now=false;return{fail:bad.join('; ')||0}`);
   await run('hot vents',`F.load({v:1,story:1,time:.5,best:0,b:[['pod',0,0,.7,0]],l:[],told:1});F.podOut();const L=SMOKERS.list,o=L[0],q=o.tubes[0],bad=[],want=(q,t)=>q||bad.push(t);D.p.set(o.v.x,o.y+9,o.v.z+9);D.v.set(0,0,0);D.pit=-.4;D.yaw=0;go(.7);want(o.g.visible&&o.b.visible,'the nearest vent is hidden');
     const X=o.v.x+q.x*o.c+q.z*o.s,Z=o.v.z-q.x*o.s+q.z*o.c;want(SMOKERS.solid(X,o.y+1,Z),'you can swim through a chimney');want(!SMOKERS.solid(X,o.y+q.h+1,Z)&&!SMOKERS.solid(o.v.x+5,o.y+1,o.v.z),'the water beside it is solid');want(WILDS.grass(o.v.x+3,o.v.z,o.y,1)==0,'grass on the lava');
     const mm=new THREE.Matrix4;for(const v of VENTS.slice(0,3)){let n=0;for(const d of decor)if(!d.rock&&!d.ore)d.L.forEach((q,i)=>{const e=q.host||q;d.im.getMatrixAt(i,mm);if(Math.hypot(e.x-v.x,e.z-v.z)<5.5&&mm.getMaxScaleOnAxis()>.01)n++});want(!n,n+' plants stand in the hot vent at '+v.x+', '+v.z)}
