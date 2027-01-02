@@ -21,8 +21,8 @@ const PACKS={
     near:75,say:'parts',sign:'Galleon',
     way:'When you like: there is more of that glow in the galleon'},
   wreck:{l:'the sunken aircraft carrier',on:'the Cold Comfort',opens:['minnow','stop','geo','heatbig','bar','gym','mwhale','barc','bar1','bar3','bar7','tread','dumb','pbag','reels','pwall'],
-    near:115,say:'carrier',sign:'Star plate',
-    way:'When you like: the star plate points to something big'},
+    near:115,say:'carrier',sign:'Strange hum',
+    way:'When you like: look into the other strange hum, for Ada'},
   atlantis:{l:'Atlantis',opens:['bridge','grand','swim','cinema','everin','everout','pool','hottub','lounge','parasol','guard','floats','cscreen','cseats','cbig','ticket','ropes','carpet'],
     near:230,few:10,say:'atlantis',sign:'Atlantis',
     way:'Atlantis is really there. Go and see it'},
@@ -177,6 +177,8 @@ const target=()=>{
 const signal=()=>{
   if(ready()&&VISIT.b)return VISIT.on?null:VISIT.b;
   const l=target();
+  // the carrier waits until the goals at home are done (Tyler, Jan 2 2027: not "until i finsih the stuff at my base")
+  if(l=='wreck'&&!count(l)&&!GUIDE.reached(G.craft?'carrier':'tower'))return null;
   if(hid(l))return VEIL.near()?null:VEIL.where();
   return l&&near()!=l?{x:at(l).x,z:at(l).z}:null
 };

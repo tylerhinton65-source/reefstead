@@ -505,7 +505,7 @@ goaltadpole:[
   'That\'s the silk sorted. Build a sub dock, and make yourself a Tadpole. It carries twice what you can, and it never complains about its back.'
 ],
 goalcarrier:[
-  'Remember Ada\'s chart? Whatever lies out there is big, deep, and cold. Take food, water, and a camp to warm up in.'
+  'Remember that other strange hum Ada told you about? I\'ve put it on your map. It\'s big, deep, and cold. Take food, water, and a camp to warm up in.'
 ],
 /* the Magpie: arriving, the first of the ten finds, and the last (parts… is said by js/game/tech.js) */
 goalrelic:[
@@ -626,19 +626,19 @@ teller:{
    meet, then deal: the first visit. some, none, more: you come with a few, with nothing, or there is nothing left to bring. A pack is handed in with the
    landmark's own line and then next…: where to go after it */
 ada:{
-  meet:'Oh, company! I\'m Ada, from the Lost Cities Society. We look for cities the sea took, and we think Atlantis is one of them.',
+  meet:'You made it! Oh, I\'m so happy to see you. I\'m Ada, from the Lost Cities Society. We look for cities the sea took, and we think Atlantis is one of them.',
   deal:'Bring me any ancient artifacts you find, and I\'ll trade you blueprints for them.',
   some:'Ooh, that is old. Find me the rest of them, and the blueprints are yours.',
   none:'Hello again! Nothing old for me yet? No hurry. It\'s been waiting for three thousand years.',
   late:'It\'s late, and you\'re a long way from home. Take the guest bunk. I only snore in Latin.',
   more:'Hello again! Your artifacts are on the shelf inside. I say good morning to them.',
-  galleon:'All ten! No pirate ever made these. I\'d hug you, but you\'re very wet. Here are your blueprints.',
+  galleon:'All ten! You found all ten! No pirate ever made these. I won\'t sleep for a week. Here are your blueprints.',
   wreck:'Ten more! Two of our professors stopped speaking over the last ones. Here are your blueprints.',
   atlantis:'Twenty artifacts, from Atlantis. I need to sit down. Here, take the blueprints. Take all of them.',
   harbor:'You found the harbor! These are wonderful. Here are your blueprints.',
   babylon:'Cuttings from the Hanging Gardens, and they\'re still alive! Here are your blueprints.',
   cave:'These glow all by themselves. I\'m keeping one as a night light. Here are your blueprints.',
-  nextwreck:'And look, this star plate is a chart. Something very big lies there, far out on the sand. I\'ve put it on your map.',
+  nextwreck:'And when your base is ready, there\'s another strange hum, far out on the sand. We\'ve been trying to get somebody to look into it for years.',
   nextring:'Do you hear that? They\'re humming. Five notes, and something far out in the east hums them back. It\'s on your map.',
   nextatlantis:'And we know where Atlantis is. It\'s real, and it\'s on your map. You quit your job for this. Go!',
   nextharbor:'Everyone who moved to Atlantis sailed from the same harbor. I\'ve put it on your map.',
