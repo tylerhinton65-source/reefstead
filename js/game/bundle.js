@@ -12,7 +12,7 @@ const BUNDLE=(()=>{
 const SPARE=1.3,LOOK=30,HOT=6; // how much more than needed a crowd may hold, pictures between looks for new tiles, changes before a tile counts as moving
 const api={on:true,n:0,fills:0},view=new T.Frustum,both=new T.Matrix4,plain=T.Object3D.prototype.onBeforeRender;
 const ids=new WeakMap,tiles=new WeakMap,sets=new Map,gone=[],faint=[];
-let last=0,list=[],count=-1,wait=0;
+let last=0,list=[],count=-1,wait=0,frame=0;
 const id=o=>ids.get(o)||(ids.set(o,++last),last);
 const still=o=>{
   const p=o.position,s=o.scale,q=o.quaternion;
@@ -35,7 +35,7 @@ function enlist(){
     if(!o.isInstancedMesh||!fits(o))continue;
     const k=keyOf(o);
     if(!t||t.k!=k){
-      t={o,k,l:o.layers.mask,hot:t?t.hot:0,g:o.geometry,m:o.material,v:-1,c:-1,n:-1,d:0,s:null};
+      t={o,k,l:o.layers.mask,hot:t?t.hot:0,g:o.geometry,m:o.material,v:-1,at:0,d:0,s:null};
       tiles.set(o,t)
     }
     let s=sets.get(k);
@@ -150,6 +150,8 @@ function roll(g,loose){
     if(!m.visible||!m.geometry.instanceCount)continue;
     const s=rug(m);
     s.now.push(m);
+    m.userData.rug=s;
+    m.userData.at=frame;
     s.need+=m.geometry.instanceCount;
     s.loose=loose
   }
@@ -163,6 +165,8 @@ function lay(s){
       const h=s.held.get(L[i])||0,n=L[i].geometry.instanceCount;
       ok=s.loose?h>=n:h==n
     }
+    // a patch that is now drawn in another way (rounder blades close by) may not be in here as well
+    if(ok)for(const m of s.held.keys())if(m.userData.at==frame&&m.userData.rug!=s)ok=false;
     if(!ok){
       let n=0;
       s.held.clear();
@@ -190,6 +194,7 @@ THRIFT.aside=()=>{
   aside();
   api.n=0;
   if(!api.on||gl.shadowMap.needsUpdate)return; // tiles off the screen can still throw a shadow
+  frame++;
   if(--wait<0||scene.children.length!=count){
     wait=LOOK;
     enlist();
@@ -205,6 +210,7 @@ THRIFT.aside=()=>{
       wait=0;
       continue
     }
+    t.at=frame;
     if(!o.boundingSphere)o.computeBoundingSphere();
     if(!o.count||!view.intersectsSphere(o.boundingSphere)){
       // off the screen: the library need not look at it at all
@@ -225,6 +231,8 @@ THRIFT.aside=()=>{
     if(L.length>1){
       let ok=s.im&&s.total<=s.need*SPARE;
       for(let i=0;ok&&i<L.length;i++)ok=s.held.get(L[i])===L[i].o.count;
+      // one that was put away since, like the far version of something you came close to, may not stay in
+      if(ok)for(const t of s.held.keys())if(t.at!=frame)ok=false;
       if(!ok)fill(s);
       for(const t of L)out(t.o);
       s.im.visible=true;
