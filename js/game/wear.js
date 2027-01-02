@@ -55,17 +55,17 @@ function pack(id){
 
 /* ---- the diver: two ways to show the same one (Tyler, Dec 30 2026: "slots for your diver", and "both"). `a`, out at sea: a big glowing figure
    with round places round it, and a line from each to where it is worn. `b`, at a base and on a phone: a smaller one between two rows of
-   square places. The pictures in art/diver-*.webp were taken in the game, from a colonist in diving gear: with or without a suit and fins, and the satchel and
-   the finder lie over it. Nothing is drawn for this while you play. PLACE: where the round place is, and where its line ends, in parts of the whole ---- */
-const PLACE={head:[58,64,384,78],body:[58,270,335,300],hip:[58,478,356,418],
-  face:[782,64,450,146],back:[782,270,468,312],wrist:[782,478,508,404],feet:[782,672,452,716]};
+   square places. The pictures in art/diver-*.webp were taken in the game, from a colonist in diving gear: with or without a suit and fins. The satchel,
+   the finder and the headlamp lie over it. No helmet (Tyler, Jan 2 2027: "can we take the fishbowl helm off?"). Nothing is drawn for this while you play. PLACE: where the round place is, and where its line ends, in parts of the whole ---- */
+const PLACE={head:[58,64,390,116],body:[58,270,345,290],hip:[58,478,361,412],
+  face:[782,64,419,147],back:[782,270,484,338],wrist:[782,478,520,399],feet:[782,672,461,720]};
 const W=840,H=790,LEFT=['head','body','hip','feet'],RIGHT=['face','back','wrist'];
 const mk=(t,c,...x)=>{const e=document.createElement(t);if(c)e.className=c;e.append(...x);return e};
 const on=k=>{const a=about(k);return!!(a.worn||a.worn===undefined&&a.pic)};
 function figure(v){
   const f=mk('div','fig'),pic=n=>{const p=new Image;p.src=`art/diver-${n}-${v}.webp`;p.alt='';p.draggable=false;f.append(p)};
   pic(on('body')?on('feet')?'suit-fins':'suit':on('feet')?'fins':'bare');
-  for(const k of['hip','wrist'])if(on(k))pic(k);
+  for(const k of['hip','wrist','head'])if(on(k))pic(k);
   if(on('head'))f.append(mk('i','lamp'));
   return f
 }
