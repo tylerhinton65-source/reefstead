@@ -129,9 +129,15 @@ ITEMS.fountain1={n:'Water fountain',w:.52,d:.46,h:1.5,drink:1,craft:1,mk(k){
   d.bezierCurveTo(-.04,.008,-.012,.03,0,.062);
   slabOf(k,d,.01,0,1.252,-.163,CYAN,0,{glow:.75,e:.003});
   // the tap, a button to press, and the bow of water
-  k.la([[0,0],[.024,0],[.022,.018],[.014,.028],[.012,.05],[0,.052]],-.13,.885,-.1,STEEL,0,18,METAL);
-  tube(k,[[-.13,.93,-.1],[-.13,.955,-.095],[-.115,.972,-.088],[-.1,.975,-.08]],.0095,STEEL,{n:10,seg:12,kind:METAL});
-  k.add(new T.TubeGeometry(new T.CatmullRomCurve3([[-.098,.976,-.079],[-.06,1.01,-.065],[-.01,1.012,-.05],[.035,.96,-.04],[.06,.87,-.034],[.066,.832,-.032]].map(a=>new T.Vector3(...a))),26,.0062,8),'#c4f4ff',.45,null,GLOSS);
+  k.la([[0,0],[.024,0],[.022,.018],[.014,.028],[.012,.05],[0,.052]],-.13,.885,-.0865,STEEL,0,18,METAL);
+  // the head points up, and the water leaves it the way it points: both follow one line (Tyler, Jan 1 2027: they did not meet)
+  const X0=-.1,Y0=.985,bow=u=>[X0+u,Y0+u-10.9*u*u,-.078+u*.27],aim=Math.hypot(1,1,.27);
+  tube(k,[[-.13,.93,-.0865],[-.13,.95,-.0865],[-.124,.963,-.0845],bow(-.01)],.0095,STEEL,{n:12,seg:14,kind:METAL});
+  k.add(new T.LatheGeometry([[.0095,-.016],[.0125,-.012],[.0135,0],[.0105,.001],[.009,-.006]].map(q=>new T.Vector2(...q)),18),STEEL,0,
+    new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(1/aim,1/aim,.27/aim))).setPosition(...bow(0)),METAL);
+  k.add(new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({length:10},(_,i)=>new T.Vector3(...bow(-.005+i*.0197)))),26,.0078,9),'#c4f4ff',.45,null,GLOSS);
+  // where it lands
+  k.fine(()=>{for(const q of[.014,.024])k.to(q,.0022,bow(.17)[0],.827,bow(.17)[2],'#c4f4ff',.4,PI/2,0,TAU,20)});
   k.cy(.026,.028,.012,.15,.9,-.1,STEEL,0,20);
   k.cy(.019,.019,.01,.15,.909,-.1,CYAN,.9,20);
   k.fine(()=>{
