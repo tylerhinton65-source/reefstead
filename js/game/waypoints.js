@@ -116,12 +116,14 @@ function install(c){
   c.addEventListener('click',click);
   c.addEventListener('pointerdown',e=>{
     late=false;
+    if(e.button)return; // the right button moves the map (js/game/chart.js)
     const w=hit(e);
     if(!w)return;
     grab={w,x:e.clientX,y:e.clientY,moved:false};
     try{c.setPointerCapture(e.pointerId)}catch(_){}
   });
   c.addEventListener('pointermove',e=>{
+    if(e.buttons>1)return;
     if(!grab){
       if(e.pointerType=='mouse'&&hit(e))c.style.cursor='grab';
       else if(!G.dev)c.style.cursor='crosshair';
@@ -146,16 +148,20 @@ function install(c){
 
 /* ---- the light in the water ---- */
 const mat=new T.MeshBasicMaterial({transparent:true,depthWrite:false,opacity:0,fog:false});
-const ROWS=24,uBack={value:1};
+const ROWS=24,uBack={value:1},uHaze={value:0},CLEAR=new T.Color(1,1,1),PALE=new T.Color(.62,.86,1.1);
 let beam=null,wait=0;
 // each corner is drawn where it stands, but its depth is that of a point uBack times as far on the same line from your eyes. Never beyond the surface
 mat.onBeforeCompile=s=>{
   s.uniforms.uBack=uBack;
+  s.uniforms.uHaze=uHaze;
   s.vertexShader='uniform float uBack;\n'+s.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
     float up=(modelMatrix*vec4(transformed,1.)).y-cameraPosition.y,to=62.-cameraPosition.y,m=uBack;
     if(up*to>0.)m=max(1.,min(m,to/up*.99));
     vec4 deep=projectionMatrix*vec4(mvPosition.xyz*m,1.);
-    gl_Position.z=deep.z/deep.w*gl_Position.w;`)
+    gl_Position.z=deep.z/deep.w*gl_Position.w;`);
+  // the foot of a far one is lost in the haze
+  s.fragmentShader='uniform float uHaze;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+    diffuseColor.a*=mix(1.,smoothstep(0.,.3,vMapUv.y),uHaze);`)
 };
 { // brightest down at the floor, gone at the top, soft at the sides
   const c=document.createElement('canvas'),x=c.getContext('2d'),I=x.createImageData(c.width=64,c.height=256);
@@ -187,15 +193,20 @@ function step(dt){
   }
   beam.visible=!!see;
   if(!see)return;
-  // far away it looks like one that stands on the way there: the water would swallow it at its own place
-  const p=cam.position,dx=w.x-p.x,dz=w.z-p.z,d=Math.hypot(dx,dz)||1,k=Math.min(1,REACH/d),x=p.x+dx*k,z=p.z+dz*k,y=H(x,z)-.5;
+  // far away it is drawn on the way there, or the water would swallow it
+  const p=cam.position,dx=w.x-p.x,dz=w.z-p.z,d=Math.hypot(dx,dz)||1,k=Math.min(1,REACH/d),x=p.x+dx*k,z=p.z+dz*k;
+  // but it must look as far as it is (Tyler, Jan 2 2027: "they make it look like stuff is close by"). So its foot is where you would see it from here,
+  // near the horizon and lost in haze, never on the ground close by, and it is a thin pale line that grows as you come closer
+  const far=ss(REACH,700,d),y=p.y+(H(w.x,w.z)-.5-p.y)*k;
   beam.position.set(x,y,z);
-  beam.scale.set(3+d*k*.1,Math.max(16,62-y)+(p.y>62?14:0),1);
+  beam.scale.set((3+d*k*.1)*Math.max(.17,k**.75),Math.max(16,62-y)+(p.y>62?14:0),1);
+  uHaze.value=ss(REACH,REACH*3,d);
+  mat.color.lerpColors(CLEAR,PALE,far);
   beam.rotation.y=Math.atan2(p.x-x,p.z-z);
   // but in the picture it lies as deep as the waypoint really is, so rocks and rooms in between hide it (Tyler, Dec 30 2026).
   // No deeper than the water still shows well, or things you can't see would cut it off
   uBack.value=Math.max(1,Math.min(d,1.2/scene.fog.density,cam.far*.9)/(d*k));
-  mat.opacity=(.62+.12*Math.sin(performance.now()/420))*ss(close()*.8,close()*2,d)
+  mat.opacity=(.62+.12*Math.sin(performance.now()/420))*ss(close()*.8,close()*2,d)*(1-.25*far)
 }
 return{L,COL,add,guide,remove,lead,hit,pick,onMap,install,step,spare:[mat],get picked(){return sel},get back(){return uBack.value},
   shut(){grab=null;if(card)pick(null)},

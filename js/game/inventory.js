@@ -10,7 +10,9 @@
    the base (`fit`). Food that finds no slot goes there too (food.js). Building materials are only ever in the stores.
    To add something: a line in THINGS. `have` says if the player owns it, `n1` how many are left (leave it out for tools),
    `tool` is what TOOLBAR.pick() takes, and anything else needs `use`. New things find an empty quick slot by themselves, once.
-   How it looks: css/inventory.css. The other pages: BASES.page, PINS.page, KEEPSAKES.page.
+   How it looks: css/inventory.css. The other pages: BASES.page, PINS.page, and three windows of their own that lie under the same row of tabs:
+   your people (crew.js), the map (chart.js) and the journal (loot.js). Tyler, Jan 2 2027: "maybe all of that should be part of our inventory menu?"
+   INV.host(k) is what such a window calls when it opens, INV.left(k) when it closes.
    Saved as `inv`; older saves start with the multitool, the builder and whatever they had made. */
 const INV=(()=>{
 const Q=8,SLOTS=15,MORE=5; // quick slots, places in the backpack, and what a satchel adds
@@ -137,7 +139,37 @@ head.append(mk('h2','','Inventory'),tabs,shut);
 win.append(head,body,row,tip);
 document.body.append(win);
 let page='have';
-const PAGES=[['have','Backpack'],['bases','Bases'],['pins','Markers'],['keeps','Keepsakes']];
+const PAGES=[['have','Backpack'],['crew','People','T'],['map','Map','M'],['log','Journal','J'],['bases','Bases'],['pins','Markers']];
+const GUESTROOM={
+  crew:{open:()=>CREW.open,set:v=>CREW.toggle(v),news:()=>GUESTS.ask.length>0},
+  map:{open:()=>WILDS.open,set:v=>WILDS.toggle(v)},
+  log:{open:()=>!$('jr').hidden,set:v=>LOOT.toggle(v),news:()=>$('bLog').classList.contains('new')}
+};
+let moving=false; // one window makes room for another
+function others(but){
+  moving=true;
+  for(const k in GUESTROOM)if(k!=but&&GUESTROOM[k].open())GUESTROOM[k].set(false);
+  moving=false
+}
+function turn(k){
+  if(k==page)return;
+  pick=over=null;
+  if(GUESTROOM[k])return GUESTROOM[k].set(true);
+  page=k;
+  others();
+  draw()
+}
+function host(k){
+  if(!G.story||menuUp||ride){toggle(false,true);return}
+  page=k;
+  others(k);
+  if(win.hidden)show();
+  draw()
+}
+// closed by its own key: the whole inventory closes with it
+function left(k){
+  if(!moving&&!win.hidden&&page==k)toggle(false)
+}
 
 const btn=mk('button','ico');
 btn.id='bInv';
@@ -378,10 +410,12 @@ function draw(){
   if(win.hidden)return;
   sync();
   cells.clear();
-  tabs.replaceChildren(...PAGES.map(([k,n])=>{
+  tabs.replaceChildren(...PAGES.filter(([k])=>k!='crew'||CREW.any()).map(([k,n,key])=>{
     const b=mk('button',page==k?'on':'',n);
+    if(key&&!coarse)b.append(mk('kbd','',key));
+    if(page!=k&&GUESTROOM[k]?.news?.())b.classList.add('news');
     b.setAttribute('aria-pressed',page==k);
-    b.onclick=()=>{page=k;pick=over=null;draw()};
+    b.onclick=()=>turn(k);
     return b
   }));
   const home=page=='have'&&where(),y=body.scrollTop,key=page+!!home;
@@ -391,7 +425,8 @@ function draw(){
     const me=mk('section','you',WEAR.stage(home||small.matches?'b':'a',gear));
     if(home)me.prepend(title('You',''));
     body.replaceChildren(...(home?[me,pack(home),mk('div','ways'),stores(home)]:[pack(null),me]))
-  }else body.replaceChildren(page=='bases'?BASES.page(draw):page=='pins'?PINS.page(draw):KEEPSAKES.page());
+  }else if(GUESTROOM[page])body.replaceChildren();
+  else body.replaceChildren(page=='bases'?BASES.page(draw):PINS.page(draw));
   body.scrollTop=key==bodyKey?y:0;
   bodyKey=key;
   row.replaceChildren(...slots.map((id,i)=>{
@@ -407,27 +442,33 @@ function draw(){
   }));
   card()
 }
+function show(){
+  if(bp||hold)cancel();
+  if(D.menu)TOOLBAR.list(false);
+  unlock();
+  keysOff();
+  pick=over=drag=null;
+  win.hidden=false;
+  document.body.classList.add('packing');
+  quiet()
+}
 // quietly: pausing closes it without taking the mouse back. `on`: which page
 function toggle(v=win.hidden,quietly,on='have'){
   if(v==!win.hidden){
-    if(v&&page!=on){page=on;draw()}
+    if(v)turn(on);
     return
   }
   if(v&&(!G.story||menuUp||ride))return;
-  if(v){
-    if(WILDS.open)WILDS.toggle(false);
-    LOOT.toggle(false);
-    if(CREW.open)CREW.toggle(false);
-    if(bp||hold)cancel();
-    if(D.menu)TOOLBAR.list(false);
-    unlock();
-    keysOff()
-  }
-  pick=over=drag=null;
+  if(v&&GUESTROOM[on])return GUESTROOM[on].set(true);
   page=on;
-  win.hidden=!v;
-  document.body.classList.toggle('packing',v);
-  quiet();
+  others();
+  if(v)show();
+  else{
+    win.hidden=true;
+    pick=over=drag=null;
+    document.body.classList.remove('packing');
+    quiet()
+  }
   draw();
   if(!v&&!quietly&&!menuUp&&$('menu').hidden&&lastPtr=='mouse')lock()
 }
@@ -449,8 +490,8 @@ function step(){
   sync();
   if(win.hidden||drag)return;
   const k=owned().map(id=>id+(count(id)??'')).join()+BASES.stores().map(q=>q.v).join()+base.food+'s'+SEEDS.total()+G.dev+where()+CARRY.held()+
-    [...GEAR.worn(),...LOOT.gear()].length+(page=='bases'?Math.floor(performance.now()/2000):'');
+    [...GEAR.worn(),...LOOT.gear()].length+(page=='bases'?Math.floor(performance.now()/2000):'')+CREW.any()+GUESTS.ask.length+$('bLog').className;
   if(k!=last){last=k;draw()}
 }
-return{THINGS,Q,used,room,step,toggle,put,off,at,count,picOf,reset,dump,get N(){return size()},get slots(){return slots},get open(){return !win.hidden}}
+return{THINGS,Q,used,room,step,toggle,host,left,get page(){return page},put,off,at,count,picOf,reset,dump,get N(){return size()},get slots(){return slots},get open(){return !win.hidden}}
 })();

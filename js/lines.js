@@ -423,6 +423,12 @@ minewire:[ // a mine no cable reaches, each time you place one
 minesalso:[ // once the first one stands
   'You can also place mines on copper and sand nodes.'
 ],
+movein:[ // the first time somebody asks to live here: where to look (Tyler, Jan 2 2027)
+  'Somebody would like to live here. Press T to meet them, or open your inventory and choose People. I\'ve made the button at the top right glow. I\'m not subtle.'
+],
+moveintouch:[
+  'Somebody would like to live here. Tap the glowing people button at the top right to meet them. I\'m not subtle.'
+],
 goaljobs:[
   'Your first people have moved in. Press T to choose who does what. Congratulations, you\'re management now. Be better than Jerry.'
 ],

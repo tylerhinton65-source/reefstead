@@ -491,33 +491,24 @@ function windows(m){
     ['Back',()=>{closeCard();lock()}]
   ])
 }
+// the piece on the porthole of each theme, in the row of styles (FURNISH.show)
+const THEMEPIC={homes:'bunk',bunks:'bunks',lounge:'tank',canteen:'food7',bar:'bar7',garden:'ftree',bath:'shower',office:'desk',gym:'tread',cinema:'cseats',pool:'hottub',flats:'kfrid',shops:'clothes7',plaza:'table'};
 function themes(m){
   const A=SKYP(m.t).grand===0?[['Shops, tables and seats','plaza']]:uses(m).map(k=>[THEME[k][0],k]);
-  unlock();
-  D.card={sky:m};
-  card('Fill this floor','Pick what this floor is for, and see it before you pay.',[
-    ...A.map(([n,id])=>[n,()=>{
-      if(HOMES.planned(id)&&m.plan!=HOMES.planOf(m.t,id)&&crowded(m))return say('Apartments need an empty floor. Take the furniture out first');
-      const inner=HOMES.planOf(m.t,id)&&m.plan!=HOMES.planOf(m.t,id);
-      closeCard();
-      FURNISH.show({n,L:planned(m,id),note:inner?'The inner walls come with it.':'',other:()=>{FURNISH.hide();themes(m)},build(){
-        const[k,left]=fill(m,id);
-        if(k)SOUND.place();
-        save();
-        say(k?`${k} pieces placed${left?`. Not enough materials for ${left} more`:''}`:left?'Not enough materials for this':'There is no room left on this floor')
-      }})
-    },'go']),
-    ['Back',()=>{closeCard();lock()}]
-  ]);
-  $('card').classList.add('fill');
-  // one price at a time, so the card is there at once
-  const mine=D.card,next=()=>{
-    const q=A.shift();
-    if(!q||D.card!=mine||$('card').hidden)return;
-    FURNISH.tag(q[0],planned(m,q[1]));
-    setTimeout(next)
+  const see=i=>{
+    const[n,id]=A[i],plan=HOMES.planOf(m.t,id);
+    if(HOMES.planned(id)&&m.plan!=plan&&crowded(m))return say('Apartments need an empty floor. Take the furniture out first');
+    const inner=plan&&m.plan!=plan,L=planned(m,id);
+    FURNISH.show({n,L,at:i,styles:A.map(([n,id],i)=>[n,THEMEPIC[id],()=>see(i)]),note:inner?'The inner walls come with it.':'',build(){
+      const[k,left]=fill(m,id);
+      if(k)SOUND.place();
+      save();
+      say(k?`${k} pieces placed${left?`. Not enough materials for ${left} more`:''}`:left?'Not enough materials for this':'There is no room left on this floor')
+    }})
   };
-  next()
+  const first=A.findIndex(([,id])=>!(HOMES.planned(id)&&m.plan!=HOMES.planOf(m.t,id)&&crowded(m)));
+  if(first<0)return say('Apartments need an empty floor. Take the furniture out first');
+  see(first)
 }
 
 /* ---- rides ---- */
