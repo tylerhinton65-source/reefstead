@@ -486,7 +486,8 @@ function show2(dt){
 function urgent(){
   if(!on()||G.dev)return null;
   if(S.h<.3)return[S.aid?'You\'re hurt. Use a bandage':`You're hurt. Rest at home${base.it.some(q=>q.t=='aid')?', or go to your first aid station':''}`,S.h*100];
-  if(S.w<TUNE.low&&at=='sea')return[way(),S.w*100];
+  // past the Magpie you know what to do about it, so it never hides what you came for (Tyler, Jan 2 2027)
+  if(S.w<TUNE.low&&at=='sea'&&!POWER.yours())return[way(),S.w*100];
   return null
 }
 

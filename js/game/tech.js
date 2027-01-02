@@ -202,6 +202,19 @@ const next=()=>{
   if(q&&(n||at(l).seen))return[`Collect ${PARTS[l].more} from ${PACKS[l].on||PACKS[l].l}: ${n} of ${finds(l).length}${D.on&&!D.in?LEAKS.way(q.x,q.z):''}`,n/finds(l).length*100];
   return q?[`${wayTo(target())}${D.on&&!D.in?LEAKS.way(q.x,q.z):''}`,0]:null
 };
+/* A landmark you have started on is the main objective, at home as well, until Ada has its finds (Tyler, Jan 2 2027). The tutorial leads the way
+   through the Magpie by itself. Gives [the goal, for the bar, the smaller line under it] and GUIDE.paint draws it like the tutorial */
+const hunt=()=>{
+  if(!tree()||G.dev)return null;
+  if(ready()){
+    const s=!GUIDE.at&&MAGPIE.goal();
+    return s?[s[0],s[1],'She trades them for new technology']:null
+  }
+  const here=goal(),l=here?near():target();
+  if(!l||l=='galleon'||hid(l)||!count(l))return null;
+  const s=seek(l),[,line,clue]=s[0].match(/^(.*: \d+ of \d+)(?:\. )?(.*)$/),q=!here&&D.on&&!D.in&&signal(),way=q?LEAKS.way(q.x,q.z).replace(/^, /,''):'';
+  return[line,s[1]*100,clue||way||' ']
+};
 // the last few are on the heading strip as well
 const marks=p=>{
   const l=tree()&&near();
@@ -239,5 +252,5 @@ const brings=l=>{
   return[...new Set(L.filter(id=>!(/[RC]$/.test(id)&&L.includes(id.slice(0,-1)))))]
 };
 return{HUSH,tick,load,dump,settle,given,MORE,CRAFTED,PACKS,HANDIN,LATER,no,packOf,low,floors,tree,give,done,brings,count,all,finds,many,sign:()=>ready()?'Lost Cities Society':target()?signOf(target()):'',ready,dress,
-  target,signal,next,seek,goal,marks,taken,list,opened}
+  target,signal,next,hunt,seek,goal,marks,taken,list,opened}
 })();
