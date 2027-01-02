@@ -553,7 +553,7 @@ magpiehum:[
   'That story will keep me up at night. Do you hear something? Humming?'
 ],
 /* the aircraft carrier's story (Tyler's, Dec 29 2026: 6 and 7 are Tyler's own words, so don't change them without asking). When each is said: the end of
-   js/game/carrier.js. fleetlog and fleetdot are the same words as the finds in js/carrier.js */
+   js/game/carrier.js. fleetlog has the same words as the find in js/carrier.js */
 fleet1:[
   '1943. The Allies were getting ready to land in Sicily, and this ship was part of the fleet.'
 ],
@@ -575,11 +575,12 @@ fleet6:[
 fleet7:[
   'A pirate ship lost to a storm. A fleet exposed at sea. Do you think we\'re next?'
 ],
+// said before she reads the admiral's log (Tyler, Jan 2 2027)
+fleetfound:[
+  'I\'ve found another entry. This one is from the admiral\'s log.'
+],
 fleetlog:[
   'Had the thing brought to me at last. The men can\'t sleep for the humming. I\'ve ordered it locked in the cold room, away from everyone. If we can hear it through four decks of steel, I\'d like to know who else can.'
-],
-fleetdot:[
-  'Dad says the music comes from the bottom of the sea. Mum says to be quiet in here, because people died. So I was quiet. They had an ice cream machine. I left them my spoon.'
 ],
 /* the relic from the galleon: taking it, and what the workbench makes of it */
 relic:[

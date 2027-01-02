@@ -110,7 +110,7 @@ const KEEP={
  jar:{name:'Painted jar',txt:'Red clay, with tiny flat-topped mountains painted around it. One of them has a door.',mk(k){k.la([[0,0],[.09,.005],[.17,.12],[.2,.25],[.15,.38],[.085,.44],[.1,.5],[.085,.5],[.07,.44],[0,.42]],0,0,0,'#c4623c',0,36);for(let i=0;i<7;i++){const a=i/7*TAU;k.at(0,0,0,a,()=>{k.bx(.075,.05,.012,0,.24,.196,'#f3e3c4',0,0,-.05);k.bx(.045,.03,.012,0,.28,.19,'#f3e3c4',0,0,-.15)})}for(const y of[.17,.33])k.to(y<.2?.186:.181,.006,0,y,0,'#33261a',0,PI/2,0,TAU,36);for(const s of[-1,1])k.pipe([[s*.09,.47,0],[s*.19,.43,0],[s*.17,.33,0]],.016,'#c4623c')}}};
 /* ---------- where things are ----------
    at: spot inside a place, in its own space. sand: y counts from the seafloor. base: y counts from the ring's platform. w: far region. */
-const BOX=(at,kind,g,o={})=>({t:'box',at,kind,g,...o}),BPR=(at,id,o={})=>({t:'print',at,id,...o}),KP=(at,id,o={})=>({t:'keep',at,id,...o}),TEN=p=>p.L.map(({at,name,txt,room})=>({t:'part',at,name,txt,room}));
+const BOX=(at,kind,g,o={})=>({t:'box',at,kind,g,...o}),BPR=(at,id,o={})=>({t:'print',at,id,...o}),KP=(at,id,o={})=>({t:'keep',at,id,...o}),TEN=p=>p.L.map(({at,name,txt,room,note})=>({t:'part',at,name,txt,room,note}));
 // off: taken out of the game (what it sent home went through the cave roof), but it keeps its number, because saves use it
 const IN={
  wreck:[BOX(CARRIER.placed(-9.2,10.4,-4),'chest',{iron:16,copper:8},{ry:.5,rz:CARRIER.PLAN.lean}),BOX(CARRIER.placed(0,1.6,-37),'case',{iron:18,copper:10},{ry:-.4,rz:CARRIER.PLAN.lean}),BOX([25,0,-3],'chest',{sand:10,iron:8},{sand:1,ry:1.2}),

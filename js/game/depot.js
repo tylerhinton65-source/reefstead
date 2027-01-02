@@ -98,6 +98,11 @@ const shut=(x,y,z)=>solidAt(x,y,z)||baseSolid(x,y,z)||y<H(x,z)+.5;
 const clear=(x,y,z)=>!shut(x,y,z)&&!shut(x,y+.45,z)&&!shut(x,y-.65,z);
 // to: where it goes instead of home, {pad:{x,y,z},done}. done is called once, also when it gives up or nobody is near
 function send(x,y,z,to){
+  // inside a wreck it would never find the way out, so there it starts in the open water above
+  for(let k=1,top=0;k<32;k+=.6){
+    if(shut(x,y+k,z))top=k;
+    else if(top&&k>top+5&&y+top+2<58){y+=top+1.6;break}
+  }
   const g=spare.pop()||build(shape??=bakeKit(DEPOTKIT.courier()));
   g.scale.setScalar(.05);
   g.position.set(x,y+.6,z);

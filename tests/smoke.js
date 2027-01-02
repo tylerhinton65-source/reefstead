@@ -123,17 +123,16 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
       begin({magpie:1});stay([0,7,-2],12);want(!told('magpiestorm'),'the storm after 4 artifacts');n=5;stay([0,7,-2],12);want(told('magpiestorm')&&!told('magpiesouls'),'5 artifacts: '+Object.keys(F.G.said));n=8;stay([0,7,-2],25);want(told('magpiesouls'),'nothing after 8 artifacts');
       last='';heard.length=0;begin({magpie:1,magpielog1:1,magpielog2:1,magpiehum:1});n=5;stay([0,7,-2],12);want(told('magpiestorm')&&!heard.includes(LINES.magpiestorm[0]),'she guesses what the log said')}finally{TECH.count=C;TECH.tree=T0}}
     F.load(was);VOICE.reset();return{heard:heard.length,fail:bad.length?bad.join('; '):0}`);
-  // the carrier's story: always in the same order, also for somebody who goes straight to the cold room, and the end only when all is found
+  // the carrier's story: a piece for so many artifacts found, always in the same order, the log wherever you find it, and the end only when all is found and you leave
   await run('carrier story',`const was=F.dump(),A=CARRIER,vox=document.getElementById('vox'),N=[1,2,3,4,5,6,7].map(i=>'fleet'+i),T=LOOT.items.filter(q=>q.where=='wreck'&&q.d.t=='part'),bad=[],want=(ok,s)=>{if(!ok)bad.push(s)};
-    const books=['fleetlog','fleetdot'].map((n,i)=>[n,PLACES.items.find(q=>q.site.t=='wreck'&&q.log==i+1)]);let heard=[],last='';
-    const stay=(p,sec)=>{const a=A.toWorld(...p);for(let i=0;i<sec*10;i++){D.p.copy(a);D.v.set(0,0,0);F.G.air=99;F.step(.1);const t=vox.hidden?'':vox.lastChild.textContent;if(t&&t!=last){const n=[...N,'fleetlog','fleetdot'].find(n=>LINES[n][0]==t);if(n)heard.push(n)}last=t}};
-    const fresh=()=>{D.in=D.boat=D.dry=false;D.on=true;F.G.dev=false;F.G.story=true;F.G.said={};T.forEach(q=>q.got=false);books.forEach(([,q])=>{q.got=false;q.m.visible=true});VOICE.reset();heard=[];last=''};
-    books.forEach(([n,q])=>want(q.txt.slice(1,-1)==LINES[n][0],'PAM does not read what '+q.name+' says'));
-    fresh();stay([-14.5,22,9],50);want(heard.join()=='fleet1,fleet2,fleet3','in the war room: '+heard);
-    stay([-14.6,28.4,7.4],25);want(heard.pop()=='fleetlog'&&books[0][1].got,'the log is not read');stay([16,6,7],20);want(heard.length==3,'the end before the cold room: '+heard);
-    stay([0,3.5,36.5],25);want(heard.join()=='fleet1,fleet2,fleet3,fleet4','in the cold room: '+heard);stay([14,6,7],40);want(heard.join()==N.slice(0,6).join(),'at the hole: '+heard);
+    const book=PLACES.items.find(q=>q.site.t=='wreck'&&q.log==1),stone=T.find(q=>q.d.name=='Warm stone'),rest=T.filter(q=>q!=stone);let heard=[],last='';
+    const stay=(p,sec)=>{const a=A.toWorld(...p);for(let i=0;i<sec*10;i++){D.p.copy(a);D.v.set(0,0,0);F.G.air=99;F.step(.1);const t=vox.hidden?'':vox.lastChild.textContent;if(t&&t!=last){const n=[...N,'fleetfound','fleetlog'].find(n=>LINES[n][0]==t);if(n)heard.push(n)}last=t}};
+    const fresh=()=>{D.in=D.boat=D.dry=false;D.on=true;F.G.dev=false;F.G.story=true;F.G.said={};T.forEach(q=>q.got=false);book.got=false;book.m.visible=true;VOICE.reset();heard=[];last=''},has=n=>rest.forEach((q,i)=>q.got=i<n),upto=n=>N.slice(0,n).join();
+    want(book.txt.slice(1,-1)==LINES.fleetlog[0],'PAM does not read what the log says');want(T.filter(q=>q.d.note).length==5,'notes on the artifacts');
+    fresh();stay([-14.5,22,9],15);want(!heard.length,'before anything is found: '+heard);has(1);stay([-14.5,22,9],12);want(heard.join()=='fleet1','one found: '+heard);has(2);stay([-14.5,22,9],40);want(heard.join()==upto(3),'two found: '+heard);
+    stay([-14.6,28.4,7.4],30);want(heard.splice(3).join()=='fleetfound,fleetlog'&&book.got,'the log is not read');has(4);stay([0,3.5,36.5],15);want(heard.length==3,'the stone before it is found: '+heard);
+    stone.got=true;stay([0,3.5,36.5],25);want(heard.join()==upto(4),'with the stone: '+heard);has(7);stay([14,6,7],45);want(heard.join()==upto(6),'eight found: '+heard);
     stay([90,20,0],20);want(heard.length==6,'the end with things still to find');T.forEach(q=>q.got=true);stay([90,20,0],20);want(heard.join()==N.join(),'leaving: '+heard);want(F.dump().said.fleet7,'the story is not saved');
-    fresh();stay([0,3.5,36.5],75);want(heard.join()=='fleet1,fleet2,fleet3,fleet4','straight to the cold room: '+heard);stay([3.4,7.9,34.4],25);want(heard.pop()=='fleetdot','the note is not read');
     F.load(was);VOICE.reset();return{fail:bad.length?bad.join('; '):0}`);
   // the wreckage on the sand: the way in is free, big things are solid, and all of it lies where nobody can build
   await run('galleon wreckage',`const was=F.dump(),A=GALLEON,P=A.PLAN,W=(a,y,b)=>{const c=Math.cos(P.ry),s=Math.sin(P.ry);return[P.at[0]+a*c+b*s,P.y+y,P.at[1]-a*s+b*c]},bad=[];
@@ -749,7 +748,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
         D.p.set(x,y,z);const fw=new THREE.Vector3(q.x-x,q.y-y,q.z-z).normalize();LOOT.update(.01,1,{on:true,p:D.p,fw});if(LOOT.label().startsWith('Take')){ok=1;break}}
       want(ok,(q.d.name||'relic')+' is out of reach');if(ok)LOOT.open();return ok};
     let n=0;for(const q of L){if(!reach(q,GALLEON))continue;n++;want(TECH.count('galleon')==n,'the count is '+TECH.count('galleon')+' after '+n);
-      if(n==3)want(/3 of 10/.test(TECH.goal()[0])&&!TECH.marks(D.p).length,'no count at three');if(n==7){want(/7 of 10$/.test(TECH.goal()[0])&&!TECH.marks(D.p).length,'a clue right after a find: '+TECH.goal()[0]);TECH.tick(91)}if(n==7)want(/7 of 10. Try the/.test(TECH.goal()[0])&&TECH.marks(D.p).length==3,'no hints for the last three: '+TECH.goal()[0]);
+      if(n==3)want(/3 of 10/.test(TECH.goal()[0])&&!TECH.marks(D.p).length,'no count at three');if(n==7){want(/7 of 10$/.test(TECH.goal()[0])&&!TECH.marks(D.p).length,'a clue right after a find: '+TECH.goal()[0]);TECH.tick(91)}if(n==7)want(/7 of 10. Artifact detected /.test(TECH.goal()[0])&&TECH.marks(D.p).length==3,'no hints for the last three: '+TECH.goal()[0]);
       if(n<10)want(!MAGPIE.got()&&!MAGPIE.carrying()&&!NEEDS.bench()&&TECH.no('lift'),'something opened after '+n)}
     want(MAGPIE.got()&&MAGPIE.carrying()&&/ten artifacts to the Lost Cities Society/.test(MAGPIE.goal()[0])&&TECH.signal()==VISIT.b,'no goal to bring them home');F.load(JSON.parse(JSON.stringify(F.dump())));go(.2);want(MAGPIE.carrying()&&TECH.no('lift'),'the finds were not saved');
     want(main.join()=='galleon,wreck,atlantis,harbor,babylon','the order is '+main);{const n=l=>TECH.given(l).filter(k=>!/[RC]$/.test(k)).length,N=main.map(n),sum=N.reduce((a,b)=>a+b);want(N.every(q=>q/sum>.16&&q/sum<.24),'not a fifth each: '+N);want(new Set(main.flatMap(TECH.given)).size==main.reduce((a,l)=>a+TECH.given(l).length,0),'a piece is in two packs')}
