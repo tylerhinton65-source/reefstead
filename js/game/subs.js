@@ -25,7 +25,10 @@ function addSub(i,x,y,z,yaw,...kit){
   return e
 }
 // the lights go back to the sea first: hiding one with its sub changes how many there are, and then every effect is made again
-function clearFleet(){leaveSub();if(headL)scene.add(...cabL,headL,headL.target);for(const e of fleet)e.sub.g.visible=false;fleet.length=0}
+function clearFleet(){
+  SLIPWAY.clear();
+  leaveSub();
+  if(headL)scene.add(...cabL,headL,headL.target);for(const e of fleet)e.sub.g.visible=false;fleet.length=0}
 function subHit(e,x,y,z,yaw){
   const b=e.d.body,S=Math.sin(yaw),C=Math.cos(yaw);
   for(const[l,w,h]of[[0,0,0],[1,0,0],[-1,0,0],[.55,.85,0],[.55,-.85,0],[-.55,.85,0],[-.55,-.85,0],[0,0,.95],[0,0,-.95],[1.25,0,0],[.6,0,.8],[-.6,0,.8]]){const X=x+S*b.l*l+C*b.w*w,Z=z+C*b.l*l-S*b.w*w,Y=y+b.h*h;if(solidAt(X,Y,Z)||baseSolid(X,Y,Z))return true}
@@ -35,8 +38,11 @@ function subHit(e,x,y,z,yaw){
 const canPay=q=>!G.story||G.dev||RK.every(k=>G.res[k]>=q.cost[k])&&!HAUL.lack(q.k).length,
   costT=q=>[...RK.map(k=>`${q.cost[k]} ${k}`),HAUL.words(q.k)].filter(Boolean).join(', ')+HAUL.lack(q.k).map(([n,w])=>`. You need ${n} more ${w}`).join('');
 const nearDock=()=>D.on&&!D.in&&!D.dry&&!D.sub&&city.b.find(b=>b.t=='dock'&&Math.hypot(b.x-D.p.x,b.z-D.p.z)<TYPES.dock.r+7);
-function launch(i,b){
+// out: beside the hall of the dock, also when its berth is free
+function launch(i,b,out){
   const o=fleet.find(e=>e.i==i),d=SUBS[i].d,t={i,d};
+  if(b.m&&b.slip&&!out&&SLIPWAY.small(i))return SLIPWAY.moor(o||addSub(i,b.x,b.y+2,b.z,b.r),b);
+  if(o)SLIPWAY.unmoor(o);
   let at=b.m?QUAY.park(d,b,(x,y,z,a)=>subHit(o||t,x,y,z,a)):null;
   for(let r=TYPES.dock.r+d.body.l+2;r<70&&!at;r+=3)for(let j=0;j<12&&!at;j++){
     const a=b.r+j*2.4,x=b.x+Math.sin(a)*r,z=b.z+Math.cos(a)*r,y=H(x,z)+d.near+2.2;
@@ -46,29 +52,55 @@ function launch(i,b){
   if(o){o.s=PLAYERSUB.fresh(...at);o.sub.place(o.s);o.sub.g.updateMatrixWorld(true);return o}
   return addSub(i,...at)
 }
+// Tyler, Jan 2 2027: "Instead of the tadpole, lets go straight to the second submarine". Who has one keeps it.
+// It is still there in old games that reach the first dock before the Minnow. Empty NOT_BUILT (and TECH.LATER) and it can be built again
+const NOT_BUILT=['tadpole'],notNow=S=>NOT_BUILT.includes(S.k)&&(G.craft||!TECH.no('minnow'));
 function subYard(b){
   unlock();
   sel=null;
   ringG.visible=false;
-  const rest=SUBS.filter(S=>!fleet.some(e=>e.i==S.i)),nx=rest.find(S=>!TECH.no(S.k))||rest[0],A=[],shut=nx?TECH.no(nx.k):'';
+  const rest=SUBS.filter(S=>!fleet.some(e=>e.i==S.i)&&!notNow(S)),nx=rest.find(S=>!TECH.no(S.k))||rest[0],A=[],shut=nx?TECH.no(nx.k):'';
   for(const S of SUBS)
     if(fleet.some(e=>e.i==S.i))
-      A.push([D.on?`Get in the ${S.d.name}`:`Swim to the ${S.d.name}`,()=>{quick(()=>{closeCard();const e=launch(S.i,b);if(!e)return;if(!D.on)diveIn();if(D.in)podOut();D.dry=false;enterSub(e)})}]);
+      {
+      const inn=b.slip&&SLIPWAY.small(S.i),here=inn&&SLIPWAY.held(b)?.i==S.i,N=S.d.name;
+      A.push([here?`Climb into the ${N}`:inn?`Bring the ${N} in`:D.on?`Get in the ${N}`:`Swim to the ${N}`,()=>{
+        if(SLIPWAY.act)return;
+        quick(()=>{
+          closeCard();
+          const e=launch(S.i,b);
+          if(!e)return;
+          if(!D.on)diveIn();
+          if(D.in)podOut();
+          if(inn&&!here)return QUAY.stepOut(b);
+          D.dry=false;
+          enterSub(e);
+          if(here)SLIPWAY.leave(e)
+        })
+      }])
+    }
   if(nx)
     A.push([`Build the ${nx.d.name}`,()=>{
-      if(shut||!canPay(nx))return;
+      if(shut||!canPay(nx)||SLIPWAY.act)return;
       if(!POWER.on(b))return say('The dock needs power to build a sub');
       quick(()=>{
         const e=launch(nx.i,b);
         if(!e)return;
         if(G.story&&!G.dev){for(const k of RK)G.res[k]-=nx.cost[k];HAUL.pay(nx.k,1);resHud()}
-        bubble(e.s.p.x,e.s.p.y,e.s.p.z,50,e.d.body.l);
-        SOUND.play('lower');
         closeCard();
         if(!D.on)diveIn();
         if(D.in)podOut();
-        D.dry=false;
-        enterSub(e);
+        if(b.slip){
+          // you watch it being built: from beside the pool, or from the water when it is too long for the hall
+          if(e.dock)QUAY.stepOut(b,true);else SLIPWAY.watch(e);
+          SLIPWAY.born(e,b);
+          if(lastPtr!='touch')lock()
+        }else{
+          bubble(e.s.p.x,e.s.p.y,e.s.p.z,50,e.d.body.l);
+          SOUND.play('lower');
+          D.dry=false;
+          enterSub(e)
+        }
         save()
       })
     },'go',!!shut||!canPay(nx)]);
@@ -137,7 +169,9 @@ function nearSub(){
 function subLabel(){
   const e=D.sub;
   if(e){
+    if(SLIPWAY.rides(e))return'Skip';
     const ashore=QUAY.at(e);
+    if(ashore&&SLIPWAY.small(e.i)&&ashore.slip)return SLIPWAY.act?'':'Dock';
     if(D.sm=='walk'){const n=e.d.walk.near(foot.x,foot.z);return n=='helm'?'Take the helm':n=='pool'?ashore?'Go into the dock':'Swim out':n=='bunk'&&G.story?WARM.bed():''}
     return e.d.walk?'Stand up':ashore?'Go into the dock':'Swim out'
   }
@@ -154,6 +188,8 @@ function subLabel(){
 function subAct(){
   const a=subLabel(),e=D.sub;
   if(!a)return false;
+  if(a=='Skip'){SLIPWAY.skip();return true}
+  if(a=='Dock'){SLIPWAY.enter(e,QUAY.at(e));return true}
   if(!e&&LOOT.label()==a)return LOOT.open();
   if(!e&&CHIMES.label()==a)return CHIMES.act();
   if(!e&&NOOKS.label()==a)return NOOKS.act();
@@ -189,49 +225,52 @@ function swimOut(e){
   diveUI();
   save()
 }
-function subView(){const e=D.sub;if(!e||D.sm=='walk')return;quick(()=>{if(D.sub!=e)return;D.sm=D.sm=='seat'?'out':'seat';D.yaw=e.s.yaw-PI;D.pit=0;size();diveUI()})}
+function subView(){const e=D.sub;if(!e||D.sm=='walk'||SLIPWAY.rides(e))return;quick(()=>{if(D.sub!=e)return;D.sm=D.sm=='seat'?'out':'seat';D.yaw=e.s.yaw-PI;D.pit=0;size();diveUI()})}
 const subLamp=()=>{lampOn=!(lampOn??day<.45);$('subL').setAttribute('aria-pressed',lampOn)};
 function pilot(dt){
   const e=D.sub,d=e.d,s=e.s,b=d.body,t=U.uT.value,K=(...c)=>c.some(q=>keys[q])?1:0,wk=D.sm=='walk',go=clamp(K('KeyW','ArrowUp')-K('KeyS','ArrowDown')+D.jy+(D.cruise?1:0),-1,1),lr=clamp(K('KeyD','ArrowRight')-K('KeyA','ArrowLeft')+D.jx,-1,1),up=K('Space')-K('KeyC','ControlLeft'),fast=!!K('ShiftLeft','ShiftRight')||D.cruise&&D.jy>.5;
   const y0=s.yaw,p0=s.pitch;
   q1.copy(s.p);
-  const bad0=subHit(e,s.p.x,s.p.y,s.p.z,s.yaw),aimed=!wk&&go>0&&Math.abs(lr)<.25;
+  const bad0=subHit(e,s.p.x,s.p.y,s.p.z,s.yaw),auto=SLIPWAY.rides(e),aimed=!auto&&!wk&&go>0&&Math.abs(lr)<.25;
   const hd=ABOARD.handling(e);
-  // After a turn the view swings on together with the sub (e.co copies its leftover turn), so the sub never has to come back
-  if(!aimed)e.co=null;
+  if(auto)SLIPWAY.steer(e,dt);
   else{
-    const c=e.co??={turn:s.turn,wy:s.wy};
-    c.turn-=c.turn*Math.min(1,dt*2.2);
-    c.wy+=(c.turn*hd.turn-c.wy)*Math.min(1,dt*hd.quick);
-    D.yaw+=c.wy*dt
-  }
-  const aim=aimed?[D.yaw+PI+PLAYERSUB.coast(e.co,hd),D.pit]:null;
-  PLAYERSUB.drive(s,wk?{go:0,turn:0,rise:0}:ABOARD.drive(e,{go,turn:aimed?0:-lr,rise:up,fast,aim}),dt,hd);
-  if(bad0){s.p.y+=dt*2.4}else if(subHit(e,s.p.x,s.p.y,s.p.z,s.yaw)){const hit=s.v.length();s.p.copy(q1);s.yaw=y0;s.wy*=-.3;s.v.multiplyScalar(-.22);s.thr*=.4;ABOARD.bump(e,hit);if(hit>1.6)SOUND.tone(70,.12,.005,.3,{to:42,wet:.5})}
-  let lift=0;
-  for(const[a,w]of[[0,0],[b.l*.92,0],[-b.l*.92,0],[0,b.w],[0,-b.w],[b.l*1.55,0]]){
-    const x=s.p.x+Math.sin(s.yaw)*a+Math.cos(s.yaw)*w,z=s.p.z+Math.cos(s.yaw)*a-Math.sin(s.yaw)*w;
-    lift=Math.max(lift,H(x,z)+d.near*(a>b.l?.75:1)-Math.sin(s.pitch)*a-s.p.y)
-  }
-  if(lift>0){s.p.y+=lift*Math.min(1,dt*7);s.v.y=Math.max(s.v.y,Math.min(1.6,lift*2.2));s.v.multiplyScalar(1-Math.min(.9,dt*lift*1.5))}
-  for(const c of decor)
-    if(c.rock)
-      for(const o of c.L)
-        if(o.s>2.2){
-          const dx=s.p.x-o.x,dy=(s.p.y-o.y)*1.3,dz=s.p.z-o.z,q=Math.hypot(dx,dy,dz),R=o.s*.95+b.l*.55;
-          if(q<R&&q>.01&&!PLACES.sites.some(p=>Math.hypot(p.x-o.x,p.z-o.z)<TYPES[p.t].r+o.s*.9)){const k=(R-q)*Math.min(1,dt*5)/q;s.p.x+=dx*k;s.p.y+=Math.max(0,dy*k);s.p.z+=dz*k}
-        }
-  const top=SURFACE.level(s.p.x,s.p.z,t)-b.h*.25;
-  if(s.p.y>top){s.p.y=mix(s.p.y,top,Math.min(1,dt*3));s.v.y=Math.min(s.v.y,.2)}
-  WILDS.push(s.p,b.l*.5);
-  const ed=Math.hypot(s.p.x,s.p.z);
-  if(ed>WILDS.EDGE-6){const k=(ed-WILDS.EDGE+6)*dt*1.6/ed;s.p.x-=s.p.x*k;s.p.z-=s.p.z*k;s.v.multiplyScalar(.985)}
-  // a word before the first time each kind of sub reaches its limit (Tyler, Jan 2 2027)
-  const left=s.p.y-62+hd.limit;
-  if(left<WARNDEEP&&left>1&&s.v.y<-.3&&!G.said['deep'+e.k]){
-    G.said['deep'+e.k]=1;
-    VOICE.say('subdeep');
-    say(`The ${d.name} can go down to ${depthText(62-hd.limit)}`)
+    // After a turn the view swings on together with the sub (e.co copies its leftover turn), so the sub never has to come back
+    if(!aimed)e.co=null;
+    else{
+      const c=e.co??={turn:s.turn,wy:s.wy};
+      c.turn-=c.turn*Math.min(1,dt*2.2);
+      c.wy+=(c.turn*hd.turn-c.wy)*Math.min(1,dt*hd.quick);
+      D.yaw+=c.wy*dt
+    }
+    const aim=aimed?[D.yaw+PI+PLAYERSUB.coast(e.co,hd),D.pit]:null;
+    PLAYERSUB.drive(s,wk?{go:0,turn:0,rise:0}:ABOARD.drive(e,{go,turn:aimed?0:-lr,rise:up,fast,aim}),dt,hd);
+    if(bad0){s.p.y+=dt*2.4}else if(subHit(e,s.p.x,s.p.y,s.p.z,s.yaw)){const hit=s.v.length();s.p.copy(q1);s.yaw=y0;s.wy*=-.3;s.v.multiplyScalar(-.22);s.thr*=.4;ABOARD.bump(e,hit);if(hit>1.6)SOUND.tone(70,.12,.005,.3,{to:42,wet:.5})}
+    let lift=0;
+    for(const[a,w]of[[0,0],[b.l*.92,0],[-b.l*.92,0],[0,b.w],[0,-b.w],[b.l*1.55,0]]){
+      const x=s.p.x+Math.sin(s.yaw)*a+Math.cos(s.yaw)*w,z=s.p.z+Math.cos(s.yaw)*a-Math.sin(s.yaw)*w;
+      lift=Math.max(lift,H(x,z)+d.near*(a>b.l?.75:1)-Math.sin(s.pitch)*a-s.p.y)
+    }
+    if(lift>0){s.p.y+=lift*Math.min(1,dt*7);s.v.y=Math.max(s.v.y,Math.min(1.6,lift*2.2));s.v.multiplyScalar(1-Math.min(.9,dt*lift*1.5))}
+    for(const c of decor)
+      if(c.rock)
+        for(const o of c.L)
+          if(o.s>2.2){
+            const dx=s.p.x-o.x,dy=(s.p.y-o.y)*1.3,dz=s.p.z-o.z,q=Math.hypot(dx,dy,dz),R=o.s*.95+b.l*.55;
+            if(q<R&&q>.01&&!PLACES.sites.some(p=>Math.hypot(p.x-o.x,p.z-o.z)<TYPES[p.t].r+o.s*.9)){const k=(R-q)*Math.min(1,dt*5)/q;s.p.x+=dx*k;s.p.y+=Math.max(0,dy*k);s.p.z+=dz*k}
+          }
+    const top=SURFACE.level(s.p.x,s.p.z,t)-b.h*.25;
+    if(s.p.y>top){s.p.y=mix(s.p.y,top,Math.min(1,dt*3));s.v.y=Math.min(s.v.y,.2)}
+    WILDS.push(s.p,b.l*.5);
+    const ed=Math.hypot(s.p.x,s.p.z);
+    if(ed>WILDS.EDGE-6){const k=(ed-WILDS.EDGE+6)*dt*1.6/ed;s.p.x-=s.p.x*k;s.p.z-=s.p.z*k;s.v.multiplyScalar(.985)}
+    // a word before the first time each kind of sub reaches its limit (Tyler, Jan 2 2027)
+    const left=s.p.y-62+hd.limit;
+    if(left<WARNDEEP&&left>1&&s.v.y<-.3&&!G.said['deep'+e.k]){
+      G.said['deep'+e.k]=1;
+      VOICE.say('subdeep');
+      say(`The ${d.name} can go down to ${depthText(62-hd.limit)}`)
+    }
   }
   if((s.deep||0)>.7&&deepT<t){deepT=t+14;SOUND.tone(88,.1,.2,1.6,{to:61,wet:1});say(`This is as deep as the ${d.name} goes. It floats back up by itself.`)}
   subPose(e,t);
@@ -316,9 +355,10 @@ function subHint(){
 }
 function fleetStep(dt,t){
   BERTHS.step(dt);
+  SLIPWAY.step(dt);
   for(const e of fleet){
     const me=D.sub==e,s=e.s,dc=s.p.distanceTo(cam.position)-e.d.body.l;
-    e.sub.g.visible=dc<170;
+    e.sub.g.visible=dc<170&&!e.birth?.hide;
     if(!e.sub.g.visible)continue;
     if(!me)subPose(e,t);
     const f=me||dc<30*closer(),c=me||dc<45*closer();
@@ -329,7 +369,7 @@ function fleetStep(dt,t){
     if(!me&&dc>70)continue;
     Object.assign(e.st,{
       speed:me?s.speed:0,
-      thr:me?s.thr:0,
+      thr:me?s.thr:e.birth?e.birth.spin:0,
       turn:me?s.turn:0,
       rise:me?s.rise:0,
       depth:62-s.p.y,

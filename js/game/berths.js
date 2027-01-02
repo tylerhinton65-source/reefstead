@@ -33,7 +33,7 @@ function move(e){
 }
 function check(){
   let n=0;
-  for(const e of fleet)if(e!=D.sub&&inside(e,e.s.p.x,e.s.p.y,e.s.p.z,e.s.yaw)&&move(e))n++;
+  for(const e of fleet)if(e!=D.sub&&!e.dock&&inside(e,e.s.p.x,e.s.p.y,e.s.p.z,e.s.yaw)&&move(e))n++;
   return n
 }
 // cheap: it only looks when something was built or taken away, a sub was added, or you got out of one
