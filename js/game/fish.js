@@ -167,9 +167,10 @@ api.indoors=p=>{
   for(let h=2;h<34;h+=.45)if(solidAt(p.x,p.y+h,p.z))return true;
   return false
 };
-api.top=(x,z,w)=>{
+// quick: without the ruins, which take long to feel out the first time
+api.top=(x,z,w,quick)=>{
   if(!planted)plant();
-  const old=api.old(x,z);
+  const old=!quick&&api.old(x,z);
   let y=Math.max(WILDS.tallest(x,z,w),PAINTED.top(x,z),CHIMES.top(x,z),BONES.top(x,z),NOOKS.top(x,z),CRAG.top(x,z,w));
   for(let i=Math.floor((x-w)/CELL);i<=Math.floor((x+w)/CELL);i++)for(let j=Math.floor((z-w)/CELL);j<=Math.floor((z+w)/CELL);j++){
     const k=key(i,j);
@@ -333,6 +334,35 @@ function giveWay(j,p,dt){
     o.y+=(dy<-.3?-.6:.6)*m
   }
 }
+/* Schools keep out of hills and rocks (Tyler, Jan 2 2027: "yellow fish with black stripes swim through the mountain in ember
+   ridge"). Twice a second the first fish feels how high the ground and the stone stand on its way and climbs in time. What
+   reaches almost to the surface it swims round */
+const WIDE9=5,OVER9=4.5,ROOF9=56,LOOK9=[0,6,13,21]; // metres: how wide a school is, how far it stays above stone, how high it may go, where it feels
+const stand9=(x,z)=>{
+  let y=AROUND.top(x,z,WIDE9,true);
+  for(const[a,b]of[[0,0],[WIDE9,0],[-WIDE9,0],[0,WIDE9],[0,-WIDE9]])y=Math.max(y,H(x+a,z+b));
+  return y
+};
+const along9=(s,yaw,d)=>stand9(s.x+Math.sin(yaw)*d,s.z+Math.cos(yaw)*d);
+function feel(s){
+  let yaw=s.head;
+  const tall=ROOF9-OVER9+1,here=stand9(s.x,s.z);
+  s.aside=0;
+  if(here<tall&&Math.max(along9(s,yaw,7),along9(s,yaw,14))>tall){
+    // the side it took last time first, so it does not dither
+    const way=s.side||1;
+    for(const e of[.6,-.6,1.2,-1.2,1.9,-1.9,2.7])if(Math.max(along9(s,yaw+e*way,7),along9(s,yaw+e*way,14))<=tall){
+      s.aside=e*way;
+      s.side=Math.sign(s.aside);
+      break
+    }
+    yaw+=s.aside
+  }
+  s.floor=here+OVER9;
+  s.lift=Math.max(...LOOK9.map(d=>(d?along9(s,yaw,d):here)+OVER9-Math.max(0,d-5)*.5));
+  // somewhere to keep clear of: the single fish look out for themselves as well
+  s.graze=s.h-s.floor<5
+}
 const ahead=new T.Vector3,fishFree=new T.Vector3,fishMove=new T.Vector3;
 function moveSchool(s,on,dt,t){
   s.im.visible=on;
@@ -352,18 +382,35 @@ function moveSchool(s,on,dt,t){
   }else{
     // after its place, never in a rush, and in wide bends: on a sharp corner the fish on the outside had to shoot round
     const ex=goal.x-s.x,ez=goal.z-s.z,go=clamp(Math.hypot(ex,ez)*.8,speed*.35,speed*1.4)*dt;
-    s.head+=clamp(angle(Math.atan2(ex,ez)-s.head),-1,1)*go/BEND;
-    s.x+=Math.sin(s.head)*go;
-    s.z+=Math.cos(s.head)*go
+    const wait=clamp(1-(s.floor-1.5-s.h)*.4,.15,1); // still too low for what stands here: climb first
+    s.head+=clamp(s.aside?s.aside*2:angle(Math.atan2(ex,ez)-s.head),-1,1)*go/BEND;
+    s.x+=Math.sin(s.head)*go*wait;
+    s.z+=Math.cos(s.head)*go*wait
   }
   // never up through the surface (62)
-  const y=pace?goal.y:Math.min(54,Math.max(s.y,H(s.x,s.z)+6)+Math.sin(s.a*3)*2);
+  let y=pace?goal.y:Math.min(54,Math.max(s.y,H(s.x,s.z)+6)+Math.sin(s.a*3)*2);
   if(fresh){
+    s.floor=s.lift=-99;
+    s.aside=s.feel=0;
     // moved somewhere new: lay a straight trail behind it
     const yaw=pace?s.head:s.head=Math.atan2(vx,vz);
     s.now=s.run=0;
     s.way=Array.from({length:TRAIL},(_,i)=>[s.x-Math.sin(yaw)*REACH9*i,y,s.z-Math.cos(yaw)*REACH9*i,yaw,0,-STEP*i,-REACH9*i]);
-    s.h=y
+    s.h=y;
+    if(!pace){
+      // and the whole of it above the stone
+      for(const d of[0,-4,-8,-12,-16])y=Math.max(y,Math.min(ROOF9,along9(s,yaw,d)+OVER9));
+      for(const m of s.way)m[1]=y;
+      s.h=y
+    }
+  }
+  if(pace)s.graze=false;
+  else{
+    if((s.feel-=dt)<0){
+      s.feel=.4+Math.random()*.2;
+      feel(s)
+    }
+    y=Math.min(ROOF9,Math.max(y,s.lift))
   }
   s.h+=clamp((y-s.h)*Math.min(1,dt*1.2),-speed*.8*dt,speed*.8*dt);
   s.now+=dt;
@@ -387,10 +434,17 @@ function moveSchool(s,on,dt,t){
   s.owed=0;
   const swimmer=D.on&&!D.dry,A=D.sub?D.sub.s.p:cam.position,Q=D.sub?5+D.sub.d.body.l*1.1:PARADE.on?2.4:7,L=domesBy(...ball.center,ball.radius+6); // a few swim outside the ball
   O.rotation.order='YXZ';
+  s.turn9=((s.turn9||0)+1)%4;
   for(let j=0;j<PERS;j++){
     const f=s.f[j],w=t*.6+f[3],lx=f[0]+Math.sin(w)*1.1,ly=f[1]+Math.cos(w*1.3)*.7,lz=5-f[2]-Math.sin(w*.7)*1.6;
     const[mx,my,mz,yaw,turn]=behind(s,.4+Math.max(0,lz)),c=Math.cos(yaw),q=Math.sin(yaw);
     O.position.set(mx+lx*c,my+ly,mz-lx*q);
+    // over the slope under its own belly, looked up by a quarter of them at a time
+    if(s.graze){
+      if(fresh||(j+s.turn9)%4==0)f[6]=Math.max(0,H(O.position.x,O.position.z)+1-O.position.y);
+      f[5]=fresh?f[6]:(f[5]||0)+((f[6]||0)-(f[5]||0))*Math.min(1,dt*5)
+    }else if(f[5])f[5]*=Math.max(0,1-dt*2);
+    if(f[5])O.position.y+=f[5];
     let fear=0;
     if(swimmer){
       const ex=O.position.x-A.x,ey=O.position.y-A.y,ez=O.position.z-A.z,e=Math.hypot(ex,ey,ez)||1;
