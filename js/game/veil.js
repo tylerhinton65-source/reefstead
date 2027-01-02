@@ -17,8 +17,8 @@ const DEEP=88;          // how far below its place the city starts
 const HEIGHT=86;        // its highest roof over its own ground
 const ANSWER=4.8;       // seconds between the last note and the scene: the ring wakes and the whale sings first
 const WAIT=1.5;         // the light stands this long before the city moves
-const RISE=7,WAKE=4.4,LIT=3.6,END=10.8; // seconds: how long it rises, when its lamps start and how long they take, and the end of it all
-const SPEAK=3.6,NAME=7.6; // when PAM has something to say, and when the city gets its name
+const RISE=7,WAKE=4.4,LIT=3.6,END=11.6; // seconds: how long it rises, when its lamps start and how long they take, and the end of it all
+const SPEAK=2.4,NAME=7.6; // when PAM has something to say, and when the city gets its name
 const BLACK=.5;         // the screen goes dark this long before the scene and before you are back
 const ring=PLACES.sites.find(b=>b.t=='ring'),site=A.site;
 const far=(x,z)=>Math.hypot(x-X0,z-Z0);

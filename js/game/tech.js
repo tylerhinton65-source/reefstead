@@ -202,7 +202,7 @@ const TUNE=()=>[CHIMES.heard()?'Something very big is listening':'Play the ring 
 const fable=l=>{
   if(l!='atlantis'||count(l))return null;
   if(hid(l)&&VEIL.near()&&D.on&&!D.in)return TUNE();
-  if(GUIDE.at||!hid(l)&&G.veil!==0)return null;
+  if(GUIDE.at||GUIDE.home(140)||!hid(l)&&G.veil!==0)return null; // at home, what the base needs goes first
   const s=suit();
   if(s)return[s[0],s[1],hid(l)?'Then find out what hums the same five notes':'Then swim to Atlantis'];
   const q=D.on&&!D.in&&signal();
