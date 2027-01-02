@@ -38,8 +38,7 @@ const ABOUT={
   solar:(SOLARKIT.floats?'Floats in the sun':'Turns to the sun all day')+'. Makes nothing at night, so pair it with a battery.',
   solarbig:'Turns to the sun all day. Makes nothing at night, so pair it with a battery bank.',
   geo:'Runs on the heat of the vent, day and night.',
-  mine:'Digs this deposit by itself, straight into your stores.',
-  silker:'Winds the silk off this giant kelp, all by itself. The current drives it, and the cargo drone of a sub dock brings the silk home.'
+  mine:'Digs this deposit by itself, straight into your stores.'
 };
 let NIGHT=190; // seconds without enough sun for a solar raft
 // a game with longer days has longer nights, and batteries that hold as many hours
@@ -531,7 +530,6 @@ function holdText(h){
 function cardText(b){
   if(!ABOUT[b.t])return'';
   if(b.t=='mine')return MINES.text(b);
-  if(b.t=='silker')return CARGO.text(b);
   if(isGen(b.t))return`${ABOUT[b.t]} Making ${kw(makes(b.t,b.x,b.z))} kW now.`;
   return on(b)?`${ABOUT[b.t]} Uses ${kw(uses(b.t))} kW.`:`No power, so it's switched off. It needs ${kw(uses(b.t))} kW from ${either()} nearby.`
 }
