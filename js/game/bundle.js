@@ -20,7 +20,7 @@ const still=o=>{
 };
 function fits(o){
   const m=o.material,g=o.geometry;
-  if(!o.isInstancedMesh||!o.frustumCulled||Array.isArray(m)||m.transparent||o.onBeforeRender!=plain||o.userData.bundle||!still(o))return false;
+  if(!o.isInstancedMesh||!o.frustumCulled||!o.layers.test(cam.layers)||Array.isArray(m)||m.transparent||o.onBeforeRender!=plain||o.userData.bundle||!still(o))return false;
   // numbers that belong to each fish or leaf can't be put together
   for(const k in g.attributes)if(g.attributes[k].isInstancedBufferAttribute)return false;
   return true
@@ -35,7 +35,7 @@ function enlist(){
     if(!o.isInstancedMesh||!fits(o))continue;
     const k=keyOf(o);
     if(!t||t.k!=k){
-      t={o,k,hot:t?t.hot:0,g:o.geometry,m:o.material,v:-1,c:-1,n:-1,d:0,s:null};
+      t={o,k,l:o.layers.mask,hot:t?t.hot:0,g:o.geometry,m:o.material,v:-1,c:-1,n:-1,d:0,s:null};
       tiles.set(o,t)
     }
     let s=sets.get(k);
@@ -75,6 +75,7 @@ function make(s,t,room){
   im.userData.bundle=true;
   im.raycast=()=>{};
   s.room=room;
+  LEAN.keep(im);
   scene.add(im);
   count=scene.children.length
 }
@@ -137,6 +138,7 @@ function rug(m){
   im.castShadow=m.castShadow;
   im.renderOrder=m.renderOrder;
   im.visible=false;
+  LEAN.keep(im);
   scene.add(im);
   count=scene.children.length;
   rugs.set(k,s={im,ia,now:[],need:0,held:new Map,total:0});
@@ -197,7 +199,12 @@ THRIFT.aside=()=>{
   view.setFromProjectionMatrix(both.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
   for(const t of list){
     const o=t.o;
-    if(!o.visible||o.parent!=scene||o.material!=t.m||o.geometry!=t.g)continue;
+    if(!o.visible||o.parent!=scene)continue;
+    // it got another shape or was switched off (LEAN, lean.js): it draws itself until the next look
+    if(o.material!=t.m||o.geometry!=t.g||o.layers.mask!=t.l){
+      wait=0;
+      continue
+    }
     if(!o.boundingSphere)o.computeBoundingSphere();
     if(!o.count||!view.intersectsSphere(o.boundingSphere)){
       // off the screen: the library need not look at it at all
