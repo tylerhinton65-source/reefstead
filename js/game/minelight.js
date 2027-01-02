@@ -1,6 +1,6 @@
 /* ---------- The warning light on a mine without power ----------
    Tyler, Jan 1 2027: "We need to make it easier to see when mines are unpowered". A red light with a lightning bolt blinks on top of it.
-   It never gets smaller than a thumbnail on the screen, so you see it from far off, and a line under the top bar says it too.
+   It never gets smaller than a thumbnail on the screen, so you see it from far off. Close by, a line under the top bar says it too.
    MINELIGHT.dark() lists the mines that wait for power. A mine a cargo drone charges is fine (MINES.fed). The lantern it shines in is part of
    the mine's model (MINEKIT.LIGHT, one place for each level). All lights together are one set of points, so they cost next to nothing. */
 const MINELIGHT=(()=>{
@@ -60,8 +60,17 @@ function step(dt){
   const t=T0%1.5;
   mat.uniforms.k.value=.12+.88*ss(0,.15,t)*(1-ss(.9,1.15,t))
 }
-// what the line under the top bar says
-const text=()=>!L.length?'':(L.length==1?`Your ${MINES.named(L[0])} mine has`:L.length+' mines have')+' no power, so '+(L.length==1?'it digs':'they dig')+' slowly.'+
-  (TECH.no('pylon')?'':' Power pylons bring it there.');
+// What the line under the top bar says, only when you are close to one and look at it (Tyler, Jan 2 2027: "i dont need to see it if im way
+// far away"). The red light is for the rest
+const CLOSE=26,look=new T.Vector3;
+function text(){
+  if(!L.length||D.dry)return'';
+  cam.getWorldDirection(look);
+  const b=L.find(b=>{
+    const x=b.x-cam.position.x,y=b.y+4-cam.position.y,z=b.z-cam.position.z,d=Math.hypot(x,y,z);
+    return d<CLOSE&&(d<5||(x*look.x+y*look.y+z*look.z)/d>.85)
+  });
+  return b?`This ${MINES.named(b)} mine has no power, so it isn't digging. ${MINES.cure()}`:''
+}
 return{step,dark,text,spare:[mat]}
 })();

@@ -44,7 +44,7 @@ function raft(k){
 }
 
 TYPES.solar={name:'Solar raft',r:3.2,h:7,txt:'Panels float in the sun and send power down a cable. They make nothing at night.',mk(k){
-  k.la([[0,1.1],[1.5,1.05],[2,.7],[2.4,.2],[2.5,-1]],0,0,0,GRY,0,34);
+  k.la([[2.5,-1],[2.4,.2],[2,.7],[1.5,1.05],[0,1.1]],0,0,0,GRY,0,34);
   k.to(1.95,.09,0,.75,0,COR);
   k.cy(.75,.95,.9,0,1.4,0,HUL,0,28);
   k.to(.82,.05,0,1.5,0,TEA,1);
@@ -147,7 +147,7 @@ TYPES.geo={name:'Geothermal plant',r:7.4,h:14,vent:1,txt:'Stands over a hot vent
   for(let i=0;i<4;i++){
     // an arm, with a copper pipe along its inside
     k.at(0,0,0,(i+.5)/4*TAU,()=>{
-      k.la([[0,2.3],[.42,2.25],[.52,2],[.56,1.66]],0,0,GR,HUL,0,28);
+      k.la([[.56,1.66],[.52,2],[.42,2.25],[0,2.3]],0,0,GR,HUL,0,28);
       k.pipe([[0,1.9,6.1],[0,4,6.25],[0,6.4,5.6],[0,8.3,4.1],[0,9.3,2.45]],.26,HUL);
       k.pipe([[0,1.9,5.7],[0,4,5.82],[0,6.2,5.2],[0,7.95,3.8],[0,8.8,2.5]],.09,COP);
       for(const[y,z]of[[3.2,6.24],[5.4,6]])k.to(.29,.05,0,y,z,COR,0,PI/2+(y>5?-.32:.02),0,TAU,26);
@@ -155,9 +155,9 @@ TYPES.geo={name:'Geothermal plant',r:7.4,h:14,vent:1,txt:'Stands over a hot vent
     });
     // a turbine hall on the ring, with the heat glowing behind its windows
     k.at(0,0,0,i/4*TAU,()=>{
-      k.la([[0,4.02],[.5,3.98],[.95,3.76],[1.2,3.36],[1.26,3.02]],0,0,GR,HUL,0,44);
-      k.la([[1.2,3.02],[1.2,2.5]],0,0,GR,HOT,.55,44);
-      k.la([[1.26,2.5],[1.32,2.2],[1.34,1.66]],0,0,GR,HUL,0,44);
+      k.la([[1.26,3.02],[1.2,3.36],[.95,3.76],[.5,3.98],[0,4.02]],0,0,GR,HUL,0,44);
+      k.la([[1.2,2.5],[1.2,3.02]],0,0,GR,HOT,.55,44);
+      k.la([[1.34,1.66],[1.32,2.2],[1.26,2.5]],0,0,GR,HUL,0,44);
       for(const y of[3.02,2.5])k.to(1.25,.05,0,y,GR,STL,0,PI/2,0,TAU,44);
       k.to(1.35,.06,0,1.76,GR,COR,0,PI/2,0,TAU,44);
       for(let j=0;j<12;j++){const a=j/12*TAU;k.bx(.09,.52,.07,S(a)*1.22,2.76,GR+C(a)*1.22,STL,0,a)}
@@ -282,7 +282,7 @@ ROOMS.ITEMS.batbig={n:'Battery bank',w:4.6,d:2,h:3,out:1,sea:1,stop:1,gauge:1,st
   for(const x of CELLX)tube(k,x,.5,.32,.26,1.68);
   // a cooling fan in the roof over each half
   for(const x of[-1.1,1.1]){
-    k.la([[.5,2.6],[.5,2.82],[.56,2.86],[.62,2.82],[.66,2.6]],x,0,0,HUL,0,44);
+    k.la([[.66,2.6],[.62,2.82],[.56,2.86],[.5,2.82],[.5,2.6]],x,0,0,HUL,0,44);
     k.cy(.5,.5,.03,x,2.69,0,DRK,0,36)
   }
   k.rb(.62,.13,.8,.06,0,2.72,0,HUL);

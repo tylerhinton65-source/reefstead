@@ -2,10 +2,11 @@
 const city={b:[],l:[],time:.3,all:false};let hold=null,uid=1,dirtyShadow=true,netDirty=true;
 const deck=b=>b.m?b.y+STATIONKIT.BEAM:b.y+6.55;
 function seat(t,x,z){
-  const r=TYPES[t].r*.8;
+  const panel=!SOLARKIT.floats&&SOLARKIT.SHAPE[t],r=panel?panel.foot:TYPES[t].r*.8;
   let hi=-1e9,lo=1e9;
   for(let i=0;i<9;i++){const a=i/8*2*PI,k=i==8?0:r,h=H(x+Math.sin(a)*k,z+Math.cos(a)*k);hi=Math.max(hi,h);lo=Math.min(lo,h)}
-  return{y:hi,slope:hi-lo}
+  // a solar panel sinks in a little on the high side, and its foot reaches down on the low side (js/solar.js)
+  return{y:panel?hi-Math.min(.45,(hi-lo)*.4):hi,slope:hi-lo}
 }
 function addB(t,x,z,r=0,p=0,pop=true){
   if(t=='turbine')r=POWER.HEAD;

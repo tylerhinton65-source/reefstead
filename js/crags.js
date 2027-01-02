@@ -273,6 +273,62 @@ add('tunnel',{r:19,lush:.22,fine:.52,box:[[-15,-2,-13],[17,15,16]],hollow:[ROOM[
   h=min(h,hyp(x-ROOM[0]-.5,z-ROOM[1])-1.5+j*.3+max(0,4-y));
   return smax(d,-h,.7)
 }});
+/* The crest north-east of the boat was a ridge of sand-thin ground (Tyler, Jan 2 2027: "make this mountain near the starter zone
+   thicker so it looks less 2d at the top"). The ground may not rise where people may have built, so this is rock laid over it: a back
+   as high as the old edge, with a broad round top and steep sides. CREST.lay(H) feels where the edge runs, once, before the net is made.
+   It makes way for a building like every other rock. x and z: where its middle is; y = 0 is that height in the sea. */
+const CREST={x:74,z:-136,lay(H){
+  const A=60,N=A*2+1,edge=[],T=CREST.T=new Float32Array(N*N);
+  for(let x=-51;x<=51;x+=1.5)for(let z=-39;z<=39;z+=1.5){
+    const X=x+CREST.x,Z=z+CREST.z,h=H(X,Z);
+    if(h<9||hyp(x/51,z/39)>1)continue;
+    // how far the ground drops on both sides, in the direction where it drops most
+    let s=0;
+    for(let a=0;a<8;a++){const c=C(a*PI/8)*5,e=S(a*PI/8)*5;s=max(s,min(h-H(X+c,Z+e),h-H(X-c,Z-e)))}
+    if(s>2.5)edge.push([x,z,h+1-6*ss(.82,1,hyp(x/51,z/39))])
+  }
+  for(let i=0;i<N;i++)for(let k=0;k<N;k++){
+    const x=i-A,z=k-A;
+    let t=-9;
+    for(const[a,b,h]of edge){const d=hyp(a-x,b-z);if(d<15)t=smax(t,h-Math.pow(d,2.3)/9.5,1.5)}
+    T[i*N+k]=t
+  }
+},top(x,z){
+  // the height of its back, between four spots a metre apart
+  const A=60,N=A*2+1,a=cl(x+A,0,N-1.01),b=cl(z+A,0,N-1.01),i=Math.floor(a),k=Math.floor(b),u=a-i,v=b-k,T=CREST.T,o=i*N+k;
+  return mix(mix(T[o],T[o+N],u),mix(T[o+1],T[o+N+1],u),v)
+}};
+add('crest',{r:56,lush:.16,fine:.8,box:[[-56,-4,-44],[56,35,44]],f(x,y,z){
+  const t=CREST.top(x,z);
+  if(y-t>12)return y-t-6;
+  const a=CREST.top(x+1,z)-CREST.top(x-1,z),b=CREST.top(x,z+1)-CREST.top(x,z-1);
+  return worn((y-t)/hyp(1,a*.5,b*.5),x,y,z,91,.75)
+},tint(x,y,z,c){
+  // the blue-green rock of the ground it lies on
+  const l=(c[0]+c[1]+c[2])/3;
+  c[0]=mix(c[0],l*.72,.75);c[1]=mix(c[1],l*1.12,.75);c[2]=mix(c[2],l*1.16,.75)
+}});
+
+/* ---- mossy boulders for the dales of Turtle Meadows: round, green on top, and never a spire ---- */
+add('m1',{r:9,grass:1,lush:.35,fine:.58,box:[[-9,-2.5,-8.5],[9,11,8.5]],f(x,y,z){
+  let d=egg(x,y-2.7,z,7.2,6.3,6.2);
+  d=smin(d,egg(x-5,y-.6,z+3.4,3.6,3.6,3.4),1);
+  return worn(d,x,y,z,111,.6)
+}});
+add('m2',{r:13,grass:1,lush:.35,fine:.66,box:[[-13,-2.5,-8],[13,10,8]],f(x,y,z){
+  // a long one, cracked in two: the gap is wide enough to swim through
+  let d=egg(x,y-1.8,z-S(x*.25),11.4,5.9,5.4);
+  d=smax(d,-(abs(x-1.6-.25*z-.14*y)-1.25-.12*y),.6);
+  return worn(d,x,y,z,123,.6)
+}});
+add('m3',{r:11.5,grass:1,lush:.35,fine:.62,box:[[-11.5,-2.5,-8],[11.5,13,8]],f(x,y,z){
+  // one leans against the other, with a shady way through between them
+  const c=C(.95),s=S(.95),u=(x-3.6)*c-(y-3.9)*s,v=(x-3.6)*s+(y-3.9)*c;
+  let d=egg(x+4.8,y-2.8,z,5.4,6.6,5.8);
+  d=min(d,egg(u,v,z+.5,7.6,2.3,5));
+  return worn(d,x,y,z,137,.5)
+}});
+
 /* ---------- a net over a shape ---------- */
 const COL={
   reef:{light:[.66,.55,.41],dark:[.42,.35,.30],pink:[.64,.33,.40],moss:[.20,.27,.08],low:[.55,.48,.36]},
@@ -331,5 +387,5 @@ function mesh(id,st){
   }
   return{p,n,c,i:ix}
 }
-return{UNDERPASS,L,mesh}
+return{UNDERPASS,CREST,L,mesh}
 })();

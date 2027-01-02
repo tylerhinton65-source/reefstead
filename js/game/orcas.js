@@ -16,6 +16,7 @@ const FAMILY=[
   {part:'cow',s:2.15,at:[-6.5,-6,-.6]},
   {part:'cow',s:1.65,at:[1.5,-10,.9]}
 ].slice(0,coarse?3:5);
+const ROLL=6; // seconds for the calf's barrel roll
 const L=FAMILY.map((o,i)=>({...o,i,p:new T.Vector3,goal:new T.Vector3,at3:new T.Vector3,yaw:0,pitch:0,turn:0,v:4,ph:i*2,beat:.55,r:.42,l:1.4,look:0,dodge:0,
   y:0,vy:0,nose:0,roll:0,act:'',time:0,rest:3+i*2,breath:i*1.7,spin:0,peek:0,wet:true}));
 const lead=L[0],mates=L.slice(1);
@@ -214,7 +215,7 @@ function swim(dt,t){
     turnAt=11+R()*8;
     const q=mates[Math.floor(R()*Math.min(most-1,mates.length))];
     if(!top&&!D.dry)q.peek=8;
-    else if(q.calf||R()<.4)q.spin=q.spin||.001
+    else if(q.calf)q.spin=q.spin||.001 // only the calf plays like that (Tyler, Jan 2 2027)
   }
   const fx=Math.sin(lead.yaw),fz=Math.cos(lead.yaw);
   for(const q of L){
@@ -258,7 +259,7 @@ function swim(dt,t){
       const l=v.length()||.01;
       if(l<r)q.p.addScaledVector(v,Math.min(r-l,dt*9)/l)
     }
-    if(q.spin&&(q.spin+=dt/2.6)>=1)q.spin=0;
+    if(q.spin&&(q.spin+=dt/ROLL)>=1)q.spin=0;
     lift(q,dt,t);
     // the show: one at a time, and only where there is room
     if(top&&mode=='with'&&!q.act&&(q.rest-=dt)<0&&L.filter(o=>o.act).length<2){

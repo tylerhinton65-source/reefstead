@@ -109,24 +109,37 @@ const gorge=(x,z)=>w2[1]<.3?0:14*ss(.3,.75,w2[1])*ss(.062,.026,Math.abs(fb(x*.00
 // the giant dunes of the Long Sands (js/dunes.js): valleys between them, never higher ground (w2 is fresh from raw).
 // Clearings for building, home and the small old places keep their level, with a slope of sand down from them
 const ROOMY=32; // how wide that slope is
-function duny(x,z,w=w2){
+function duny(x,z,w=w2,i=0){ // i: which region
   const q=Math.hypot(x,z);
-  if(w[0]<.5||q<165)return 0;
-  let k=ss(.5,.8,w[0])*ss(165,215,q);
+  if(w[i]<.5||q<165)return 0;
+  let k=ss(.5,.8,w[i])*ss(165,215,q);
   clearing(x,z);
   for(const c of fl)k=Math.min(k,cl((Math.hypot(x-c.x,z-c.z)-c.r*.9)/ROOMY,0,1));
   for(const b of NOOKKIT.L)if(Math.abs(b.x-x)<90&&Math.abs(b.z-z)<90)k=Math.min(k,cl((Math.hypot(x-b.x,z-b.z)-b.r-6)/ROOMY,0,1));
   return k>0?k*(2-k):0
 }
 const dune=(x,z)=>{const k=duny(x,z);return k?k*DUNES.cut(x,z):0};
-const H=(x,z,h0)=>CRAGS.UNDERPASS.dig(x,z,lower(x,z,heightBefore(x,z,h0,2)));
+// the dales of Turtle Meadows and the round tops of Ember Ridge (js/meadow.js), the same way. The yard of bones keeps its ground
+const YARD=PLACES.list.bones.at;
+function roll(x,z){
+  if(w2[2]>=.5){
+    const k=duny(x,z,w2,2)*ss(125,170,Math.hypot(x-YARD[0],z-YARD[1]));
+    return k?k*MEADOW.cut(x,z):0
+  }
+  if(w2[3]<.3)return 0;
+  const u=Math.abs(fb(x*.013+3,z*.013,6)*2-1);
+  return u<.2?w2[3]*MEADOW.blunt(u)*ss(.2,.12,u):0
+}
+const H=(x,z,h0)=>CRAGS.UNDERPASS.dig(x,z,lower(x,z,heightBefore(x,z,h0,3)));
+// without the hills of Turtle Meadows, which came on Jan 2 2027
+const heightDunes=(x,z,h0)=>CRAGS.UNDERPASS.dig(x,z,lower(x,z,heightBefore(x,z,h0,2)));
 // without the dunes, which came on Jan 1 2027
 const heightSmooth=(x,z,h0)=>lower(x,z,heightBefore(x,z,h0,1));
 // without the ditch for the cave between the two holes, so that nothing else in the reef moves
 const undug=(x,z,h0)=>lower(x,z,heightBefore(x,z,h0,2));
 // without the gorge, which came on Dec 31 2026
 const heightFlat=(x,z,h0)=>lower(x,z,heightBefore(x,z,h0));
-function heightBefore(x,z,h0,deep){const q=Math.hypot(x,z);if(q<=HOME)return h0;let h=raw(x,z);if(deep)h-=gorge(x,z)+(deep>1?dune(x,z):0);const f=clearing(x,z);if(f)h=mix(h,f[1].y+(no(x*.09,z*.09,40)-.5)*.5,f[0]);if(q>CORE){h=pad(x,z,h);const o=FLATS.near(x,z);if(o)h=mix(h,o[1].y+(no(x*.09,z*.09,40)-.5)*.5,o[0])}if(q>EDGE-22)h+=ss(EDGE-22,EDGE+46,q)*(50-Math.min(h,20)*.5)*(.7+.6*fb(x*.03,z*.03,41));return q<OUT?mix(h0,h,ss(HOME,OUT,q)):h}
+function heightBefore(x,z,h0,deep){const q=Math.hypot(x,z);if(q<=HOME)return h0;let h=raw(x,z);if(deep)h-=gorge(x,z)+(deep>1?w2[0]>=.5||deep<3?dune(x,z):roll(x,z):0);const f=clearing(x,z);if(f)h=mix(h,f[1].y+(no(x*.09,z*.09,40)-.5)*.5,f[0]);if(q>CORE){h=pad(x,z,h);const o=FLATS.near(x,z);if(o)h=mix(h,o[1].y+(no(x*.09,z*.09,40)-.5)*.5,o[0])}if(q>EDGE-22)h+=ss(EDGE-22,EDGE+46,q)*(50-Math.min(h,20)*.5)*(.7+.6*fb(x*.03,z*.03,41));return q<OUT?mix(h0,h,ss(HOME,OUT,q)):h}
 const embers=clears.filter(c=>R[c.k].id=='ember'),vents=embers.filter(c=>c.old).slice(0,4).concat(embers.filter((c,i)=>!c.old&&i%3==0)).map(c=>({x:Math.round(c.x+c.r*.35),z:Math.round(c.z-c.r*.3)}));
 // grass grows in thick patches with bare sand between, never as a thin sprinkle
 const grass=(x,z,y,v)=>ss(.3,.52,Math.max(lush(x,z,y,v),api.lawn?api.lawn(x,z)*(1-(flat(x,z)?.[0]||0)):0)+(no(x*.45,z*.45,44)-.5)*.16)*cool(x,z)*(api.bare?api.bare(x,z):1);
@@ -144,7 +157,7 @@ const turf=(c,x,z,y,sl,w)=>{
 const GREEN=new T.Color('#6c8a34'),PALE=new T.Color('#d9cda6');
 const lush=(x,z,y,v)=>{const q=Math.hypot(x,z);if(q<HOME)return v;const c=ATLANTIS.lush(x,z);if(c>=0)return c;const c2=HARBOR.lush(x,z);if(c2>=0)return c2;const c3=BABYLON.lush(x,z);if(c3>=0)return c3;weigh(x,z);let g=0;for(let i=0;i<6;i++)g+=W[i]*R[i].grass;const f=flat(x,z);let n=ss(.62-g*.42,.8-g*.42,f1(x*.045+60,z*.045))*Math.min(1,g*1.1);if(g>.9)n=Math.max(n,.2+.78*no(x*.06,z*.06,42));if(f)n*=1-.72*f[0];n*=ss(-34,-20,y)*(1-ss(20,30,y))*CARRIER.lawn(x,z);return mix(v,n,ss(HOME,OUT-10,q))};
 
-const api={H,undug,heightBefore,heightFlat,heightSmooth,R,regionAt,grass,homeGrass,turf,clears,vents,hot:vents,EDGE,air:false,region:null};let X=null,seen=new Set,cur=null,said=0,inView=0;
+const api={H,undug,heightBefore,heightFlat,heightSmooth,heightDunes,R,regionAt,grass,homeGrass,turf,clears,vents,hot:vents,EDGE,air:false,region:null};let X=null,seen=new Set,cur=null,said=0,inView=0;
 const col=c=>new T.Color(c),tmp=col('#fff');
 /* ---------- plants and rocks ---------- */
 const leafG=(L,w,n,cu)=>{const g=new T.PlaneGeometry(1,1,1,n),p=g.attributes.position;for(let i=0;i<p.count;i++){const u=p.getX(i)*2,t=p.getY(i)+.5;p.setXYZ(i,u*w*Math.pow(S(Math.min(1,t+.08)*PI*.92),.7),t*L*C(cu*t*.6),t*t*L*cu*.7+S(t*11+u)*w*.35)}g.computeVertexNormals();return g};
@@ -699,7 +712,7 @@ api.ores=ORES;
 // the squares you have explored, oldest first. api.saw goes up when another game is loaded, so the fog knows to start again
 api.seen=()=>seen;
 api.saw=0;
-api.dump=()=>({seen:[...seen],low:3});api.load=d=>{seen=new Set(d&&d.seen||[]);cur=null;api.saw++};
+api.dump=()=>({seen:[...seen],low:4});api.load=d=>{seen=new Set(d&&d.seen||[]);cur=null;api.saw++};
 api.pads=pads;
 // for oases.js, which plants gardens in these squares
 api.flatAt=(x,z)=>{const f=flat(x,z);return f?f[0]:0};

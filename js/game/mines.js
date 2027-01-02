@@ -26,8 +26,7 @@ const NEAR=(()=>{
 
 const MINES=(()=>{
 const TUNE={
-  each:90,    // seconds for one piece with no power
-  power:3,    // how much faster with power
+  each:30,    // seconds for one piece. Without power it stands still (Tyler, Jan 2 2027: "lets make it not dig at all")
   work:2,     // and with someone working there
   lv:[1,2,3], // and how much faster after no, one and two upgrades
   up:[[30,23,12],[90,68,40]], // what each upgrade costs, in iron, sand and copper
@@ -37,7 +36,7 @@ const TUNE={
 const list=()=>city.b.filter(b=>b.t=='mine');
 const KINDS=[...RK,'glass'],kind=b=>KINDS[clamp((b.p||1)-1,0,3)],named=b=>RN[kind(b)].toLowerCase();
 const fed=b=>POWER.on(b)||CARGO.serves(b); // a cargo drone charges the mine it serves
-const rate=b=>(fed(b)?TUNE.power:1)*(b.busy>0?TUNE.work:1)*TUNE.lv[b.lv||0]*(b.p==4?GLASS.SLOW:1)/TUNE.each;
+const rate=b=>(fed(b)?1:0)*(b.busy>0?TUNE.work:1)*TUNE.lv[b.lv||0]*(b.p==4?GLASS.SLOW:1)/TUNE.each;
 
 /* ---- the deposits, drawn like the rocks: solid when big, and gone where something is built ---- */
 for(const d of DEPOSITS.L){
@@ -195,7 +194,7 @@ function step(dt){
     b.busy=Math.max(0,(b.busy||0)-dt);
     if(v)dig(b,dt);
     // the drill turns as fast as it digs, and rises and falls a little
-    b.spin=mix(b.spin||0,v*TUNE.each*.55/(1+(b.lv||0)*.5),Math.min(1,dt*2));
+    b.spin=mix(b.spin||0,v*TUNE.each*1.65/(1+(b.lv||0)*.5),Math.min(1,dt*2));
     b.turn=((b.turn||0)+b.spin*dt)%(PI*2);
     const d=b.g.userData.an[0][0],p=b.g.userData.pile;
     d.rotation.y=b.turn;
@@ -223,10 +222,13 @@ const waits=b=>{
   return`. ${n} of ${TUNE.hold} ${n==1?'piece waits':'pieces wait'} here${full(b)?', so it rests':''}. `+
     (some?'All drones are busy. Another warehouse brings more of them: a small one has 3, a big one 6.':'No drone comes for it: they need a warehouse to land on. Build a Small warehouse, or swim by and take it.')
 };
-const text=b=>`Level ${(b.lv||0)+1} of 3. Digs ${perMin(b)} ${named(b)} a minute${b.p==4?'.'+GLASS.text(b):served(b)?full(b)?`. Your stores are full of ${named(b)}, so it rests. Another warehouse makes room.`:'. Drones bring it to your warehouse.':waits(b)}`+(b.busy>0?' Someone is working here, so it goes twice as fast.':'')+(fed(b)?'':' It has no power. With power it digs three times faster: put a pylon between it and your base, or a turbine beside it.')+more(b);
+// how to get power to one, in words for what you can build already
+const cure=()=>TECH.no('pylon')?`Put ${POWER.word()} beside it, or build closer to it.`:'Place a power pylon between it and your base.';
+const text=b=>!fed(b)?`Level ${(b.lv||0)+1} of 3. It has no power, so it isn't digging. ${cure()}${b.bin&&b.p!=4?` ${b.bin} of ${TUNE.hold} ${b.bin==1?'piece waits':'pieces wait'} here.`:''}${more(b)}`:
+  `Level ${(b.lv||0)+1} of 3. Digs ${perMin(b)} ${named(b)} a minute${b.p==4?'.'+GLASS.text(b):served(b)?full(b)?`. Your stores are full of ${named(b)}, so it rests. Another warehouse makes room.`:'. Drones bring it to your warehouse.':waits(b)}`+(b.busy>0?' Someone is working here, so it goes twice as fast.':'')+more(b);
 const more=b=>{
   const n=b.lv||0,c=TUNE.up[n];
-  return c?` An upgrade takes it from ${perMin(b)} to ${Math.round(perMin(b)*TUNE.lv[n+1]/TUNE.lv[n]*10)/10} a minute, for ${c.map((v,i)=>v+' '+RK[i]).concat(n==1&&HAUL.words('mine2')||[]).join(', ').replace(/, (?=[^,]*$)/,' and ')}.`:' It is as big as mines get.'
+  return c?` An upgrade ${fed(b)?`takes it from ${perMin(b)} to ${Math.round(perMin(b)*TUNE.lv[n+1]/TUNE.lv[n]*10)/10} a minute`:'makes it dig faster'}, for ${c.map((v,i)=>v+' '+RK[i]).concat(n==1&&HAUL.words('mine2')||[]).join(', ').replace(/, (?=[^,]*$)/,' and ')}.`:' It is as big as mines get.'
 };
 
 /* ---- upgrades ---- */
@@ -256,7 +258,7 @@ function upgrade(b){
   G.said.mineup=1;
   resHud();
   save();
-  say(`Your ${named(b)} mine is level ${b.lv+1} now. It digs ${perMin(b)} a minute`);
+  say(`Your ${named(b)} mine is level ${b.lv+1} now. ${fed(b)?`It digs ${perMin(b)} a minute`:'It needs power to dig'}`);
   if(sel==b)selCard();
   return true
 }
@@ -307,5 +309,5 @@ const dump=()=>{
   const L=city.b.map((b,i)=>[i,b.lv||0]).filter(q=>q[1]);
   return L.length?{mu:L}:{}
 };
-return{TUNE,list,kind,named,fed,rate,bad,marks,snapTo,placed,pile,bundle,served,full,take,empty,step,skip,text,load,dump,upgrade,price,buttons}
+return{TUNE,cure,list,kind,named,fed,rate,bad,marks,snapTo,placed,pile,bundle,served,full,take,empty,step,skip,text,load,dump,upgrade,price,buttons}
 })();

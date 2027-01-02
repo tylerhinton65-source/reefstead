@@ -5,7 +5,8 @@
    two seconds, or a colonist does it. Nobody gets hurt and no building is lost.
    fuse: NO LONGER HAPPENS (Tyler, Jan 1 2027: "Can you remove the fuse box issue?"). TUNE.fuses brings it back; a save with one just runs.
      A fuse box on a wall sparks and the lights there flicker. If it blows, everything on that power goes dark.
-   current: a strong current is coming. Tie the building down and it holds. If not, it stops working, and mending costs a little. */
+   current: a strong current is coming. Tie the building down and it holds. If not, it stops working, and mending costs a little.
+     Never a solar panel (Tyler, Jan 1 2027: "lets take out the currents taking out solar panels"). One that is broken in a save is whole again. */
 const TROUBLE=(()=>{
 const TUNE={
   fuses:false,
@@ -13,11 +14,11 @@ const TUNE={
   help:45,                            // seconds before a colonist goes
   work:2,                             // seconds to put it right
   gust:26,                            // how long the current blows
-  mend:{turbine:[2,0,0],solar:[2,1,0],solarbig:[4,2,1],mine:[2,0,0]}, // iron, sand, copper to mend it, or whatever you have left of that
+  mend:{turbine:[2,0,0],mine:[2,0,0]}, // iron, sand, copper to mend it, or whatever you have left of that
   low:75                              // warn this many seconds before batteries run empty
 };
 let now=null,last='',gust=0,creak=0,shut=false;
-const NAME={turbine:'turbine',solar:SOLARKIT.word,solarbig:'solar array',mine:'mine'};
+const NAME={turbine:'turbine',mine:'mine'};
 const hurt=()=>now&&now.state=='on';
 
 /* ---- what the rest of the game asks ---- */
@@ -61,7 +62,10 @@ function start(kind,on){
 function turn(leak){
   const L=['leak','fuse','current'].filter(k=>k!=last&&(k!='fuse'||TUNE.fuses)).map(k=>[R(),k]).sort((a,b)=>a[0]-b[0]);
   for(const[,k]of L)if(k=='leak'?leak():start(k)){last=k;return true}
-  return false
+  // it is the current's turn, but nothing here minds one: a quiet spell, and a leak may come after it
+  last='';
+  LEAKS.rest();
+  return true
 }
 
 /* ---- words ---- */

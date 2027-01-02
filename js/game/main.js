@@ -9,7 +9,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...CARRY.dump(),...CARGO.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...WEATHER.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...TRAPS.dump(),...PINS.dump(),...WARM.dump(),...PONY.dump(),...WEAR.dump(),...GUIDE.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...CARRY.dump(),...CARGO.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...WEATHER.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...REGROW.dump(),...TRAPS.dump(),...PINS.dump(),...WARM.dump(),...PONY.dump(),...WEAR.dump(),...GUIDE.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),...FOOD.dump(),...SEEDS.dump(),inv:INV.dump(),...SUPPORT.dump(),...CAMP.dump(),...VISIT.dump()}:{}),
@@ -80,10 +80,11 @@ function load(s){
   TOOLBAR.reset();
   INV.reset(s.inv);
   ores.L.forEach(o=>o.hp=fullOf(o));
+  REGROW.load(s);
   while(city.b.length)dropB(city.b[0]);
   loadBase(s.base,s.dm==1,!s.cn); // cn: the corners of a dome are what the save says (domes.js, cornered)
-  // low: 1 without the hills round home, 2 with the gorge in the Tall Kelp too, 3 with the dunes of the Long Sands
-  if(!(s.wl?.low>2))settleItems([groundBefore,groundFlat,groundSmooth][s.wl?.low||0]);
+  // low: 1 without the hills round home, 2 with the gorge in the Tall Kelp too, 3 with the dunes of the Long Sands, 4 with the hills of Turtle Meadows
+  if(!(s.wl?.low>3))settleItems([groundBefore,groundFlat,groundSmooth,groundDunes][s.wl?.low||0]);
   PLACES.load(s.pl||{seen:[],got:[]});
   WILDS.load(s.wl);
   VEIL.load(s);
@@ -347,7 +348,7 @@ function step(dt){
   HERDS.step();
   CRAG.step();
   const low=D.on||!!ride;
-  shells.visible=ferns.visible=low;
+  shells.visible=farShells.visible=ferns.visible=low;
   PASTURE.g.visible=low||!coarse;
   baseStep(dt,t);
   POWER.step(dt,t);
