@@ -74,7 +74,7 @@ const got=(t,no)=>{
   $('got').className=no?'no':'';
   $('got').style.opacity=1;
   clearTimeout(gotT);
-  gotT=setTimeout(()=>$('got').style.opacity=0,no?1700:1100)
+  gotT=setTimeout(()=>$('got').style.opacity=0,Math.max(no?1700:1100,t.length*55)) // long ones, like what the crate held, stay long enough to read
 };
 // a piece you try to use out in the sea, but can't have yet: a few words in the middle of the screen (Tyler, Dec 30 2026)
 const stopped=t=>{

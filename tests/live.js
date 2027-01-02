@@ -59,7 +59,7 @@ function watcher(){
     W.moves=(W.moves||0)+1;
     const g=H(x,z);
     if(y<g-.15&&!BELOW.deep)put('ground',key(),{p:[x,y,z].map(q=>+q.toFixed(1)),deep:+(g-y).toFixed(2),r:+r.toFixed(2)});
-    else if(solidAt(x,y,z)&&solidAt(was[0],was[1],was[2]))put('wall',key(),{p:[x,y,z].map(q=>+q.toFixed(1)),deep:0,r:+r.toFixed(2)})
+    else if(solidAt(x,y,z)&&solidAt(was[0],was[1],was[2])&&solidAt(x,y,z).t!='mine')put('wall',key(),{p:[x,y,z].map(q=>+q.toFixed(1)),deep:0,r:+r.toFixed(2)})
   };
   W.movers=()=>{
     scene.updateMatrixWorld();
@@ -72,6 +72,8 @@ function watcher(){
       if(o.isInstancedMesh){
         if(o.instanceMatrix.usage==THREE.StaticDrawUsage&&o.instanceMatrix.version<3)return;
         if(store.v===o.instanceMatrix.version)return;store.v=o.instanceMatrix.version;
+        if(store.n!==o.count)before=[],store.length=0; // somebody came into view or left it, and the rest moved up
+        store.n=o.count;
         for(let i=0;i<Math.min(o.count,400);i++){o.getMatrixAt(i,m);m.premultiply(o.matrixWorld);const s=m.getMaxScaleOnAxis();if(s<.01){store[i]=null;continue}v.copy(S.center).applyMatrix4(m);look(o,i,v.x,v.y,v.z,S.radius*s,store)}
       }else{const s=o.matrixWorld.getMaxScaleOnAxis();if(s<.01)return;v.copy(S.center).applyMatrix4(o.matrixWorld);look(o,0,v.x,v.y,v.z,S.radius*s,store)}
     });
@@ -85,7 +87,10 @@ function watcher(){
   // people indoors
   W.people=()=>{for(const c of COLONY.L){const p=c.p;if(!p||c.out||c.swim)continue;const k=(c.speed>.05?'walks':c.pose||'stands');
     if(!/walk|stand/.test(k)||c.up)continue;
-    if(!canStand(p.x,p.z,p.y)){const n=base.it.filter(q=>Math.abs(q.y-p.y)<1.3).map(q=>[Math.hypot(q.x-p.x,q.z-p.z),q.t]).sort((a,b)=>a[0]-b[0])[0];const e=cellAt(p.x,p.y+.2,p.z);put('person',k+' '+(e?'in '+e.m.t+' near '+(n?n[1]:'nothing'):'outside any room'),{p:[p.x,p.y,p.z].map(q=>+q.toFixed(2)),who:c.w&&c.w.id,d:n&&+n[0].toFixed(2)})}}};
+    // in an elevator, or the middle of them inside a piece of furniture
+    if(base.it.some(q=>ITEMS[q.t].lift&&Math.hypot(q.x-p.x,q.z-p.z)<1.6))continue;
+    const e=cellAt(p.x,p.y+.3,p.z),q=base.it.find(q=>{const d=ITEMS[q.t];return!(d.flat||d.wall||q.link||q.out&&!d.solidIn)&&Math.abs(q.y-p.y)<.9&&inRect(q,p.x,p.z,-.06)});
+    if(q||!e)put('person',k+' '+(q?'through '+q.t:'outside any room'),{p:[p.x,p.y,p.z].map(q=>+q.toFixed(2)),who:c.w&&c.w.id,to:c.spot&&c.spot.pose})}};
   // words
   const now={},log=W.words=[];
   W.read=()=>{
