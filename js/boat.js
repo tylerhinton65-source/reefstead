@@ -188,7 +188,7 @@ function platform(k){
     for(let i=0;i<5;i++)rb(k,.4,.03,.09,.015,.93,-.08-i*.25,BACK-.945-i*.018,TEAK,0,0,29);
     rb(k,3.72,.05,.03,.01,0,.075,BACK-.87,SNOW);
     // fins left ready, the blades toward the sea: the same ones you wear, in the boat's orange
-    k.at(-.45,.088,BACK-.375,PI+.22,()=>GEARKIT.fins(k,{blade:'#ee6a3c',deep:'#b9432a',trim:'#f0b429',cell:.0085}));
+    k.at(-.45,.088,BACK-.375,PI+.22,()=>GEARKIT.fins(k,{blade:'#ee6a3c',deep:'#b9432a',trim:'#f0b429',cell:.0095}));
   })
 }
 

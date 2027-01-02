@@ -553,9 +553,10 @@ function fins(k,{blade=TEAL,deep='#1d6f7d',trim=CORAL,cell=.0072}={}){
     const shoe=(x,y,z)=>{
       let d=limb(x*.86,y,z,[0,.058,-.2],[0,.05,.02],.052,.05,1);
       d=smin(d,limb(x*.8,y,z,[0,.045,.0],[0,.036,.1],.047,.026,1),.04);
-      d=Math.max(d,-limb(x*.86,y,z,[0,.07,-.26],[0,.056,.02],.043,.038,1),.008-y);
-      // the heel is cut away on top
-      return Math.max(d,(y-.075)-(z+.2)*.42)
+      // cut away on top and straight at the back of the heel, then hollowed out. Soft edges: a sharp rim comes out ragged
+      const soft=(a,b,r)=>-smin(-a,-b,r);
+      d=soft(d,Math.max(((y-.078)-(z+.2)*.42)*.92,-.208-z),.008);
+      return Math.max(soft(d,-limb(x*.86,y,z,[0,.068,-.26],[0,.046,.01],.037,.032,1),.012),.008-y)
     };
     skin(k,shoe,[-.085,0,-.28],[.085,.13,.15],cell,(x,y,z)=>A.set(RUBBER).multiplyScalar(y<.02?.75:.95+.14*noise(x*160,y*160,z*160)),{k:GLOSS});
     for(let i=0;i<4;i++)hose(k,[-1,-.6,0,.6,1].map(u=>{const z=-.02+i*.024;let y=.14;const x=u*.036;for(let q=0;q<40;q++){const d=shoe(x,y,z);y-=Math.max(d*.8,.0003);if(d<.0005)break}return[x,y+.0008,z]}),.0032,i==1?trim:INK,{n:6});
