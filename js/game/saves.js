@@ -426,7 +426,13 @@ const SAVES=(()=>{
     G.grab=false;
     since=performance.now()
   }
+  // paused by the game itself, with the reason as the title: after a film you may be away from the computer (shots.js)
+  function rest(why){
+    pause();
+    if(paused())words(why,'Back to your game')
+  }
   function resume(){
+    words('Paused','Resume');
     $('menu').hidden=$('saves').hidden=$('svAt').hidden=true;
     if(relock&&!menuUp)lock()
   }
@@ -482,5 +488,5 @@ const SAVES=(()=>{
     if(esc)listUp?$('saves').hidden=true:home&&!optionsUp()||resume();
     else if(e.code=='KeyP'&&!listUp&&(!home||optionsUp()))resume()
   },true);
-  return{clock,get played(){return played},auto,pack,restore,write,play,fresh,open,list,menu,hideMenu,backdrop,held,paused,pause,resume,retake,goHome,borrow,get cur(){return cur}}
+  return{clock,get played(){return played},auto,pack,restore,write,play,fresh,open,list,menu,hideMenu,backdrop,held,paused,pause,rest,resume,retake,goHome,borrow,get cur(){return cur}}
 })();

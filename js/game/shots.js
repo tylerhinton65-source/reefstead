@@ -1024,7 +1024,7 @@ async function film(which,live,to){
   save();
   mine=dump();
   const quality=level;
-  let q=null,end='';
+  let q=null,end='',good=false;
   const missed=[];
   halt=false;
   api.on=api.rush=true;
@@ -1075,6 +1075,7 @@ async function film(which,live,to){
       const S=LIST[which[0]],name=LIST[which.at(-1)].no==S.no?`${S.no} ${S.name}`:'new shots',b=await q.done();
       api.last=b;
       save9(b,`${GAMENAME} - ${name}.mkv`);
+      good=true;
       end='The video is ready. You are back in your own game.'+(missed.length?'\nMissing, tell Claude: '+missed.join(', '):'')
     }else if(missed.length)throw Error(missed.join(', '));
     else end='You are back in your own game.'
@@ -1118,7 +1119,9 @@ async function film(which,live,to){
     tell('');
     api.on=api.rush=false;
     awake(false);
-    if(end)say(end)
+    if(end)say(end);
+    // nobody watches while it films, so the game waits: else your air runs out before you are back (Tyler, Jan 1 2027)
+    if(!to)SAVES.rest(good?'Your film is saved':'The film is over')
   }
 }
 function cancel(){halt=true}
