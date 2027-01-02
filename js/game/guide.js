@@ -641,6 +641,14 @@ function goal(near=true){
   return line=[t,(at+k)/L.length*100]
 }
 function paint(q){
+  if(q&&q[2]){ // the finds of a landmark (TECH.hunt)
+    box.classList.add('guide');
+    box.classList.remove('won');
+    box.classList.toggle('long',q[0].length>52);
+    if(head.textContent!='Main objective:')head.textContent='Main objective:';
+    if(tip.textContent!=q[2].trim())tip.textContent=q[2].trim();
+    return
+  }
   const s=q&&q==line&&q[0]&&(co?{tip:()=>co[1]}:now());
   box.classList.toggle('guide',!!s);
   if(!s)return;
