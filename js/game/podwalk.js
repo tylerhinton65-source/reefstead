@@ -181,7 +181,7 @@ function inPod(dt){
   p.y=b.y+MAT[1]+up*.6;
   if(!up)podFeet+=sp*dt;
   podCam(Math.abs(Math.sin(podFeet*2.1))*.03*Math.min(1,sp/2)+Math.sin(U.uT.value*.8)*.006);
-  $('sDep').textContent=toFeet(62-b.y,1);
+  $('sDep').textContent=depthText(b.y);
   podAim(b);
   if(hold){const a=aimSpot();if(Math.round(a.x)!=hold.x||Math.round(a.z)!=hold.z||a.no!=hold.no)moveHold(a.x,a.z,a.no)}
 }
