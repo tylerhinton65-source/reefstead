@@ -351,7 +351,7 @@ function storyGoal(){
     const near=!D.on||GUIDE.home(140),
       // a new piece can take the place of your only door, long after the step about doors
       shut=near&&base.m.length&&!['room','door'].includes(GUIDE.at)&&FIX.sealed().length?[FIX.NODOOR()+FIX.HOWDOOR(),100]:null,
-      // mending something can wait until you are back: far out it would hide what you came for
+      // a fuse box can wait until you are back: far out it would hide what you came for
       first=LEAKS.goal()||(near||GUIDE.home(300))&&TROUBLE.goal()||NEEDS.urgent()||shut||TECH.hunt()||GUIDE.goal(near)||near&&TOOLBAR.goal(w);
     if(first)return first;
     // what to build next is for when you are at home. Out exploring, only what you can do out there
