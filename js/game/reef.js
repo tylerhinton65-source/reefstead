@@ -195,7 +195,7 @@ const pebbles=far=>{
   return k.geo()
 };
 const shells=carpet(pebbles(false),mShell,coarse?500:1600,coarse?20:30,3,true);
-const farShells=carpet(pebbles(true),mShell,coarse?700:5200,STONES,6,true,undefined,true);
+const farShells=carpet(pebbles(true),mShell,coarse?700:5200,STONEWIDE,6,true,undefined,true);
 let farGrass=null; // set by pasture.js
 // how high something in the reef reaches
 const topOf=(d,q)=>{const g=d.im.geometry;if(!g.boundingBox)g.computeBoundingBox();return q.m?1e9:q.y+g.boundingBox.max.y*q.s};
