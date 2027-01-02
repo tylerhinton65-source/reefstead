@@ -458,7 +458,8 @@ function tomb(k){
   // the shape of a mummy's case: narrow feet, wide shoulders, round head. The feet are towards +z
   const s=(m,b)=>{const q=new T.Shape,P=[[.34,-1.6],[.42,-1.55],[.5,-.2],[.72,.62],[.62,.86],[.36,.98],[.42,1.25],[.3,1.55],[0,1.66]].map(([x,z])=>[x*m,z*m+(m<1?b:0)]);
     q.moveTo(-P[0][0],P[0][1]);q.lineTo(P[0][0],P[0][1]);
-    q.splineThru(P.slice(1).map(a=>new T.Vector2(...a)));
+    q.lineTo(...P[1]);
+    q.splineThru(P.slice(2).map(a=>new T.Vector2(...a)));
     q.splineThru(P.slice(1,-1).reverse().map(a=>new T.Vector2(-a[0],a[1])));
     q.lineTo(-P[0][0],P[0][1]);return q};
   const ex=(m,h,r,y,c,l)=>lay(new T.ExtrudeGeometry(s(m,0),{depth:h,bevelEnabled:true,bevelSize:r,bevelThickness:r,bevelSegments:4,curveSegments:8}),c,l,y);

@@ -18,7 +18,7 @@ const round=(n,f,a0=0)=>{for(let i=0;i<n;i++){const a=a0+i/n*TAU;f(a,S(a),C(a),i
 // a small screw: GEARKIT's has more corners than you can see here
 const bolt=(k,p,dir,r,c=STEEL)=>{
   const q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(...dir).normalize());
-  turn(k,[[0,r*.2],[r*.4,r*.5],[r*.8,r*.5],[r,-r*.3]],c,{n:9,soft:1,k:METAL,m:new T.Matrix4().compose(new T.Vector3(...p),q,new T.Vector3(1,1,1))})
+  turn(k,[[r,-r*.3],[r*.8,r*.5],[r*.4,r*.5],[0,r*.2]],c,{n:9,soft:1,k:METAL,m:new T.Matrix4().compose(new T.Vector3(...p),q,new T.Vector3(1,1,1))})
 };
 // draw in a space of its own
 const within=(k,M,f)=>{const o=k.o;k.o=o.clone().multiply(M);f();k.o=o};

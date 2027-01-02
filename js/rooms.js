@@ -60,21 +60,23 @@ const bolts=(k,n,w,h,x,y,z)=>k.fine(()=>{
 
 /* a frame round a doorway, standing on the floor: the opening is w by h with corners r, t is how wide the frame is, d how deep */
 function doorFrame(k,w,h,r,t,z,d,c,kind,g=0,e=0){
-  const s=new T.Shape,a=w/2,b=a+t,R=r+t,H=h+t;
-  s.moveTo(-b,-.02);
-  s.lineTo(-a,-.02);
+  // drawn at the size of its front, and the soft edge grows out from there: the other way round the thin front folds over itself
+  w+=e*2;h+=e;r+=e;t-=e*2;
+  const s=new T.Shape,a=w/2,b=a+t,R=r+t,H=h+t,y=e-.02;
+  s.moveTo(-b,y);
+  s.lineTo(-a,y);
   s.lineTo(-a,h-r);
   s.absarc(-a+r,h-r,r,PI,PI/2,true);
   s.lineTo(a-r,h);
   s.absarc(a-r,h-r,r,PI/2,0,true);
-  s.lineTo(a,-.02);
-  s.lineTo(b,-.02);
+  s.lineTo(a,y);
+  s.lineTo(b,y);
   s.lineTo(b,H-R);
   s.absarc(b-R,H-R,R,0,PI/2);
   s.lineTo(-b+R,H);
   s.absarc(-b+R,H-R,R,PI/2,PI);
   s.closePath();
-  k.add(new T.ExtrudeGeometry(clean(s,20),{depth:d-e*2,bevelEnabled:e>0,bevelSize:e,bevelThickness:e,bevelOffset:-e,bevelSegments:3,curveSegments:20}),c,g,k.m(0,0,z+e),kind)
+  k.add(new T.ExtrudeGeometry(clean(s,20),{depth:d-e*2,bevelEnabled:e>0,bevelSize:e,bevelThickness:e,bevelSegments:3,curveSegments:20}),c,g,k.m(0,0,z+e),kind)
 }
 // a metal block on the wall that a pipe goes into, so that none of them just stops
 const socket=(k,x,y,z)=>k.rb(.13,.15,.15,.02,x,y,z-.065,STL,0,0,2);

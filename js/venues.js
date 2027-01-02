@@ -177,7 +177,7 @@ ITEMS.ltable={n:'Long table',w:2.4,d:1.75,h:.95,act:'Sit',seat:[0,.5,.64,PI],eat
     k.rb(2.3,.05,.3,.03,0,.47,s*.64,OAK,0,0,WOOD);
     for(const x of[-.95,.95])k.rb(.05,.45,.26,.02,x,.225,s*.64,WALNUT,0,0,WOOD)
   }
-  k.bx(1.8,.04,.05,0,.36,0,WALNUT,0,0,0,0,WOOD);
+  k.bx(2.14,.04,.05,0,.37,0,WALNUT,0,0,0,0,WOOD);
   k.rb(2.2,.008,.24,.004,0,.774,0,CLAY,0,0,CLOTH);
   k.fine(()=>{
     for(const x of[-.78,0,.78])for(const s of[-1,1]){plate(k,x,.772,s*.23,s>0?CREAM:AQUA);mug(k,x+.2,.772,s*.2,[NAVY,CLAY,PINE][(x+1.6|0)%3]);k.bx(.012,.006,.16,x-.17,.775,s*.23,STEEL,0,0,0,0,METAL)}

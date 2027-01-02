@@ -116,7 +116,7 @@ function watcher(){
     D.p.set(X,Math.min(58,Math.max(H(X,Z)+up,-900)),Z);D.v.set(0,0,0);D.yaw=Math.atan2(X-x,Z-z);D.pit=-.1;G.air=99;cam.position.copy(D.p)})}
 }
 
-const PLACES_=['outpost','galleon','wreck','harbor','babylon','bones','arch','cave','ring'];
+const PLACES_=['outpost','galleon','wreck','harbor','babylon','bones','arch','cave','ring','atlantis'];
 const SCENES={
   home:s=>`WATCH.round(0,0,45,${s});WATCH.round(40,-30,30,${s})`,
   ...Object.fromEntries(PLACES_.map(t=>[t,s=>`const b=PLACES.sites.find(b=>b.t=='${t}');if(!b)return 'no such place';WATCH.round(b.x,b.z,PLACES.list[b.t].r*.8,${s},8);WATCH.round(b.x,b.z,PLACES.list[b.t].r*.4,${s},14)`])),

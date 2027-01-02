@@ -123,6 +123,7 @@ function bell(k){
   k.add(lathe([[1.62,FLOOR],[1.24,.74],[1.22,.8],[1.24,.84],[1.66,.84]].slice(1),40,PI*.5,PI),COR,0,null,17);
   k.add(lathe([[1.27,FLOOR],[1.27,.76]].reverse(),40,PI*.5,PI),PET);
   k.la([[0,3.3],[.3,3.32],[.36,3.4],[.34,3.46]],0,0,0,WARM,1,30);
+  k.cy(.03,.03,.35,0,3.475,0,STL,0,12);
   k.fine(()=>{for(const a of[2.1,PI,-2.1])k.to(.31,.03,S(a)*1.5,1.98,C(a)*1.5,WOOD,0,0,a,TAU,28)});
   k.indoor=false
 }
@@ -162,7 +163,7 @@ function boat(k){
   // its flat back, the deck and a rubber edge
   sheet(k,(u,v)=>{const[x,y]=side(u,BACK);return[x*v,rail(BACK)+(y-rail(BACK))*v,BACK]},40,4,NAVY,21);
   k.indoor=true; // above the water: no algae on it
-  sheet(k,(u,v)=>{const z=along(v);return[(u-.5)*2*(beam(z)-.05),rail(z)-.28,z]},4,40,WOOD,16,true);
+  sheet(k,(u,v)=>{const z=along(v);return[(u-.5)*2*(beam(z)-.05),rail(z)-.28,z]},4,40,WOOD,16);
   for(const s of[-1,1]){
     k.pipe(Array.from({length:16},(_,i)=>{const z=along(i/15);return[s*beam(z),rail(z),z]}),.085,DRK);
     k.pipe(Array.from({length:12},(_,i)=>{const z=-1.5+8.5*i/11;return[s*Math.max(.05,beam(z)-.1),rail(z)+.85,z]}),.03,STL);

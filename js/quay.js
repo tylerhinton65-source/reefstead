@@ -318,7 +318,7 @@ function hall(k,deep){
   // the ground it stands on
   for(const s of[-1,1])k.rb(.5,.62,L+.5,.1,s*(HALF+.1),-.16,mz,PET);
   k.rb(HALF*2+.6,.5,.5,.1,0,-.24,Z1+.16,PET);
-  for(const x of[-6.6,-2.2,2.2,6.6])for(const z of[Z0+1.6,Z1-1]){k.cy(.24,.32,deep,x,-.5-deep/2,z,PET,0,16);k.cy(.42,.42,.18,x,-.6,z,GRY,0,20)}
+  for(const x of[-6.6,-2.2,2.2,6.6])for(const z of[Z0+1.6,Z1-1]){k.cy(.24,.32,deep+.22,x,-.39-deep/2,z,PET,0,16);k.cy(.42,.42,.18,x,-.6,z,GRY,0,20)}
   // ---- inside: dark water colors between pale ribs, lit from below ----
   k.indoor=true;
   for(const[a,b]of SHUT)k.add(sheet(a,b,Z0+.02,Z1-.02,0,1),DEEP,0,null,15);
@@ -342,7 +342,7 @@ function hall(k,deep){
   }
   // the deck round three sides of the pool
   const deck=(w,d,x,z)=>{k.bx(w,.3,d,x,-.15,z,FLOOR,0,0,0,0,18)},side=HALF-.05-W;
-  deck(HALF*2-.1,zb-Z0+.1,0,(zb+Z0-.1)/2);
+  deck(HALF*2-.1,zb-Z0+.004,0,(zb+Z0-.004)/2);
   for(const s of[-1,1])deck(side,Z1-zb-.1,s*(W+side/2),(Z1+zb)/2-.05);
   // the edge: pale stone, hazard stripes, and a line of light just over the water
   for(const s of[-1,1]){
@@ -386,7 +386,7 @@ function hall(k,deep){
   // soft lamps along both docks
   for(const s of[-1,1])for(const z of[BAYS[1],BAYS[2],BAYS[3]]){
     const[x,y]=arch(s<0?.19:.81);
-    k.la([[.03,.12],[.1,.1],[.2,-.06],[.17,-.08]],x-s*.34,y,z,BRASS,0,26,GLOSS);
+    k.la([[.17,-.08],[.2,-.06],[.1,.1],[.03,.12]],x-s*.34,y,z,BRASS,0,26,GLOSS);
     k.sp(.1,x-s*.34,y-.06,z,GLOW,1,1,.6,1,14);
     k.lamps.push([...new T.Vector3(x-s*.34,y-.1,z).applyMatrix4(k.o).toArray(),WARM,1.6])
   }
@@ -421,6 +421,7 @@ function hall(k,deep){
     });
     k.at(HALF-.5,1.15,Z0+6.6,-PI/2,()=>{ // a spare propeller on the wall
       k.to(.62,.035,0,0,0,BRASS,0,0,0,TAU,44);
+      k.st([0,0,0],[0,0,-.5],.05,STL,10);
       k.sp(.13,0,0,.05,BRASS,0,1,1,1.2,18);
       for(let i=0;i<5;i++){const a=i/5*TAU;k.at(0,0,0,0,()=>k.add(new T.SphereGeometry(.3,18,10),'#c08a3c',0,k.m(S(a)*.32,C(a)*.32,.02,0,.5,-a,.42,1,.08),GLOSS))}
     });
@@ -433,6 +434,7 @@ function hall(k,deep){
       for(let i=0;i<3;i++)k.rb(.42,.08,.3,.035,.62,.54+i*.085,0,[CREAM,'#4f8f93',CREAM][i],0,0,CLOTH)
     });
     for(const z of[Z0+5.1,Z0+5.95])k.at(-HALF+.42,1.35,z,PI/2,()=>{
+      k.st([0,.27,.08],[0,.27,-.42],.03,BRASS,8);
       k.to(.3,.085,0,0,.05,'#e8653c',0,0,0,TAU,36);
       for(let i=0;i<4;i++){const a=i/4*TAU+PI/4;k.add(new T.TorusGeometry(.3,.09,10,8,.4),CREAM,0,k.m(0,0,.05,0,0,a-.2))}
     });
@@ -507,18 +509,18 @@ function roof(k){
     k.gl(new T.CylinderGeometry(1.62,1.5,1.05,44,1,true),k.m(0,1.62,0));
     for(let i=0;i<8;i++){const a=i*PI/4+.2;k.st([S(a)*1.5,1.1,C(a)*1.5],[S(a)*1.62,2.15,C(a)*1.62],.045,PET,10)}
     k.to(1.6,.06,0,1.1,0,COR,0,PI/2,0,TAU,54);
-    k.la([[.02,2.75],[.7,2.7],[1.5,2.42],[1.86,2.16],[1.8,2.1],[0,2.12]],0,0,0,HUL,0,48);
+    k.la([[0,2.12],[1.8,2.1],[1.86,2.16],[1.5,2.42],[.7,2.7],[.02,2.75]],0,0,0,HUL,0,48);
     k.to(1.84,.05,0,2.14,0,TEA,1,PI/2,0,TAU,56);
     k.cy(1.4,1.4,.04,0,2.08,0,WARM,.9,40);
-    k.rb(1.6,.5,.5,.06,0,.95,.7,GRY);
+    k.rb(1.6,.95,.5,.06,0,.725,.7,GRY);
     k.bx(1.3,.03,.3,0,1.22,.7,TEA,1);
     k.cy(.05,.07,1.7,.5,3.4,-.3,STL,0,12);
     k.sp(.12,.5,4.3,-.3,COR,1);
     k.lamp(.5,4.3,-.3,COR,3);
-    k.fine(()=>{k.st([-.5,2.7,.2],[-.5,3.5,.2],.02,STL,6);k.st([-.75,2.7,-.2],[-.75,3.9,-.2],.02,STL,6);k.to(.2,.02,.5,3.8,-.3,STL,0,PI/2,0,TAU,24)})
+    k.fine(()=>{k.st([-.5,2.7,.2],[-.5,3.5,.2],.02,STL,6);k.st([-.75,2.7,-.2],[-.75,3.9,-.2],.02,STL,6);k.to(.2,.02,.5,3.8,-.3,STL,0,PI/2,0,TAU,24);k.bx(.4,.02,.02,.5,3.8,-.3,STL)})
   });
   // where a cargo drone sets its load down (PIER in js/game/cargo.js)
-  k.cy(1.3,1.42,.14,5,3.5,0,PET,0,40);
+  k.cy(1.3,1.42,.34,5,3.4,0,PET,0,40);
   k.to(1.16,.035,5,3.58,0,TEA,1,PI/2,0,TAU,44);
   k.fine(()=>{k.vent(1.7,3.5,-1.5,1,1)})
 }

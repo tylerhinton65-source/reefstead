@@ -190,9 +190,9 @@ function porch(k,n,at,out){
   for(const s of[-1,1]){
     k.bx(.05,.5,.03,at+s*x,1.75,z,BRASS,0,0,0,0,2);
     k.bx(.03,.44,.05,at+s*x,1.75,z+out*.012,WARM,1.1,0,0,0,5);
-    k.bx(.016,TALL,THICK+.09,at+s*(GAP/2-.018),TALL/2,0,BRASS,0,0,0,0,2)
+    k.bx(.016,TALL,THICK+.09,at+s*(GAP/2-.021),TALL/2,0,BRASS,0,0,0,0,2)
   }
-  k.bx(GAP+.02,.016,THICK+.09,at,TALL-.012,0,BRASS,0,0,0,0,2);
+  k.bx(GAP+.02,.016,THICK+.09,at,TALL-.016,0,BRASS,0,0,0,0,2);
   k.rb(.2,.32,.02,.03,at-out*x,1.27,z,INK,0,0,15);
   number(k,n,at-out*x,1.175,z+out*.014,out)
 }
