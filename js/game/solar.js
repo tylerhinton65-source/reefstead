@@ -3,7 +3,7 @@
    SOLAR.hold(h)        the one in your hand
    Water bends light, so from below the sun never stands lower than about 45 degrees: it crosses a round window over your head. The panels
    follow it on one axis only, like the ones on a roof (Tyler, Jan 2 2027): they tip from side to side round their spine, and its ends stay
-   level. At night, and while a storm blows, they lie flat. One that the current broke hangs its head.
+   level. At night, and while a storm blows, they lie flat.
    Films keep the sun where it always was, so a shot taken again looks the same. A shot that wants it to move sets SOLAR.moves=true, and
    false again after. */
 const SOLAR=(()=>{
@@ -21,16 +21,15 @@ function sky(){
   SOLARKIT.bright.value=film?1:clamp(Math.abs(lit-.12)/.1,0,1) // it fades out before the moon takes over
 }
 // which way the panels look
-function aim(b){
-  if(b&&TROUBLE.broken(b))return to.set(.72,.6,.35).normalize();
+function aim(){
   const up=clamp(day*3,0,1)*(1-WEATHER.k);
   to.copy(UP).lerp(sunAt,ss(0,1,up));
   to.z=0; // the spine lies along z and never tips
   return to.normalize()
 }
-function face(g,b,k){
+function face(g,k){
   const head=g.userData.an[0][0];
-  q.setFromUnitVectors(UP,aim(b));
+  q.setFromUnitVectors(UP,aim());
   turn.setFromAxisAngle(UP,-g.rotation.y); // all of them stand the same way, however they were turned when built
   q.premultiply(turn).multiply(turn.setFromAxisAngle(UP,g.rotation.y));
   if(k>=1)head.quaternion.copy(q);else head.quaternion.slerp(q,k);
@@ -59,7 +58,7 @@ function step(dt){
   let any=false;
   for(const b of city.b){
     if(!SOLARKIT.SHAPE[b.t])continue;
-    face(b.g,b,b.faced?Math.min(1,dt*1.5):1);
+    face(b.g,b.faced?Math.min(1,dt*1.5):1);
     b.faced=any=true;
     // far away the silver lines are thinner than a pixel and would flicker, so there the cells are plain
     if(cam.position.distanceTo(b.g.position)>(level>1?28:42))b.g.userData.an[0][0].traverse(o=>{if(o.userData.fine)o.visible=false});
@@ -68,7 +67,12 @@ function step(dt){
   // their shadows are drawn again after every few degrees
   if(any&&fell.angleTo(sunAt)>.09){fell.copy(sunAt);dirtyShadow=true}
 }
-const api={step,hold:h=>face(h.g,null,1),moves:false,
+const api={step,hold:h=>face(h.g,1),moves:false,
   // for its picture in the build menu: turned to you
-  pose(g,t){if(!SOLARKIT.floats&&SOLARKIT.SHAPE[t])g.userData.an[0][0].rotation.set(.75,PI/2,0)},get sun(){return sunAt}};
+  pose(g,t){
+    if(SOLARKIT.floats||!SOLARKIT.SHAPE[t])return;
+    const[head,plinth]=g.userData.an.map(q=>q[0]);
+    head.rotation.set(.75,PI/2,0);
+    plinth.scale.y=.2
+  },get sun(){return sunAt}};
 return api})();

@@ -37,7 +37,7 @@ const steps=(a,b,n)=>Array.from({length:n+1},(_,i)=>a+(b-a)*i/n);
 /* the foot: a low drum the cables plug into, a collar with a thin line of light, and a mast. s: how large, top: where the joint sits */
 function foot(k,s,top){
   inside(k,k.m(0,0,0,0,0,0,s,s,s),()=>{
-    k.la([[0,1.02],[.95,1],[1.5,.9],[2,.66],[2.34,.2],[2.42,-1],[0,-1]],0,0,0,HUL,0,48);
+    k.la([[2.1,0],[2.3,.02],[2.37,.1],[2.34,.24],[2,.66],[1.5,.9],[.95,1],[0,1.02]],0,0,0,HUL,0,48);
     k.to(1.99,.05,0,.69,0,COR,0,PI/2,0,TAU,48);
     k.to(1.2,.03,0,.985,0,TEA,1,PI/2,0,TAU,40);
     k.fine(()=>{
@@ -54,6 +54,10 @@ function foot(k,s,top){
   k.la([[.62*s,y-.05],[.5*s,y+.12],[.3*s,y+.3*L],[.2*s,y+.72*L],[.24*s,y+L],[.34*s,y+L+.06*s],[.34*s,y+L+.14*s],[.26*s,y+L+.2*s],[0,y+L+.2*s]],0,0,0,HUL,0,36);
   k.to(.345*s,.035*s,0,y+L+.1*s,0,COR,0,PI/2,0,TAU,32)
 }
+/* what shows of the foot on a slope: it goes on down into the sand, so no side of it hangs in the water. Its own part, because its
+   picture in the build menu shows it short */
+const DEEP=-6; // the steepest place you can build on falls 5.5
+const plinth=s=>k=>k.cy(2.16*s,2.16*s,.1-DEEP,0,(DEEP+.1)/2,0,DRK,0,48);
 // the joint under a head, which lets it lean any way
 function joint(k,s){
   k.sp(.3*s,0,-.02,0,DRK,0,1,1,1,24);
@@ -122,8 +126,8 @@ function petal(k){
 function flower(k){
   joint(k,2);
   // the heart
-  k.la([[0,.62],[.5,.6],[.95,.5],[1.22,.3],[1.26,.16],[1.2,.06],[.9,.02]],0,0,0,HUL,0,48);
-  k.la([[0,.655],[.42,.63],[.62,.58]],0,0,0,CELL,0,36,GLOSS);
+  k.la([[.9,.02],[1.2,.06],[1.26,.16],[1.22,.3],[.95,.5],[.5,.6],[0,.62]],0,0,0,HUL,0,48);
+  k.la([[.62,.58],[.42,.63],[0,.655]],0,0,0,CELL,0,36,GLOSS);
   k.to(.68,.035,0,.575,0,TEA,1,PI/2,0,TAU,40);
   k.to(1.25,.05,0,.2,0,COR,0,PI/2,0,TAU,48);
   // a ring that carries the petals from below
@@ -134,9 +138,9 @@ function flower(k){
 
 if(!floats){
   Object.assign(TYPES.solar,{name:'Solar panel',h:6,txt:'Stands on the sea floor and turns to the sun all day. It makes nothing at night.',
-    mk:k=>foot(k,1,SHAPE.solar.pivot),dyn:[{at:[0,SHAPE.solar.pivot,0],mk:wings,an(){}}]});
+    mk:k=>foot(k,1,SHAPE.solar.pivot),dyn:[{at:[0,SHAPE.solar.pivot,0],mk:wings,an(){}},{at:[0,0,0],mk:plinth(1),an(){}}]});
   Object.assign(TYPES.solarbig,{name:'Solar array',h:9.5,txt:'A large flower of panels that turns to the sun all day. It makes nothing at night.',
-    mk:k=>foot(k,1.35,SHAPE.solarbig.pivot),dyn:[{at:[0,SHAPE.solarbig.pivot,0],mk:flower,an(){}}]})
+    mk:k=>foot(k,1.35,SHAPE.solarbig.pivot),dyn:[{at:[0,SHAPE.solarbig.pivot,0],mk:flower,an(){}},{at:[0,0,0],mk:plinth(1.35),an(){}}]})
 }
 return{LOOK,floats,SHAPE,
   // what the small one is called in the middle of a sentence

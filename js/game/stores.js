@@ -1,6 +1,7 @@
 /* ---------- How much your stores hold ----------
    Tyler, Jan 1 2027: "Each warehouse should have a cap on resources it can hold, maybe 75 for small and 150 for big? That way we dont
    amass a huge stock". So you can hold so much of each resource: BASE without any warehouse, and more for each one you have (EACH).
+   - Kelp counts as well, though it is picked by hand (Tyler, Jan 2 2027: "as long as its within the warehouse limits like other resources").
    - Only what you gather stops: rocks stay whole, mines rest, far materials stay in your hands, crates stay shut.
    - Nothing is ever lost: what comes back when you take something apart, gifts, and whatever an older save holds may lie above it.
    STORES.cap()       how much of each there is room for
@@ -13,7 +14,7 @@ const EACH={depotS:75,depot:150};
 const free=()=>!G.story||G.dev;
 let hush=0;
 const cap=()=>base.m.reduce((n,m)=>n+(EACH[m.t]||0),BASE);
-const room=k=>free()?1e9:Math.max(0,cap()-(G.res[k]||0));
+const room=k=>free()?1e9:Math.max(0,cap()-(k=='kelp'?GEAR.S.kelp:G.res[k]||0));
 const full=k=>!room(k);
 const name=k=>RN[k]?.toLowerCase()||HAUL.MATS.find(m=>m.k==k)?.n.toLowerCase()||k;
 const more=()=>base.m.some(DEPOT.is)?'Another warehouse makes room for more':'A warehouse makes room for more';

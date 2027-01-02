@@ -5,6 +5,7 @@
    HOME is the list of fixed ones. In the Tall Kelp the pillars come with their 40 m square (dress), like everything else there. */
 const CRAG=(()=>{
 const S=Math.sin,C=Math.cos,TAU=Math.PI*2,{CELL,hs:h0}=WILDS.kit;
+CRAGS.CREST.lay(H);
 // [shape, x, z, turn, size, how deep in the sand]
 const HOME=[
   // Nothing big stands within 85 m of the boat: that ground is for a huge base (Tyler, Dec 31 2026). The scenery is a ring around it.
@@ -16,7 +17,9 @@ const HOME=[
   // further out, for when you go and look
   ['turtle',-81,-159,.6,1,.5],['hill',-98,162,2.4,1.15,.8],
   // the cave between the two holes: it lies in the ground, at the height given last
-  ['tunnel',CRAGS.UNDERPASS.x,CRAGS.UNDERPASS.z,0,1,.3,CRAGS.UNDERPASS.y]
+  ['tunnel',CRAGS.UNDERPASS.x,CRAGS.UNDERPASS.z,0,1,.3,CRAGS.UNDERPASS.y],
+  // rock over the thin ridge in the north-east
+  ['crest',CRAGS.CREST.x,CRAGS.CREST.z,0,1,0,0]
 ].map(([id,x,z,r,s,deep,floor])=>{
   const o=CRAGS.L[id];
   let y=1e9;
@@ -106,6 +109,12 @@ const REEF=[
 const KELP=[
   [CK('fan'),16,.9,2.2,WALL,.35,GOLD,170],[WK('cups'),22,.8,2,WALL,-1,GOLD,160],[CK('rose'),20,.6,1.5,TOP,.4,['#58c79a','#a8d86a','#ff8a5c'],150],
   [{g:tuft,mat:mFarm},200,.8,2,TOP,.8,['#7da84a','#6f9a3a','#a0a83f'],100]
+];
+// on the boulders of Turtle Meadows: nearly all grass, hardly a coral
+const CAP=(u,y,i)=>u>.72&&y>3;
+const MOSSY=[
+  [{g:tuft,mat:mFarm},300,.45,1,CAP,.8,['#8fc04c','#a9cc5a','#79b04a'],105],
+  [WK('shelf'),9,.6,1.3,WALL,-1,['#e6d9a8','#d8c08a','#c9d6a0'],120],[CK('rose'),5,.5,.9,CAP,.4,['#ffa3c0','#ffc56b'],120]
 ];
 const UP=new T.Vector3(0,1,0),no=new T.Vector3,at=new T.Vector3,q1=new T.Quaternion,q2=new T.Quaternion,sc=new T.Vector3;
 const LAWN=['#a8d64e','#b4d85a','#93c94a','#c2dc5e']; // on a hill it looks like the grass around it
@@ -212,17 +221,41 @@ for(const d of decor)for(const p of d.L){
   }
 }
 /* ---- the stone forest ---- */
-const WK5=[1,2,3,4,5,6,7];
-if(1)for(const i of WK5){
-  const id='k'+i,[a,b]=net(id).map(m=>geo(m));
+const WK5=[1,2,3,4,5,6,7].map(i=>'k'+i).concat('m1','m2','m3'),KINDS_K=7; // the last three are the boulders of Turtle Meadows
+for(const id of WK5){
+  const[a,b]=net(id).map(m=>geo(m));
   OASES.learn('crag_'+id,b,mRock,a,{})
 }
-const TREES=WK5.map(i=>{const L=[];return()=>{if(!L.length)grow('k'+i,KELP,1.15,(k,m,c)=>L.push([k,m,c]));return L}});
+const TREES=WK5.map((id,i)=>{
+  const L=[],m=i>=KINDS_K;
+  return()=>{
+    if(!L.length)grow(id,m?MOSSY:KELP,m?.9:1.15,(k,M,c)=>L.push([(m?'moss':'g')+k,M,c]));
+    return L
+  }
+});
 // the plain fans will do here: there are hundreds of them, and the fine one has six times the triangles
 KELP.forEach(([K],k)=>OASES.learn('crag_g'+k,K.g,K.mat,k&&K.hi||null,{}));
+MOSSY.forEach(([K],k)=>OASES.learn('crag_moss'+k,K.g,K.mat,K.hi||null,{}));
 const hs=(i,j,k)=>h0(i+4100,j+4100,k+31000);
 const isKelp=(x,z)=>WILDS.regionAt(x,z)?.id=='kelp';
 const plot=WILDS.plot;
+// two to four mossy boulders close together, in about every fourth square of Turtle Meadows
+function boulders(i,j,cx,cz,L){
+  if(hs(i,j,1)>.27)return;
+  const x0=cx+(hs(i,j,2)-.5)*14,z0=cz+(hs(i,j,3)-.5)*14,n=2+Math.floor(hs(i,j,4)*2.9);
+  for(let t=0;t<14&&L.length<n;t++){
+    const first=!L.length,a=hs(i,j,t*5+11)*TAU,k=first?Math.floor(hs(i,j,5)*3):hs(i,j,t*5+12)<.75?0:1,s=first?.8+.45*hs(i,j,6):.28+.36*hs(i,j,t*5+13);
+    const o=CRAGS.L['m'+(k+1)],R=o.r*s,d=first?0:L[0].R*.85+R*(.7+.5*hs(i,j,t*5+14)),x=x0+S(a)*d,z=z0+C(a)*d;
+    if(WILDS.flatAt(x,z)>.1||!EMBERLIFE.clear(x,z,R+3)||plot(x,z,1.3)||L.some(q=>Math.hypot(q.x-x,q.z-z)<(q.R+R)*.72))continue;
+    if(Math.hypot(x+104,z+495)<120)continue; // the yard of bones
+    let y=1e9;
+    for(let e=0;e<8;e++)y=Math.min(y,H(x+S(e*TAU/8)*R*.55,z+C(e*TAU/8)*R*.55));
+    if(H(x,z)-y>2.6*s+.6)continue; // too steep
+    const r=hs(i,j,t*5+15)*TAU;
+    L.push({id:o.id,k:KINDS_K+k,o,x,z,y:y-.25,r,s,R,c:C(r),n:S(r),off:false});
+    L.at(-1).off=taken(L.at(-1))
+  }
+}
 // the pillars of square i,j
 function forest(i,j){
   const key=i*1000+j;
@@ -230,7 +263,11 @@ function forest(i,j){
   if(L)return L;
   memo.set(key,L=[]);
   const cx=(i+.5)*CELL,cz=(j+.5)*CELL;
-  if(Math.hypot(cx,cz)<150||!isKelp(cx,cz))return L;
+  if(Math.hypot(cx,cz)<150)return L;
+  if(!isKelp(cx,cz)){
+    if(Math.hypot(cx,cz)>185&&WILDS.regionAt(cx,cz)?.id=='meadow')boulders(i,j,cx,cz,L);
+    return L
+  }
   // they stand in groups, with open forest between
   const thick=noise(i*.45+3,j*.45+8),n=thick>.55?3:thick>.36||Math.hypot(cx,cz)<250?2:thick>.2?1:0;
   for(let t=0;t<n*4&&L.length<n;t++){
@@ -263,7 +300,7 @@ WILDS.dress=c=>{
     place.compose(at.set(q.x,q.y,q.z),q1.setFromAxisAngle(UP,q.r),sc.setScalar(q.s));
     for(const[k,m,col]of TREES[q.k]()){
       M.multiplyMatrices(place,m).decompose(at,q1,sc);
-      (G['crag_g'+k]||=[]).push({x:at.x,y:at.y,z:at.z,s:sc.x,r:0,q:q1.clone(),b:.3,c:col,free:1,get hid(){return q.off}})
+      (G['crag_'+k]||=[]).push({x:at.x,y:at.y,z:at.z,s:sc.x,r:0,q:q1.clone(),b:.3,c:col,free:1,get hid(){return q.off}})
     }
   }
   OASES.plant(c,G,rn)

@@ -115,7 +115,7 @@ const home={},reef=new Set,weeds=new Set;
   home.ms=performance.now()-t
 }
 /* ---- the far sea ---- */
-const KIND=/^(c_(?!spire|arch)\w+|table|stag|fanc|anem|frill|glowg|tubes|barrel|whip|cups|shelf|crag_g[0-2])$/;
+const KIND=/^(c_(?!spire|arch)\w+|table|stag|fanc|anem|frill|glowg|tubes|barrel|whip|cups|shelf|crag_g[0-2]|crag_moss[12])$/;
 const was=WILDS.dress,last={};
 WILDS.dress=c=>{
   was(c);

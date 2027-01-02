@@ -225,7 +225,8 @@ function words(){
   if(S.w<=0)return void tell('zero',`You're freezing, and it hurts your health. ${way()}`,40,camped()?'coldercamp':'colder','cold');
   if(S.w<TUNE.low&&over)return void tell('low',`You're getting very cold. ${way()}`,1e6,camped()?'coldcamp':'cold','cold');
   // a word before it goes wrong: evening far from home, or water your wetsuit is not made for
-  if(city.time>.655&&city.time<.8&&suits()<1.5&&!byHome(D.p))return void tell('dusk','Night is coming, and the sea gets cold. Time to swim home to bed',500);
+  // not once you are past the Magpie: by then you know (Tyler, Jan 2 2027)
+  if(!POWER.yours()&&city.time>.655&&city.time<.8&&suits()<1.5&&!byHome(D.p))return void tell('dusk','Night is coming, and the sea gets cold. Time to swim home to bed',500);
   if(lvl-suits()>.2&&over)tell(lvl>1.4?'cold':'cool',
     suits()&&lvl-suits()<=.6?'It\'s colder here, even in a wetsuit. Keep an eye on your warmth':
     suits()?'This water is too cold for your wetsuit. Don\'t stay long':
@@ -349,9 +350,9 @@ function sleep(end,q){
     S.h=warm?1:Math.max(S.h,.7);
     S.w=warm?1:.3;
     G.air=Math.max(G.air,airMax());
-    say(warm?'Good morning. You slept well.':
-      lost?'Good morning. The power ran out in the night and the heater went off, so you slept badly. More batteries would help.':
-      'Good morning. It was a cold night, so you slept badly. A heater would help.');
+    // a good night needs no word (Tyler, Jan 2 2027)
+    if(!warm)say(lost?'The power ran out in the night and the heater went off, so you slept badly. More batteries would help.':
+      'It was a cold night, so you slept badly. A heater would help.');
     GUIDE.note('slept');
     show();
     save()
@@ -359,12 +360,13 @@ function sleep(end,q){
   return true
 }
 
-/* ---- the bag that waits where you fell: kelp, far materials, food, bottles and bandages ---- */
+/* ---- the bag that waits where you fell: far materials, food, bottles and bandages. Kelp is in your stores since
+   Jan 2 2027, so it stays; a bag from before still gives it back ---- */
 const MERGE=20;
 let bags=[]; // {id,x,y,z,k kelp,a bandages,f food,c far materials,g its model}
 let next=1,made=null,left=false; // left: something was dropped by the last blackout
 const any=b=>!!(b.k||b.a||b.f||b.c);
-const carries=()=>on()&&!G.dev&&(GEAR.S.kelp>0||S.aid>0||FOOD.carried()>0||FOOD.count('bottle')>0||CARRY.held()>0);
+const carries=()=>on()&&!G.dev&&(S.aid>0||FOOD.carried()>0||FOOD.count('bottle')>0||CARRY.held()>0);
 function model(){
   if(!made){const k=new Kit;WARMKIT.bag(k);made=bakeKit(k)}
   return build(made)
@@ -382,8 +384,8 @@ const plus=(a,b)=>{const o={...a};for(const k in b)o[k]=(o[k]||0)+b[k];return o}
 function drop(){
   if(on())SOUND.play('faint');
   if(!carries())return false;
-  const p=D.p,n={k:GEAR.S.kelp,a:S.aid,f:FOOD.drop(),c:CARRY.drop()};
-  GEAR.S.kelp=S.aid=0;
+  const p=D.p,n={k:0,a:S.aid,f:FOOD.drop(),c:CARRY.drop()};
+  S.aid=0;
   const old=bags.find(b=>Math.hypot(b.x-p.x,b.y-p.y,b.z-p.z)<MERGE);
   if(old){
     old.k+=n.k;
