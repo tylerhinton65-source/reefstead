@@ -325,10 +325,12 @@ function dream(){
    corresponding building"). Only a suggestion: it is for when you are at home, the marker of the next landmark stays, and after HEAD
    seconds the goal line goes on without it. After the Magpie it is the step `tower` in guide.js */
 const TOP={galleon:'round',wreck:'stop',atlantis:'grand',harbor:'shops'},HEAD=900;
+// with the survival rules the monorail waits for the harbor (Tyler, Jan 1 2027), so the carrier's big thing is a bar
+const topOf=l=>l=='wreck'&&G.craft?'bar':TOP[l];
 function headline(){
   if(!TECH.tree()||G.dev||GUIDE.at||G.craft&&!COLONY.here)return null; // on your own there is no town to build
-  const l=Object.keys(TOP).filter(l=>LOOT.made.has('pack-'+l)).pop(),t=l&&ROUND.now(TOP[l]);
-  if(!t||TECH.no(t)||built(t)||built(TOP[l])||(G.said['top'+l]||0)>HEAD)return null;
+  const l=Object.keys(TOP).filter(l=>LOOT.made.has('pack-'+l)).pop(),t=l&&ROUND.now(topOf(l));
+  if(!t||TECH.no(t)||built(t)||built(topOf(l))||(G.said['top'+l]||0)>HEAD)return null;
   top=l;
   return[`When you like: your first ${PN(t).toLowerCase()}${short(t)?'. '+short(t):''}`,0]
 }
