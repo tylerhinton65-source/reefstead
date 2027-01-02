@@ -46,8 +46,9 @@ def spread(f,I,val,size,ok):
         v=np.stack([l,m,n],-1)@val[t]
         q=out[Y,X];new=k&(np.isnan(q[...,0])|((l>=0)&(m>=0)&(n>=0)));q[new]=v[new];out[Y,X]=q
     return out
-def neck():
-    h,b=File('people/ada.js'),File('people/swimf.js')
+def neck(head='ada',body='swimf',chin=True):
+    # chin: also under the chin. A man's body ends there, and js/game/cast.js hides that edge in the head
+    h,b=File(f'people/{head}.js'),File(f'people/{body}.js')
     # the open edge on top of the neck that comes with the clothes
     seen={};w=np.array([seen.setdefault(tuple(np.round(p,4)),i) for i,p in enumerate(b.P)]);c={}
     for t in b.I[1].reshape(-1,3):
@@ -64,6 +65,7 @@ def neck():
     # shape: near the edge the head's neck comes in until it lies right on the other one, then it goes in under it
     use=np.unique(h.I[0]);T=h.P[use];y=T[:,1]-L(b.P[R][:,1])
     r=np.hypot(T[:,0]-mid[0],T[:,2]-mid[2]);k=ss(.055,.004,y)*(y>-.02)*(r<.1);to=np.minimum(r,L(rad)+.0006)
+    if not chin:k=k*ss(.03,0,T[:,2]-mid[2])
     f=1+(to/r-1)*k
     h.P[use,0]=mid[0]+(T[:,0]-mid[0])*f;h.P[use,2]=mid[2]+(T[:,2]-mid[2])*f
     # light: the same direction where they meet
@@ -77,6 +79,7 @@ def neck():
     part=((X<.225)&(Y>.595)&((Y>.64)|(X<.10)))|((X<.36)&(Y>.84)) # the mouth and the eye
     front=ss(.05,.075,T[...,2]-mid[2])                            # not the chin
     k=np.where(np.isnan(M[...,0])|part,0,ss(.07,.012,y)*(1-front*ss(.02,.05,y)))
+    if not chin:k=k*(1-ss(0,.03,T[...,2]-mid[2]))
     # the skin of the body takes after the neck, not the other way round
     here=(k>.3)&(y>0)
     h.H['skin']=[round(float(v),3) for v in srgb(np.median(lin(pic[here]),0)/np.median(d[here])/.95)]
@@ -105,13 +108,14 @@ def barnaby():
     face=np.hypot((x-.5)/.215,(y-.40)/.2)<1
     ear=ss(1.25,1.,np.hypot((np.abs(x-.5)-.262)/.055,(y-.355)/.075))
     hair=ss(.45,.25,blur(L,4))*~face*~part*(y<.5)*(1-ear)
+    rim=ss(.5,.3,blur(L,3))*(ear>0)*(ss(.31,.295,y)+ss(.29,.305,np.abs(x-.5))*(y<.42)).clip(0,1) # the hair right round the ear
     lip=np.exp(-((x-.5)/.085)**4-((y-.382)/.026)**4)*ss(.6,.42,blur(L,4))
     brow=(np.exp(-((np.abs(x-.5)-.068)/.045)**4-((y-.262)/.02)**4))*ss(.48,.34,blur(L,1.5))
-    k=np.clip(hair+.9*lip+.6*brow,0,1)[...,None]
+    k=np.clip(hair+rim+.9*lip+.6*brow,0,1)[...,None]
     gray=np.clip(L*1.5+.22+.12*lip,0,1)[...,None]*np.array([.94,.92,.89])
     tan=c*np.array([.94,.89,.86])
     out=np.where(part[...,None],c,tan*(1-k)+gray*k)
     h.put('head',Image.fromarray((np.clip(out,0,1)*255).astype('uint8')),84)
-    h.H['skin']=[round(a*b,3) for a,b in zip(h.H['skin'],(.94,.89,.86))];h.H['suit']='shortsm'
-    h.save('people/barnaby.js')
+    h.H['skin']=[round(a*b,3) for a,b in zip(h.H['skin'],(.94,.89,.86))];h.H['suit']='swimm'
+    h.save('people/barnaby.js');neck('barnaby','swimm',False)
 {'neck':neck,'feet':feet,'barnaby':barnaby}[sys.argv[1]]()

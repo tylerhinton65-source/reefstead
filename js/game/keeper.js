@@ -26,7 +26,7 @@ function spot(q,side){
   const[x,z]=AT[+(/\d$/.exec(q.t)||[0])[0]]||AT[0],s=Math.sin(q.r),c=Math.cos(q.r),X=x*side;
   return COLONY.standBy(q.x+X*c+z*s,q.z-X*s+z*c,q.y,.02,q.r)
 }
-COLONY.JOBS.push({id:'shop',n:'Shops',none:'No shop yet. People love to go shopping, and every shop needs somebody who works there.',
+COLONY.JOBS.push({id:'shop',n:'Shopkeeping',get now(){const n=shops().length,c=closed();return c?`${c} of ${n} ${n==1?'shop':'shops'} closed`:n==1?'Your shop is open':`All ${n} shops open`},none:'No shop yet. People love to go shopping, and every shop needs somebody who works there.',
   get t(){const n=closed();return'One person in each shop keeps it open. '+(n?`${n} ${n==1?'is':'are'} closed now.`:'All of them are open.')},
   room:()=>base.it.filter(is).length,
   find(c){

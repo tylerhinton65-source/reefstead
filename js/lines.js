@@ -423,6 +423,28 @@ minewire:[ // a mine no cable reaches, each time you place one
 minesalso:[ // once the first one stands
   'You can also place mines on copper and sand nodes.'
 ],
+/* the first steps of running a base, each said once (js/game/settle.js) */
+sidelook:[
+  'We have colonists now. Press T to see how the base is doing. If a tube is filled above the gold line, we make enough. If it isn\'t, I\'ve written down what to build.'
+],
+sidejobs:[
+  'You can give people jobs on that same page. Start with farming. Anyone you leave out helps wherever they\'re needed, which is more than I can say for your old office.'
+],
+sideeat:[
+  'They\'d love somewhere to eat together. A canteen would do it. At the moment it\'s all rather picnic.'
+],
+sidewash:[
+  'Could we get them a bathroom? I have no nose, and I\'m still asking.'
+],
+sidefun:[
+  'Everyone has a bed and a job. Now they need some fun. A bar or a gym would cheer the whole place up.'
+],
+sideshop:[
+  'We could open a shop. It gives people something nice to look forward to, and they pay with things they find.'
+],
+sidekeep:[
+  'A shop needs somebody behind the counter. Press T and put someone on shopkeeping.'
+],
 movein:[ // the first time somebody asks to live here: where to look (Tyler, Jan 2 2027)
   'Somebody would like to live here. Press T to meet them, or open your inventory and choose People. I\'ve made the button at the top right glow. I\'m not subtle.'
 ],
@@ -571,7 +593,7 @@ magpiehum:[
   'That story will keep me up at night. Do you hear something? Humming?'
 ],
 /* the aircraft carrier's story (Tyler's, Dec 29 2026: 6 and 7 are Tyler's own words, so don't change them without asking). When each is said: the end of
-   js/game/carrier.js. fleetlog and fleetdot are the same words as the finds in js/carrier.js */
+   js/game/carrier.js. fleetlog has the same words as the find in js/carrier.js */
 fleet1:[
   '1943. The Allies were getting ready to land in Sicily, and this ship was part of the fleet.'
 ],
@@ -593,11 +615,12 @@ fleet6:[
 fleet7:[
   'A pirate ship lost to a storm. A fleet exposed at sea. Do you think we\'re next?'
 ],
+// said before she reads the admiral's log (Tyler, Jan 2 2027)
+fleetfound:[
+  'I\'ve found another entry. This one is from the admiral\'s log.'
+],
 fleetlog:[
   'Had the thing brought to me at last. The men can\'t sleep for the humming. I\'ve ordered it locked in the cold room, away from everyone. If we can hear it through four decks of steel, I\'d like to know who else can.'
-],
-fleetdot:[
-  'Dad says the music comes from the bottom of the sea. Mum says to be quiet in here, because people died. So I was quiet. They had an ice cream machine. I left them my spoon.'
 ],
 /* the relic from the galleon: taking it, and what the workbench makes of it */
 relic:[
