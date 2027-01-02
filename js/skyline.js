@@ -321,7 +321,8 @@ function tower(k,sp){
     if(top&&!sp.over)(X.roof||(own?roofLong:roofRound))(k,s,L,sp);
     // a lid closes the crack under the next floor. If that has another shape it is a white ledge, or a garden terrace where there is room for one
     else if(sp.over)sp.over.flush||sp.over.ledge?k.add(sheet(s,.05,.06,up),PEARL,0,k.m(0,3.1,0)):terrace(k,s,L,sp.over,up,X.line||(own?AMB:ICE));
-    if(sp.under)k.add(sheet(s,-.3,.05,dn),PEARL,0,k.m(0,-.47,0));
+    // closed underneath, also where a slimmer foot carries it: you could look up into the room
+    if(sp.under||p.legs&&s.rho)k.add(sheet(s,-.3,.05,dn),PEARL,0,k.m(0,-.47,0));
     if(p.legs)foot(k,s.rho?{R:X.foot||5,a:0}:s,s.rho?outline({R:X.foot||5,a:0}):L,p.legs);
     doors(k,p,sp.i*3+sp.k*5+sp.l)
   })
@@ -441,7 +442,7 @@ function grand(k,sp){
     dry(k,s,L,cuts,[],[],{ceil:false,mid:VOID,sky:n==2?1:0});
     k.add(sheet(s,-.12,.2,[],VOID),PEARL,0,k.m(0,-.27,0),0);
     const E=outline({R:VOID,a:0},[],80),gate=[{d:2,at:0}];
-    k.add(band(E,[[.02,.02],[-.22,-.02],[-.3,-.14],[-.22,-.3],[.02,-.36]].reverse(),gate),PEARL,0,null,0);
+    k.add(band(E,[[.02,.02],[-.22,-.02],[-.3,-.14],[-.22,-.3],[.02,-.36]],gate),PEARL,0,null,0);
     k.add(band(E,[[-.22,-.33],[-.1,-.37]],[]),WARM,.95,null,5);
     k.add(sheet({R:R-1.4,a:0},0,.03,[],VOID+1.2),CEIL,.12,k.m(0,-.3,0),15);
     k.add(band(outline({R:10.1,a:0},[],80),[[-.12,-.33],[.12,-.33]]),GLOW,.95,null,5);
