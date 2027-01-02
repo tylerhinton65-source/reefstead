@@ -170,6 +170,10 @@ function go(t){
     const p=BARRACUDAS.spot();
     look(new T.Vector3(p.x+9,p.y+.5,p.z+9),p);
     say('The barracudas. Swim into the middle')
+  }else if(t=='flashfish'){
+    const q=FLASHFISH.spot(),y=H(q.x,q.z)+3.3,a=q.turn;
+    look(new T.Vector3(q.x+Math.sin(a)*14,y+1,q.z+Math.cos(a)*14),new T.Vector3(q.x,y,q.z));
+    say('Flashlight fish under the stone arch. At night they come out')
   }else if(t=='anemone'){
     const a=ANEMONES.nearest();
     if(!a)return void say('No anemone close by');
@@ -237,7 +241,7 @@ function list(){
     ...[...NOOKS.L,...FLATS.L].map(b=>[b.id,PLAIN[b.id]||b.name])
   ]);
   group('parts','Inside and nearby',[...Object.entries(PARTS_OF).map(([t,q])=>[t,q[0]]),...Object.entries(DEEPS)]);
-  group('animals','Animals',[['otters','The sea otters'],['moray','The moray eel'],['manatees','The manatees'],['barracudas','The barracudas'],['anemone','Clownfish at home']]);
+  group('animals','Animals',[['otters','The sea otters'],['moray','The moray eel'],['manatees','The manatees'],['barracudas','The barracudas'],['flashfish','Flashlight fish'],['anemone','Clownfish at home']]);
   group('next','One after another',[['garden','Next coral garden'],['sand','Next find in the sands'],['lava','Next lava pool'],['stone','Next big stone'],['vent','Next hot vent']])
 }
 /* A folding group of buttons. Only one is open at a time, and the last one stays open when you come back */

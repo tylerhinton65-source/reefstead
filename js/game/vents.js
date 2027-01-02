@@ -1,4 +1,4 @@
-/* ---------- Hot vents: lava in the cracked ground, smoke, sparks, and stone you can't swim through ----------
+/* ---------- Hot vents: lava in the cracked ground, bubbles, hot water, and stone you can't swim through ----------
    Shapes are in js/vents.js. There are three looks, shared by every vent, so each vent only adds its own bit of ground.
    Two small effects do the moving parts, and the graphics card does all of it: nothing is worked out per frame here. */
 const SMOKERS=(()=>{
@@ -56,8 +56,10 @@ const mLava=new T.ShaderMaterial({
     #include <fog_fragment>
   }`
 });
-/* smoke and sparks, all in one draw. Each puff rises from its mouth (o), leans with the current and fades. s: [seed, 0 smoke or 1 spark, size] */
-const mSmoke=new T.ShaderMaterial({
+/* What comes out of a chimney, all in one draw. Tyler, Jan 2 2027: smoke looked too much like smoke in air, "bubbles?"
+   s: [seed, kind, size of the mouth]. kind 0: hot water, a pale shimmer that wavers over the mouth and is gone a few metres up.
+   1: a bubble, which rises, wobbles and grows. 2: a thin dark wisp, only right at the mouth */
+const mPlume=new T.ShaderMaterial({
   transparent:true,
   depthWrite:false,
   blending:T.CustomBlending,
@@ -66,26 +68,44 @@ const mSmoke=new T.ShaderMaterial({
   uniforms:{uT:U.uT,uDay:U.uDay,uFog:U.uFog,flow:{value:new T.Vector2(Math.sin(.8),Math.cos(.8))}},
   vertexShader:`attribute vec3 s;uniform float uT;uniform vec2 flow;varying vec2 v;varying vec3 q;varying float al;
   void main(){
-    float spark=s.y,t=fract(uT*mix(.085,.2,spark)*(.8+.4*fract(s.x*7.3))+s.x),z=s.z;
+    float bub=step(.5,s.y)*step(s.y,1.5),wisp=step(1.5,s.y),h=fract(s.x*7.3),k=fract(s.x*91.7),z=s.z;
+    float t=fract(uT*mix(mix(.16,.3,wisp),.115+.05*h,bub)+s.x),up=mix(mix(5.5,2.1,wisp),10.5,bub)*(.7+.3*z);
     vec3 p=position;
-    p.y+=t*mix(9.5,5.,spark)*(.75+.25*z);
-    p.xz+=flow*t*t*mix(4.2,1.6,spark)+vec2(sin(s.x*40.+uT*.7+t*5.),cos(s.x*57.+uT*.6+t*4.))*t*mix(.7,.9,spark);
+    p.y+=t*up;
+    // bubbles leave anywhere in the mouth and spread a little on their way, each on its own winding path
+    float a=k*6.283,o=z*(.22+.62*t)*sqrt(h);
+    p.xz+=flow*t*t*mix(mix(.7,.25,wisp),2.3,bub);
+    p.xz+=bub*(vec2(sin(a),cos(a))*o+vec2(sin(uT*3.1+a*5.),cos(uT*2.7+a*7.))*.07*(.3+t));
+    p.xz+=(1.-bub)*vec2(sin(s.x*40.+uT*.7+t*5.),cos(s.x*57.+uT*.6+t*4.))*t*.22;
     vec4 m=modelViewMatrix*vec4(p,1.);
-    float size=mix(z*mix(.42,2.7,pow(t,.8)),.05+.05*fract(s.x*13.),spark),a=s.x*31.+t*1.3;
     v=uv*2.-1.;
-    m.xy+=mat2(cos(a),sin(a),-sin(a),cos(a))*v*size;
-    q=vec3(t,s.x,spark);
-    al=smoothstep(0.,.05,t)*pow(1.-t,1.35)*smoothstep(.6,3.,-m.z)*exp(-m.z*m.z*.00009);
+    q=vec3(t,s.x,s.y);
+    float big=(.035+.085*k*k+.07*step(.93,k))*(.7+.6*t),least=-m.z*.0018;
+    vec2 size=mix(mix(vec2(.75,1.5),vec2(.3,.6),wisp)*z*(.6+.7*t),vec2(max(big,least)),bub);
+    size*=1.+bub*.16*vec2(sin(uT*9.+a*9.),-sin(uT*9.+a*9.));
+    m.xy+=v*size;
+    al=smoothstep(0.,mix(.16,.02,bub),t)*mix(pow(1.-t,1.3),smoothstep(1.,.75,t),bub)*smoothstep(.3,mix(2.5,.8,bub),-m.z)*exp(-m.z*m.z*.00016);
+    al*=mix(1.,min(1.,big/least),bub);
     gl_Position=projectionMatrix*m;
   }`,
   fragmentShader:NOISE+`uniform float uT,uDay;uniform vec3 uFog;varying vec2 v;varying vec3 q;varying float al;
   void main(){
-    float r=dot(v,v);if(r>1.)discard;
-    if(q.z>.5){float f=(1.-r)*(1.-r)*al*(.5+.5*sin(uT*9.+q.y*90.));gl_FragColor=vec4(vec3(2.4,.8,.18)*f,0.);return;}
-    float n=nn(v*1.7+q.y*50.+q.x*2.)*.65+nn(v*4.1-q.y*30.)*.35,a=smoothstep(1.,.15,r+(n-.5)*1.1)*al*.62;
-    vec3 c=mix(uFog*.22+.012,uFog*.5+.03,n)*mix(.75,1.,uDay);
-    c+=vec3(1.5,.42,.08)*exp(-q.x*17.)*(.5+n);                    // lit from below where it leaves the mouth
-    gl_FragColor=vec4(c*a,a);
+    float r=dot(v,v),day=mix(.3,1.,uDay);if(r>1.)discard;
+    vec3 warm=vec3(1.5,.5,.12)*exp(-q.x*mix(9.,26.,step(.5,q.z)*step(q.z,1.5)));
+    if(q.z>.5&&q.z<1.5){
+      // a bright rim, a clear middle, a glint at the top and a smaller one below
+      float rim=smoothstep(.35,.95,r)*smoothstep(1.,.88,r),hi=smoothstep(.3,.05,length(v-vec2(-.34,.42))),lo=smoothstep(.2,.04,length(v-vec2(.34,-.44)));
+      float a=(.16+.75*rim+.9*hi+.45*lo)*al;
+      vec3 c=mix(uFog*1.5+.1,vec3(.86,1.,1.)*day,.35+.45*rim+hi)+warm*.8;
+      gl_FragColor=vec4(c*min(a,1.),min(a,1.)*.8);return;}
+    float soft=smoothstep(1.,.1,r);
+    if(q.z>1.5){
+      float n=nn(vec2(v.x*2.6+q.y*50.,v.y*1.5-uT*1.1)),a=soft*smoothstep(.3,.75,n)*al*.8;
+      gl_FragColor=vec4((uFog*.3+.015+warm*.35)*a,a);return;}
+    // threads of light that waver, like the air over a hot road
+    float w=nn(vec2(v.x*3.+q.y*40.,v.y*1.3-uT*1.6)),x=abs(nn(vec2(v.x*4.5+w*2.2+q.y*20.,v.y*1.1-uT*1.3))-.5);
+    float a=soft*al*(.13+.5*smoothstep(.09,.0,x));
+    gl_FragColor=vec4((uFog*1.3+vec3(.16,.2,.2)*day+warm*.7)*a,a*.55);
   }`
 });
 const geo=(p,a,u,ix)=>{
@@ -105,9 +125,10 @@ function look(n){
   m.tubes.forEach((q,i)=>{
     const x=q.x+q.lx*q.h,z=q.z+q.lz*q.h,y=q.h-q.r*.4,big=q.r*2,
       puff=(kd,seed)=>{const o=p.length/3;for(const[a,b]of[[0,0],[1,0],[1,1],[0,1]]){p.push(x,y,z);s.push(seed,kd,big);u.push(a,b)}ix.push(o,o+1,o+2,o,o+2,o+3)};
-    const N=i?i<4?7:0:20;
-    for(let j=0;j<N;j++)puff(0,(j+.13*i)/N+.001);
-    for(let j=0;j<(i?3:12);j++)puff(1,(j*.618+i*.21)%1);
+    // [hot water, bubbles, dark wisps] for the middle chimney, the big ones beside it and the small ones
+    (i?i<4?[3,30,2]:[0,12,0]:[7,120,5]).forEach((n,kd)=>{
+      for(let j=0;j<n;j++)puff(kd,kd==1?(j*.618034+i*.21)%1:(j+.13*i)/n+.001)
+    });
     lam.push([x,y+.1,z,'#ff7a2c',i?1.5:4])
   });
   lam.push([0,.5,0,'#ff4a14',4.5]);
@@ -117,7 +138,7 @@ function look(n){
   g.setAttribute('uv',new T.Float32BufferAttribute(u,2));
   g.setIndex(ix);
   g.boundingSphere=new T.Sphere(new T.Vector3(0,8,0),12);
-  return LOOK[n]={a:k.geo(),b:k.geo(k.B),hot:geo(h.p,h.h.flatMap(q=>[q,1]),h.u,h.i),smoke:g,halo:haloGeo(lam),tubes:m.tubes,loose:m.loose}
+  return LOOK[n]={a:k.geo(),b:k.geo(k.B),hot:geo(h.p,h.h.flatMap(q=>[q,1]),h.u,h.i),plume:g,halo:haloGeo(lam),tubes:m.tubes,loose:m.loose}
 }
 // The chimneys are the same everywhere, but the ground is not: stones, worms and mussels each go down (or up) to the sand
 // where they lie, so nothing hangs in the water on a slope. Only the places of the corners are copied, the rest is shared
@@ -155,21 +176,21 @@ function stand(v,i){
   const q=look(i%VENTKIT.LOOKS),g=new T.Group,r=hash(v.x,v.z)*6.28,
     // stand on the lowest ground near the middle, so no chimney floats on a slope
     y=Math.min(...[0,1,2,3,4,5].map(j=>H(v.x+Math.sin(j)*1.4,v.z+Math.cos(j)*1.4)))-.05,
-    a=new T.Mesh(settle(q,false,v,y,r),mRock),b=new T.Mesh(settle(q,true,v,y,r),mLife),hot=new T.Mesh(q.hot,mLava),smoke=new T.Mesh(q.smoke,mSmoke),ground=new T.Mesh(crust(v,y),mLava);
+    a=new T.Mesh(settle(q,false,v,y,r),mRock),b=new T.Mesh(settle(q,true,v,y,r),mLife),hot=new T.Mesh(q.hot,mLava),plume=new T.Mesh(q.plume,mPlume),ground=new T.Mesh(crust(v,y),mLava);
   a.castShadow=a.receiveShadow=b.receiveShadow=true;
   ground.renderOrder=1;
   hot.renderOrder=2;
-  smoke.renderOrder=4;
+  plume.renderOrder=4;
   for(const m of[a,b,hot])m.rotation.y=r;
   const halo=new T.Points(q.halo,mHalo);
   halo.rotation.y=r;
-  // the smoke must lean with the current, so its mouths are turned and not the whole mesh
-  smoke.geometry=q.smoke.clone().rotateY(r);
-  smoke.geometry.boundingSphere=q.smoke.boundingSphere;
-  g.add(a,b,ground,hot,smoke,halo);
+  // the plume must lean with the current, so its mouths are turned and not the whole mesh
+  plume.geometry=q.plume.clone().rotateY(r);
+  plume.geometry.boundingSphere=q.plume.boundingSphere;
+  g.add(a,b,ground,hot,plume,halo);
   g.position.set(v.x,y,v.z);
   scene.add(g);
-  return{v,y,g,b,smoke,c:Math.cos(r),s:Math.sin(r),tubes:q.tubes}
+  return{v,y,g,b,plume,c:Math.cos(r),s:Math.sin(r),tubes:q.tubes}
 }
 // the ones by the home reef are ready before you play, which also prepares the effects. Far ones are made as you come near, one at a time
 const L=VENTS.slice(0,3).map(stand),later=VENTS.slice(3).map((v,i)=>[v,i+3]);

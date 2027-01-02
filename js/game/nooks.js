@@ -111,7 +111,8 @@ function took(q){
   const n=of(q.d.t).filter(o=>o.got).length,N=of(q.d.t).length;
   if(q.d.t=='coin'){
     const m=COINS.find(m=>m.id==q.d.id);
-    LOOT.toast(m.name,`${m.txt} ${n==1?'There may be more old money in the sea. A case for it is in the build list, under Furniture.':n==N?`That is all ${N} coins!`:`Old coin ${n} of ${N}.`}`)
+    LOOT.found(m.name,m.txt+(n==1?' There is a case for old coins in the build list, under Furniture.':n==N?` That is all ${N} coins!`:''),
+      `old coin ${n} of ${N}`,LOOT.pic('coin-'+m.id,m.shape))
   }else LOOT.toast(`Plan found: ${ITEMS[q.d.id].n}`,`${BLURBS[q.d.id]} You can build it now, under Furniture. Hidden plan ${n} of ${N}.`);
   quiet=7.6
 }
