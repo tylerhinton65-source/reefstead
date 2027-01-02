@@ -143,10 +143,18 @@ const seek=()=>TECH.seek('galleon')[0].split('. ').concat('');
 const grain=()=>base.it.some(q=>q.s&&q.s.some(s=>s&&(s[0]=='corn'||s[0]=='wheat')));
 const ripe=()=>base.it.some(q=>q.crop&&q.st>2);
 const docked=()=>base.m.some(m=>m.t=='quay')||city.b.some(b=>b.t=='dock');
-const silkFor=()=>HAUL.need('tadpole','silk');
+// the first sub: the Tadpole, or the Minnow once the Tadpole is no longer open first (Tyler, Jan 2 2027)
+const sub1=()=>(HAUL.need('minnow','silk')>0||TECH.no('tadpole'))&&!TECH.no('minnow')?'minnow':'tadpole';
+const sub1n=()=>sub1()=='minnow'?'Minnow':'Tadpole';
+const silkFor=()=>HAUL.need(sub1(),'silk');
 // the harvester that makes the next trips for you (cargo.js)
-const spool=t=>city.b.some(b=>b.t=='silker')||TECH.no('silker')?t:'A silk harvester beside a golden kelp saves you trips';
-const silky=()=>!old()&&!G.dev&&silkFor()>0&&!TECH.no('tadpole')&&!fleet.some(e=>e.k=='tadpole');
+// silk no longer moves in by itself, you put it in a warehouse (js/game/carry.js; Tyler, Jan 2 2027)
+const byhand=()=>!!CARRY.byhand&&CARRY.byhand();
+const putSilk=()=>{
+  const w=CARRY.store();
+  return w?'Put your kelp silk in a warehouse'+LEAKS.way(w.x,w.z):'Build a warehouse for your kelp silk'+wayHome()
+};
+const silky=()=>!old()&&!G.dev&&silkFor()>0&&!TECH.no(sub1())&&!fleet.length;
 const old=()=>!G.fh; // a game from before the first hour changed: it knows its people already
 
 /* The order of the first hour: the supply crate and the builder, still on the boat, then the sea, fins, a small base, food you grow
@@ -349,7 +357,7 @@ const STEPS=[
   // the first thing for the skyline, with what the Magpie opened. Swimming on to the carrier is fine too
   // (domes count as `sky` pieces too, so ask for the tower itself)
   {id:'tower',cr:0,in:11,want:'round',done:()=>old()||G.dev||!!TECH.no('round')||base.m.some(m=>m.t=='round')||TECH.count('wreck')>0,wait:900,
-    say:()=>make('round','Build your first tower'),tip:()=>spool(hint('round','Put another on top for more floors'))},
+    say:()=>make('round','Build your first tower'),tip:()=>hint('round','Put another on top for more floors')},
   // a small town first (Tyler, Dec 29 2026). How many: TOWN.TUNE.town. Away from home the next landmark shows, and going there early is fine
   {id:'town',cr:0,in:11,want:()=>TOWN.grow()[1],done:()=>old()||G.dev||COLONY.L.length>=TOWN.TUNE.town||!MAGPIE.carrying()&&TECH.target()!='wreck'||TECH.count('wreck')>0,
     k:()=>COLONY.L.length/TOWN.TUNE.town,wait:3600,
@@ -363,12 +371,12 @@ const STEPS=[
   {id:'deep',in:12,quiet:1,done:()=>old()||G.dev||!TECH.tree()||TECH.opened('wreck')||!MAGPIE.carrying()&&TECH.target()!='wreck',say:()=>'',tip:()=>''},
   // the first sub, once the carrier's pack has opened it (Tyler, Jan 1 2027: "they dont know what that is", "lets move that to after the carrier")
   {id:'silk',in:11,done:()=>!silky()||G.res.silk>=silkFor(),k:()=>(G.res.silk+CARRY.count('silk'))/silkFor(),wait:1200,
-    say:()=>G.res.silk+CARRY.count('silk')>=silkFor()||CARRY.full()?'Take your kelp silk home'+wayHome():
+    say:()=>G.res.silk+CARRY.count('silk')>=silkFor()||CARRY.full()||byhand()&&CARRY.count('silk')&&home(140)?byhand()?putSilk():'Take your kelp silk home'+wayHome():
       `Gather kelp silk: ${G.res.silk+CARRY.count('silk')} of ${silkFor()}`+(SILK.first()?LEAKS.way(SILK.first().x,SILK.first().z):''),
-    tip:()=>CARRY.count('silk')?spool('It counts once you are home'):'For the Tadpole, a small sub. Look for golden kelp'},
+    tip:()=>CARRY.count('silk')?byhand()?'It counts once it is in a warehouse':'It counts once you are home':`For the ${sub1n()}, your first sub. Look for golden kelp`},
   {id:'tadpole',in:11,want:()=>docked()?'':'quay',done:()=>!silky(),wait:900,
-    say:()=>docked()?'Build the Tadpole at your sub dock':make('quay','Build a sub dock'),
-    tip:()=>docked()?'It carries twice as much as you do':hint('quay','For the Tadpole, a small sub')},
+    say:()=>docked()?`Build the ${sub1n()} at your sub dock`:make('quay','Build a sub dock'),
+    tip:()=>docked()?`It carries ${sub1()=='minnow'?'four times':'twice'} as much as you do`:hint('quay',`For the ${sub1n()}, your first sub`)},
 ];
 const AWAY=['ruins','scooter','signal','relic','home','store','rest','mine','back','silk','carrier','deep']; // steps that also show far from home
 const WAS={night:'sleep',beds:'more',cable:'spare',hello:'jobs',knife:'fins',pony:'signal',mine2:'join'}; // steps that are gone, for older saves
@@ -426,13 +434,38 @@ function wires(dt){
   L.forEach(m=>wired.add(m));
   VOICE.say('minewire')
 }
-let co=null;
+let co=null,athome=0;
+const ATHOME=180; // seconds at home before PAM says you don't have to explore all the time
+/* A second, smaller goal under the main one, which you can send away for good (Tyler, Jan 2 2027: "make build an arrivals dock a secondary objective
+   that is dismissable"). It comes with PAM's offer, and the dock glows in the build list as long as it is up */
+const ATSIDE=[{id:'solo',say:'Build an arrivals dock',want:'pad',
+  when:()=>!!G.said.offer&&TECH.opened('wreck')&&!TECH.no('pad')&&!BELL.pads().length&&!COLONY.L.length,
+  tip:()=>short('pad')&&missing('pad').length?needsMore(missing('pad')):'If you want people to live here'}];
+/* Another file adds its own with GUIDE.side({id, say, tip, when, want}), and the first one that fits shows, at home. `when` is true while it makes sense
+   and false once it is done, `tip` is the small line, `want` the piece that glows. say, tip and want can be functions. N sends one away for good and
+   remembers it as G.said[id], so the id has to be new there */
+const side=q=>ATSIDE.push(q);
+const val=v=>typeof v=='function'?v():v||'';
+const aside=()=>G.craft&&G.story&&!G.dev&&D.on&&home(140)?ATSIDE.find(q=>!G.said[q.id]&&q.when()):null;
+function dismiss(){
+  const q=aside();
+  if(!q)return false;
+  G.said[q.id]=1;
+  SOUND.play('switch');
+  hud();
+  save();
+  return true
+}
 // what PAM says about it: once each in a game
 function talk(dt){
   if(!G.craft||G.dev||!D.on||!G.story)return;
   const once=(n,l)=>{if(G.said[n]||!VOICE.quiet())return;G.said[n]=1;VOICE.say(l)};
   const pad=BELL.pads().length>0,n=COLONY.L.length;
   if(TECH.opened('wreck')&&!pad&&!n&&!TECH.no('pad')&&home(140))once('offer','company');
+  if(byhand()&&CARRY.count('silk')&&home(140)&&!D.dry&&!D.in)once('silkhome','silkhome');
+  // in place of a message that said "That is all you need to know" (Tyler, Jan 2 2027: "PAM can say at some point you know you dont have to
+  // explore all the time"): after a few quiet minutes at home with the second landmark behind you
+  if(TECH.opened('wreck')&&home(140)&&!G.said.athome&&(athome+=dt)>ATHOME)once('athome','athome');
   if(!co)return;
   G.said.company=(G.said.company||0)+dt;
   // enough grows already: nothing to say about food
@@ -452,6 +485,7 @@ function enter(s){
   const other={
     move:'moveit',
     rest:'goalback',
+    ...(sub1()=='minnow'?{silk:'goalsilkminnow',tadpole:'goalminnow'}:{}),
     sink:FIRSTTAP()=='fountain1'?'goalfountain':'goalsink',
     ruins:late()?'goalruinslate':'goalruins',
     store:'goalstore', // goalstore2 is about the second battery (`store2`)
@@ -483,7 +517,6 @@ function next(){
   const i=STEPS.findIndex(s=>s.id==id),s=STEPS.slice(i+1).find(s=>fits(s)&&!s.done());
   if(!s){
     id='';
-    setTimeout(()=>on()||!G.story||LOOT.toast('That is all you need to know','You have a home, good company and a first strange find. There are more places out there. Go and look, or stay in and build.'),13000);
     return
   }
   id=s.id;
@@ -586,6 +619,18 @@ head.id='goalH';
 tip.id='goalS';
 $('goalT').before(head);
 $('goalT').after(tip);
+const more=document.createElement('p'),small=document.createElement('span'),shoo=document.createElement('button');
+more.id='goalX';
+more.hidden=true;
+more.innerHTML='<b>Secondary objective:</b><strong></strong>';
+shoo.type='button';
+shoo.innerHTML=coarse?'No thanks':'<kbd>N</kbd> No thanks';
+shoo.onclick=dismiss;
+more.append(small,shoo);
+box.append(more);
+addEventListener('keydown',e=>{
+  if(e.code=='KeyN'&&!e.repeat&&!e.ctrlKey&&!menuUp&&!FILM.on&&!D.menu&&!D.card&&!/INPUT|TEXTAREA/.test(e.target.tagName))dismiss()
+});
 const css=document.createElement('style');
 css.textContent=`#goal.guide{position:relative;overflow:hidden;width:min(500px,100%);padding:11px 18px 13px 16px;background:linear-gradient(90deg,var(--edge,var(--gold)),#f2cf8600 72%) 0 100%/100% 2px no-repeat,radial-gradient(130% 150% at 0 0,#f2cf862e,#f2cf8600 46%),linear-gradient(100deg,#0d3a48f7,#052029ee 62%,#052029d6);transition:background .3s}
 #goal.guide #goalT{display:block;margin-top:2px;font-size:23px;line-height:1.18;font-weight:700;letter-spacing:.1px;color:#fff;text-shadow:0 0 20px #5ff0dc59,0 1px 3px #031a23;text-wrap:balance}
@@ -612,6 +657,12 @@ css.textContent=`#goal.guide{position:relative;overflow:hidden;width:min(500px,1
 /* a find is shown in the same place, so the goal waits behind it */
 body.has-note:not(#_) #goal.guide{visibility:hidden}
 #goal:not(.guide) :is(#goalH,#goalS),#goalS:empty{display:none}
+#goalT u{font-size:0}#goalT .way{display:block;margin-top:2px;font-size:max(15px,.76em);font-weight:600;color:#bff3ea;white-space:nowrap;font-variant-numeric:tabular-nums}
+#goalX{display:grid;grid-template-columns:1fr auto;align-items:center;gap:1px 12px;margin:12px 0 0;padding-top:9px;border-top:1px solid #8ff5e433;font-size:14px;line-height:1.3;font-weight:500;color:var(--soft)}
+#goalX[hidden]{display:none}#goalX>*{grid-column:1}#goalX b{font-size:13px;font-weight:700;color:var(--lit)}#goalX strong{font-size:17px;font-weight:700;color:#fff}
+#goalX button{grid-column:2;grid-row:1/4;padding:5px 10px;border:0;border-radius:8px;background:#8ff5e41f;color:var(--soft);font:inherit;pointer-events:auto;cursor:pointer}
+#goalX kbd{font:inherit;font-weight:700;color:#fff;padding:0 6px;margin-right:3px;border-radius:5px;background:#8ff5e433}
+#goal.only :is(#goalH,#goalT,#goalS,#goalT~i){display:none}#goal.only #goalX{margin:0;padding:0;border:0}
 #tray .want{animation:toolnew 1.4s ease-in-out infinite}@media(prefers-reduced-motion:reduce){#tray .want{background:#a8691c}}
 @media(max-height:480px){.story.diving:not(.insub) #goal.guide:not([hidden]){display:block!important;padding:5px 12px 7px}#goalS{display:none!important}#goal.guide.guide #goalH{font-size:12px}#goal.guide.guide #goalT{font-size:15px;margin:0}#goal.guide i{margin-top:5px}}`;
 document.head.append(css);
@@ -640,11 +691,34 @@ function goal(near=true){
   const L=STEPS.filter(q=>q.in==s.in&&fits(q)),at=Math.max(0,L.indexOf(s)),k=s.k?clamp(s.k(),0,1):0;
   return line=[t,(at+k)/L.length*100]
 }
+/* How far and which way has a line of its own that never wraps: the numbers change as you swim, and the words jumped back and forth between two
+   lines (Tyler, Jan 2 2027) */
+const halves=t=>{
+  const m=t.match(/^(.*), ([\d.,]+ \S+ (?:ahead|behind you|to your (?:left|right)))$/);
+  return m?[m[1],m[2]]:[t,'']
+};
+const say1=document.createTextNode(''),comma=document.createElement('u'),way1=document.createElement('span');
+comma.textContent=', ';
+way1.className='way';
+function write(t){
+  const[a,b]=halves(t),e=$('goalT'),x=aside();
+  box.classList.toggle('idle',!t&&!x);
+  box.classList.toggle('only',!t&&!!x);
+  if(say1.parentNode!=e)e.replaceChildren(say1);
+  if(say1.data!=a)say1.data=a;
+  if(way1.textContent!=b)way1.textContent=b;
+  if(!b==!!way1.parentNode)b?e.append(comma,way1):(comma.remove(),way1.remove());
+  more.hidden=!x;
+  if(!x)return;
+  const big=more.querySelector('strong'),l=val(x.say),m=val(x.tip);
+  if(big.textContent!=l)big.textContent=l;
+  if(small.textContent!=m)small.textContent=m
+}
 function paint(q){
   if(q&&q[2]){ // the finds of a landmark (TECH.hunt)
     box.classList.add('guide');
     box.classList.remove('won');
-    box.classList.toggle('long',q[0].length>52);
+    box.classList.toggle('long',halves(q[0])[0].length>52);
     if(head.textContent!='Main objective:')head.textContent='Main objective:';
     if(tip.textContent!=q[2].trim())tip.textContent=q[2].trim();
     return
@@ -655,7 +729,7 @@ function paint(q){
   const b=!won&&!co&&bring(),info=!b&&(typeof s.info=='function'?s.info():s.info),h=won?'Done':info?'Good to know:':'Main objective:',d=!won&&!co&&dark();
   const t=won?'':co?co[1]:b&&q[0]==bringSay(b)?TECH.ready()?farTip():'For the Lost Cities Society':!won&&bedtime()&&q[0]==bedSay()?bedTip():d&&q[0]==darkSay()?darkTip(d):!won&&!d&&evening()&&q[0]==evenSay()?evenTip():s.tip();
   box.classList.toggle('won',won>0);
-  box.classList.toggle('long',q[0].length>52);
+  box.classList.toggle('long',halves(q[0])[0].length>52);
   if(head.textContent!=h)head.textContent=h;
   if(tip.textContent!=t)tip.textContent=t
 }
@@ -672,14 +746,14 @@ function note(what,n=1,k){
   if(what=='picked')picked=true
 }
 // the piece that glows in the build list, and the short list it is in
-const want=()=>{const w=co?co[3]:on()&&!bring()&&(home(140)&&dark()?dusky()?'battery':GEN():home(140)&&evening()?lack():now().want);return[].concat(typeof w=='function'?w():w||[])};
+const want=()=>{const w=co?co[3]:on()&&!bring()&&(home(140)&&dark()?dusky()?'battery':GEN():home(140)&&evening()?lack():now().want);return[].concat(typeof w=='function'?w():w||[],val((aside()||{}).want)||[])};
 const wants=k=>want().includes(k);
 const shelf=()=>{const w=want()[0];return w?Object.keys(TABS).find(k=>TABS[k].indexOf(w)>0):''};
 // where to go, for the heading strip and the maps
 // a deposit or the kelp silk, for the marker on the screen
 const dig=()=>id=='mine'?FIRSTMINE:id=='silk'&&!CARRY.full()?SILK.first():null;
 const signal=()=>!on()?null:bring()&&!(handAt()==podB()?D.boat:VISIT.on)?handAt():dig()?dig():id=='home'&&TECH.ready()?VISIT.on?null:VISIT.b:id=='home'&&!D.boat&&!GEAR.inBase()?podB():id=='signal'||id=='relic'||id=='back'||id=='rest'?ship():id=='ruins'?ruins():now().boat&&!D.boat&&!GEAR.inBase()&&!TECH.target()&&podB()?podB():null;
-const sign=()=>id=='home'||on()&&bring()?TECH.ready()?'Lost Cities Society':'Your '+podWord():on()&&dig()?id=='silk'?'Kelp silk':dig().n||'Deposit':id=='ruins'?'Ruins':id=='back'||id=='rest'?'Galleon':now()&&now().boat?'Workshop':id=='relic'?'Magpie':G.craft?'Strange hum':'Beacon';
+const sign=()=>id=='home'||on()&&bring()?TECH.ready()?'Lost Cities Society':'Your '+podWord():on()&&dig()?id=='silk'?'Kelp silk':dig().n||'Deposit':id=='ruins'?'Ruins':id=='back'||id=='rest'?'Galleon':now()&&now().boat?'Workshop':id=='relic'?'Magpie':G.craft?'Shipwreck':'Beacon';
 
 /* ---- saves: `gd` is only there while there are steps left ---- */
 const dumpG=()=>on()?{gd:{s:id,c:cut,v:6,...(slept?{n:1}:{})}}:{};
@@ -700,12 +774,13 @@ function loadG(s){
   asked='';
   won=0;
   co=null;
+  athome=0;
   wonT=lastT=goodT='';
   heldT=0;
   line=null
 }
 const nth=n=>STEPS.findIndex(s=>s.id==n);
-return{step,home,goal,paint,note,wants,shelf,signal,sign,dump:dumpG,load:loadG,STEPS,fits,get at(){return id},get unpicked(){return!!id&&!picked&&nth(id)<=nth('pick')},get won(){return won>0},
+return{step,home,goal,paint,write,side,dismiss,note,wants,shelf,signal,sign,dump:dumpG,load:loadG,STEPS,fits,get at(){return id},get unpicked(){return!!id&&!picked&&nth(id)<=nth('pick')},get won(){return won>0},
   // the clock stands still until the first dive
   get early(){return on()&&['crate','deck'].includes(id)&&!!D.boat},
   // why you can't dive yet, or '': first the crate, then PAM finishes what she is saying (Tyler, Dec 31 2026: no jumping off "before PAM is done talking")
