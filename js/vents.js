@@ -1,5 +1,5 @@
 /* The shapes of a hot vent: craggy chimneys, each with a glowing throat, and the life that crowds round them.
-   Only shapes are here. Where they stand, the lava on the ground and the smoke are in js/game/vents.js.
+   Only shapes are here. Where they stand, the lava on the ground and the bubbles are in js/game/vents.js.
    VENTKIT.make(n) gives look n: {k: the Kit, hot: a skin of glowing cracks {p,n,u,h,i}, tubes: [{x,z,lx,lz,h,r}]}. y=0 is the sea floor. */
 const VENTKIT=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos;

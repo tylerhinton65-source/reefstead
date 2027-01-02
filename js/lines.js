@@ -402,13 +402,16 @@ goalpeople:[
   'When the base is ready, people will ask to move in. You decide who gets a yes. No interviews, no HR, just you.'
 ],
 goalstore:[
-  'Let\'s build a warehouse. It gives us more room for materials, and it keeps our seeds.'
+  'Let\'s build a warehouse. A small one holds seventy-five more of each resource, and it stores whatever our mines dig up.'
 ],
 goalpower:[
   'We have a room. It\'s dark, and there\'s nothing to breathe, but it\'s ours. Let\'s get it some power. A turbine will do it, or solar with a battery for the nights.'
 ],
 goalmine:[
   'You\'re still gathering everything by hand. Place a mine on the iron deposit, and make sure it\'s connected to power. If it\'s too far away, place power pylons to connect the grid.'
+],
+minewire:[ // a mine no cable reaches, each time you place one
+  'That mine isn\'t connected to our power yet. Place power pylons between it and the base, and it digs three times as fast.'
 ],
 minesalso:[ // once the first one stands
   'You can also place mines on copper and sand nodes.'

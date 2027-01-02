@@ -19,7 +19,9 @@ const size=()=>SLOTS+(satchel()?MORE:0);
 const THINGS={
   multi:{n:'Multitool',s:'Tool',pic:'multi',tool:'multi',have:()=>true,get txt(){const a=WEAR.about('tool');return'Cuts iron, sand and copper loose.'+(a.n=='Multitool'?'':` On it: ${a.n}.`)}},
   build:{n:'Builder',s:'Build',pic:'builder',tool:'build',have:()=>GEAR.has('builder'),txt:'Opens the build menu. B does the same.'},
-  scoot:{n:RIDE,s:'Scooter',pic:'scooter',tool:'scoot',have:()=>hasScooter(),txt:'Pulls you along, quicker than swimming. Press its slot again to put it away.'},
+  scoot:{n:RIDE,s:'Scooter',pic:'scooter',tool:'scoot',have:()=>hasScooter(),get txt(){
+    return'Pulls you along, quicker than swimming. '+(GEAR.S.made.has('drill')?'It gathers ore with the mining head on its nose. ':'')+'Press its slot again to put it away.'
+  }},
   // never on the quick bar (Tyler, Dec 30 2026)
   camp:{n:'Inflatable camp',s:'Camp',pic:'gcamp',do:'Set it up',have:()=>CAMP.carried(),use:()=>CAMP.use(),txt:'A tent, a heater and a bed for nights far from home. Use it from its slot, near a flat bit of sea floor.'},
   none:{n:'Empty hands',free:1,s:'Hands',pic:'hand',tool:'none',have:()=>true,txt:'Puts your tools away. Press its slot again for the multitool.'},

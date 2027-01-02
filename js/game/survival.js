@@ -217,10 +217,12 @@ function gather(dt){
     }
   if(best&&NEAR.beats(bs))best=null;
   // the builder is out: no digging by accident (Tyler, Dec 31 2026). The line at the crosshair says how
-  G.shut=best&&(TOOLBAR.held=='build'||D.menu)?best:null;
+  // and so does the Commuter before it has its mining head (Tyler, Jan 2 2027)
+  const digs=GEAR.digs();
+  G.shut=best&&(TOOLBAR.held=='build'||D.menu||!digs)?best:null;
   if(G.shut)best=null;
   G.tgt=best;
-  const busy=best&&(G.grab||keys.KeyE||G.pulse||G.fire),dud=!busy&&G.fire&&!hold&&!bp&&miss(dt);
+  const busy=best&&(G.grab||keys.KeyE||G.pulse||G.fire),dud=digs&&!busy&&G.fire&&!hold&&!bp&&miss(dt);
   beam.m.visible=beam.b.visible=!!(busy||dud);
   if(dud)shine();
   if(busy){
