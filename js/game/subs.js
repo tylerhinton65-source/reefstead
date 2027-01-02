@@ -1,4 +1,5 @@
 /* ---------- Your submarines: built at a sub dock, parked wherever you leave them ---------- */
+const WARNDEEP=14; // metres above the limit where PAM speaks up: a few seconds at full speed down
 const SUBS=[['tadpole',{iron:6,sand:4,copper:3},'A little sub with a dry cabin under a clear dome, so your air stays full. You pedal, so it never runs out of power. Goes down to '+depthText(-6)+'.'],['minnow',{iron:14,sand:8,copper:9},'A bigger cabin with sonar. The fastest one. No depth limit, deep enough for the wreck and the cave.'],['manatee',{iron:30,sand:18,copper:20},'A home that moves, with rooms to walk around, a bunk and a pool to swim out of. Goes down to '+Math.round(depthFeet(130)/5)*5+' ft.']].map(([k,cost,txt],i)=>({k,cost,txt,i,d:MORESUBS.all[i]}));
 const fleet=[],made=[];let lampOn=null,lampK=0,deepT=0,subF=0;
 const shade={p:new T.Vector3,w:0,t:0}; // where your sub was when the shadows were last drawn
@@ -225,6 +226,13 @@ function pilot(dt){
   WILDS.push(s.p,b.l*.5);
   const ed=Math.hypot(s.p.x,s.p.z);
   if(ed>WILDS.EDGE-6){const k=(ed-WILDS.EDGE+6)*dt*1.6/ed;s.p.x-=s.p.x*k;s.p.z-=s.p.z*k;s.v.multiplyScalar(.985)}
+  // a word before the first time each kind of sub reaches its limit (Tyler, Jan 2 2027)
+  const left=s.p.y-62+hd.limit;
+  if(left<WARNDEEP&&left>1&&s.v.y<-.3&&!G.said['deep'+e.k]){
+    G.said['deep'+e.k]=1;
+    VOICE.say('subdeep');
+    say(`The ${d.name} can go down to ${depthText(62-hd.limit)}`)
+  }
   if((s.deep||0)>.7&&deepT<t){deepT=t+14;SOUND.tone(88,.1,.2,1.6,{to:61,wet:1});say(`This is as deep as the ${d.name} goes. It floats back up by itself.`)}
   subPose(e,t);
   U.uSubM.value.copy(e.sub.g.matrixWorld).invert();

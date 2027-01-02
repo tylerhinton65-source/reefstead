@@ -145,6 +145,7 @@ function shade(){
     if(w){
       Object.assign(c,{left:-R,right:R,top:R,bottom:-R,near:5,far:62});
       sun.shadow.normalBias=.025;
+      sun.shadow.radius=1; // no fading (shadeBox in main.js)
       c.updateProjectionMatrix();
       tick=0
     }else{
