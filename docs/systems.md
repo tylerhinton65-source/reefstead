@@ -328,6 +328,13 @@ Only in games with the survival rules (`G.craft`). **To take storms out again:**
 - Rain, gray sea and lightning at the surface are `uGale` and `uFlash` in `js/surface.js`. Sounds: the `storm` layer, `thunder` and `thunderfar` in `js/sound.js`. Saved as `we`.
 - **From real storms:** sharks have left shallow water before a storm, currents of about 1 m/s near the bottom, loud rain, wrecks uncovered. The cold is made up: a real storm cools the surface and pushes warm water down.
 
+## Strong currents (`js/game/currents.js`, `CURRENTS`)
+Tyler, Jan 2 2027: no more chores for currents, "but lets have currents push you around more so there is more incentive to go inside". They only push: nothing breaks and nothing has to be mended. Only with the survival rules (`G.craft`) and after the first storm. **To take them out:** `const STREAMS=false`. Storms switched off in the pause menu switch these off too. In dev mode the pause menu has "Start or stop a current".
+- **How it goes:** a warning of 30 seconds (a message, PAM the first two times, a red countdown under the clock, the grass begins to lean), then 50 seconds of gusts, one every 9 seconds. Every 7 to 13 minutes, but only time spent swimming counts. Never during or just before a storm, in caves, at the surface, with under 100 seconds of air, or when you are hurt or cold.
+- **The push** (`flow`) always goes the way the turbines turn (`POWER.HEAD`), 2.9 m/s and up to 4.4 in a gust, while you swim 4 or 5. It is weaker near home (so you always reach a hatch) and close to the bottom, and almost gone behind anything big (`behind`: terrain, rocks, wrecks, your base). Subs don't feel it and the Commuter beats it. You can't be pushed through walls.
+- **What you see and hear:** lines of water rushing past (one mesh), plants and dust that go along (`bend` adds to `uSurge` and `uFlow` after `WEATHER.step`), the camera leaning, and the low roar of the `storm` sound layer.
+- Saved as `cu`; one that is going on is over after loading.
+
 ## Food you carry (`js/food.js` models, `FOODKIT`; `js/game/food.js` rules, `FOOD`)
 Asked for by Tyler, Dec 28 2026: food is something you grow, pick, carry, cook and eat, not one number of the base. Tyler wants no melons and no potatoes, which belong to Subnautica.
 - **What there is** (`RULES`): tomatoes (quickest), oranges (food and some water), corn, wheat (only for bread) and fish from the fish farm (only for the grill). Cooked: bread, grilled corn, grilled fish, which fill two or three times as much. Sea grapes grow wild. Food of no kind, from older saves, is shared out over tomatoes, corn and oranges (`MIX`): nothing is just called "vegetables". A new food is a line in `KINDS` (`js/food.js`, its model at real size), one in `RULES`, and a bed crop in `GIVES`.
@@ -543,7 +550,7 @@ One goal at a time for a new game, in the goal line: the supply crate on the boa
 - Outpost 7 and the signal are a purple mark on the heading strip, the small map and the big map (`GUIDE.signal()`). After a while the usual goals show at home, so nobody has to go.
 - Leaks, trouble, hunger and thirst go before it. It works in dev mode too.
 - All steps but those in `AWAY` are only on show within 140 m of home (`near` in `storyGoal`), so they don't follow you round a wreck. They come back when you do.
-- Mending and tying down (`TROUBLE.goal`) show within 300 m of home, so far out they don't hide what you came for. The steps `store` and `mine` show everywhere: they come up on the Society's boat.
+- Resetting a fuse box (`TROUBLE.goal`) shows within 300 m of home, so far out it doesn't hide what you came for. The steps `store` and `mine` show everywhere: they come up on the Society's boat.
 - Tips on what to build next only show near home (`GUIDE.home`), and with nothing to suggest the goal line goes away. Once every landmark is found, `TOWN.dream` fills the empty line: what keeps the city from growing, then the next big building you don't have yet (`BIG` in `town.js`). How to ride a train is said once (`MONO.hinted`).
 - **Handing in comes before that:** whoever goes home early and fetches the last Magpie finds later is told to take them to the boat, whatever step they are at (`bring` in guide.js). Silk, the Tadpole and the tower come after it.
 - **A dark base comes first:** from the farm step on, a base without enough power makes the line say `Bring your power back`, with the kW it needs and makes (`dark` in guide.js). A step that is ticked off keeps the words you could read (`goodT`), not the ones after paying.
@@ -1365,13 +1372,12 @@ Built December 24 2026 in several Claude chats, then combined here from game ver
 - **Bulkhead door** (`ITEMS.bulkhead`, Rooms tab): place it by looking at a doorway from inside. It is an item in `base.it` with `gate:1`. It stands open, shuts by itself while there is a leak or water, slides open for people and always blocks water. If its doorway goes away, you get its price back.
 - Saved as `lk`, optional. For a test: `FATHOM.LEAKS.start()` for the warning, `start(true)` for the leak.
 
-## Trouble: fuses and currents
-Nothing in here happens any more, except the battery warning. Storms, the cold and running out of power are elsewhere and stay.
+## Trouble: the fuse box
+Nothing in here happens any more, except the battery warning. Storms, strong currents, the cold and running out of power are elsewhere and stay.
 
-`js/game/trouble.js` (`TROUBLE`), numbers in `TUNE`. The other dangers, on the same clock as the leaks (`LEAKS.TUNE.first` and `every`), so only one thing goes wrong at a time and never the same kind twice in a row (`turn`). A warning first (E puts it right for free), then trouble (E, two seconds), and after 45 seconds the nearest colonist does it. Nobody is hurt, no building is lost.
+`js/game/trouble.js` (`TROUBLE`), numbers in `TUNE`, on the same clock as the leaks (`LEAKS.TUNE.first` and `every`), so only one thing goes wrong at a time and never the same kind twice in a row (`turn`). A warning first (E puts it right for free), then trouble (E, two seconds), and after 45 seconds the nearest colonist does it. Nobody is hurt, no building is lost.
 - **fuse:** switched off (Tyler, Jan 1 2027: "Can you remove the fuse box issue?"); `TUNE.fuses` brings it back. A box on a solid room wall sparks and that room's lights flicker. When it blows, its whole grid is off (`cut`, asked in `flowOf`) until it is reset.
-- There used to be a third, an oxygen generator with a clogged filter. Tyler had it taken out (Dec 29). An old save with one going on loads with the generator running.
-- **current:** switched off for the same reason as the leaks; `TUNE.currents` brings it back, and what one broke in a save works again. It aims at a turbine or a mine, never at a solar panel (Tyler, Jan 1 2027; a panel broken in an older save is whole again). With nothing to hit, its turn is a quiet spell. Tied down in time (`held`), it only blows past. Otherwise that building is `broken` until mended for 2 iron, or whatever is left of that.
+- **Gone for good:** an oxygen generator with a clogged filter (Tyler, Dec 29), and currents that broke a turbine or a mine unless you tied it down (Tyler, Jan 2 2027; the last version with them is commit `c64d65a0`). A save with one of these going on loads with everything working.
 - Batteries about to run empty get a warning a minute before (`batteries`).
 - Saved as `tr`, optional. For a test: `FATHOM.TROUBLE.start('fuse')` for the warning, `start('fuse',true)` for the trouble.
 

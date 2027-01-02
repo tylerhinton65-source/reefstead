@@ -98,10 +98,7 @@ fuse:[
   'The fuse blew, so it\'s a bit dark. Reset the fuse box, and we\'ll be fine.'
 ],
 currentwarn:[
-  'A strong current is on its way. Don\'t worry, it will pass, and we\'ll tidy up together afterwards.'
-],
-current:[
-  'That was quite a current. Everyone is fine. One thing needs mending when you\'re ready.'
+  'A strong current is on its way. Come inside, or hide behind something big. It pushes harder than you can swim.'
 ],
 stormwarn:[
   'The pressure is dropping, and the fish have all left. That means a storm. Let\'s get you home.',
@@ -167,7 +164,7 @@ nofood:[
 ],
 /* things that happen */
 colonists:[
-  'Our first neighbors are here. I\'m so excited, I polished a wall.'
+  'Congratulations! Our first colonists have arrived.'
 ],
 join:[
   'Somebody new has moved in. They picked us. I\'m very flattered.'
