@@ -113,7 +113,7 @@ function took(q){
     const m=COINS.find(m=>m.id==q.d.id);
     LOOT.found(m.name,m.txt+(n==1?' There is a case for old coins in the build list, under Furniture.':n==N?` That is all ${N} coins!`:''),
       `old coin ${n} of ${N}`,LOOT.pic('coin-'+m.id,m.shape))
-  }else LOOT.toast(`Plan found: ${ITEMS[q.d.id].n}`,`${BLURBS[q.d.id]} You can build it now, under Furniture. Hidden plan ${n} of ${N}.`);
+  }else SECRETS.found(q,n,N);
   quiet=7.6
 }
 /* the case on your wall */
@@ -254,7 +254,7 @@ css.textContent=`#nooks{grid-column:1/-1;display:grid;gap:10px}#jr #nooks h3{mar
 #nooks h3 small{color:var(--soft);font-size:15px;font-weight:600}#nooks .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 #nooks .c{background:#02161e80;border-radius:12px;padding:10px;text-align:center;font-size:14px;line-height:1.3;color:var(--soft)}#nooks .c b{display:block;color:var(--ink);font-size:15px;margin-bottom:2px}
 #nooks .c img{display:block;height:84px;max-width:100%;margin:0 auto 6px;object-fit:contain}#nooks .c img:not([src]){visibility:hidden}#nooks .c img.miss{filter:brightness(0);opacity:.5}
-#nooks .a{text-align:left;display:grid;grid-template-columns:30px 1fr;gap:0 10px;align-items:center}#nooks .a i{grid-row:1/4;width:28px;height:28px;border-radius:50%;border:2px dashed #5f8289;box-sizing:border-box}
+#nooks .c em{display:block;margin-top:4px;font-style:normal;font-weight:600;color:var(--gold)}#nooks .a{text-align:left;display:grid;grid-template-columns:30px 1fr;gap:0 10px;align-items:center}#nooks .a i{grid-row:1/4;width:28px;height:28px;border-radius:50%;border:2px dashed #5f8289;box-sizing:border-box}
 #nooks .a.on i{border:0;background:radial-gradient(circle at 35% 30%,#ffe9a8,#d0a556 60%,#8f6a2a)}#nooks .a .bar{height:5px;border-radius:3px;background:#02161e;overflow:hidden;margin-top:5px}#nooks .a .bar u{display:block;height:100%;background:var(--gold)}
 #nooks .w{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}`;
 document.head.append(css);
@@ -282,6 +282,8 @@ function page(){
   for(const b of L){
     const on=S0.s.includes(b.id),c=make1('div','c');
     c.append(make1('b','',on?b.name:'Not found yet'),make1('span','',on?b.sub:b.hint));
+    const p=on&&LOOT.items.find(q=>q.d.at==b.id);
+    if(p)c.append(make1('em','',p.got?'You found its plan':'Something is still hidden here'));
     g.append(c)
   }
   const M=coins();
@@ -295,7 +297,7 @@ function page(){
   for(const p of PLANS){
     const got=!!LOOT.items.find(q=>q.key=='plan-'+p.id)?.got,c=make1('div','c');
     c.append(image('plan-'+p.id,()=>thumb[p.id]||(thumb[p.id]=partThumb(p.id)),got),make1('b','',got?ITEMS[p.id].n:'?'),
-      make1('span','',got?'In the build list, under Furniture.':p.at?byId(p.at).hint:`Look in: ${NAME(p.w)}`));
+      make1('span','',got?'In the build list, under Furniture.':p.at?byId(p.at).hint:p.hint?p.hint:`Look in: ${NAME(p.w)}`));
     g.append(c)
   }
   look(false);

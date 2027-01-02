@@ -210,8 +210,10 @@ api.marks=p=>[...TECH.marks(p),...(api.n.scan?items.filter(q=>!q.got&&!(q.d.wait
 api.toast=(a,b)=>toast(a,b);
 /* something for your collection: a gold line says so, with a picture of it, and the journal opens on that page next time (Tyler, Jan 1 2027,
    picked up a coin with a bull: "is that a collectable? If so can we say you found a collectible") */
+// any other find with a gold line and a picture (SECRETS.found)
+api.card=(a,b,top,pic)=>{toast(a,b,top,pic);el.toast.classList.add('plan');tab='keep'};
 api.found=(a,b,what,pic)=>{toast(a,`${b} ${X.small?'It is in your journal now':'Press J to see it in your collection'}.`,`Collectible found: ${what}`,pic);tab='keep'};
-function toast(a,b,top='',pic=''){const q=s=>el.toast.querySelector(s),i=q('img');q('em').textContent=top;i.hidden=!pic;if(pic)i.src=pic;el.toast.classList.toggle('found',!!top);q('b').textContent=a;q('span').textContent=b;el.toast.classList.add('on');toastT=Math.max(7,NOTES.secs(b))}
+function toast(a,b,top='',pic=''){const q=s=>el.toast.querySelector(s),i=q('img');q('em').textContent=top;i.hidden=!pic;if(pic)i.src=pic;el.toast.classList.toggle('found',!!top);el.toast.classList.remove('plan');q('b').textContent=a;q('span').textContent=b;el.toast.classList.add('on');toastT=Math.max(7,NOTES.secs(b))}
 // journal pictures go through snap() in game/loading.js, which reuses effects that are already prepared
 function shot(id,f){
   if(shots[id])return shots[id];

@@ -8,6 +8,7 @@
 const PINS=(()=>{
 const KINDS={
   goal:{n:'Where to go next',c:'#d9a6ff',i:'<path d="M12 3l2.7 6.300L21 12l-6.3 2.700L12 21l-2.7-6.300L3 12l6.3-2.700z" fill="currentColor"/>'},
+  side:{n:'Second goal',c:'#ffe3a1',i:'<path d="M12 4.500l2 5.500 5.500 2-5.500 2-2 5.500-2-5.500-5.500-2 5.500-2z"/>'},
   ore:{n:'To gather',c:'#e3c67c',i:'<path d="M4 15.500L8 7l6-2.500 6 6-2 8.500H7zM8 7l4 5 8-1.500M12 12l-1.500 7"/>'},
   way:{n:'Your waypoints',c:'#c6ff5e',i:'<path d="M12 21c-4-5-6-8-6-11a6 6 0 0 1 12 0c0 3-2 6-6 11zM12 8.500v3"/>'},
   bag:{n:'What you left behind',c:'#ffb14d',i:'<path d="M8 8.500V7a4 4 0 0 1 8 0v1.500M5.500 8.500h13l-1 11h-11zM9.500 13h5"/>'},
@@ -74,7 +75,7 @@ css.textContent=`#pins{position:fixed;inset:0;z-index:1;pointer-events:none;over
 .pin::before{content:"";position:absolute;left:-1px;top:-25px;width:2px;height:26px;background:linear-gradient(var(--c),#0000)}
 .pin p{position:absolute;left:23px;top:-61px;margin:0;white-space:nowrap;font-size:14px;line-height:1.2;font-weight:600;color:#fff;text-shadow:0 1px 3px #00131b,0 0 3px #00131b}
 .pin b{display:block;font-weight:600;transition:opacity .3s}.pin span{display:block;font-size:14px;font-weight:700;color:var(--c);font-variant-numeric:tabular-nums}
-.pin.left p{left:auto;right:23px;text-align:right}.pin.far:not(.goal,.ore) b{opacity:0}.pin.far:not(.goal,.ore) p{transform:translateY(-8px)}
+.pin.left p{left:auto;right:23px;text-align:right}.pin.far:not(.goal,.ore,.side) b{opacity:0}.pin.far:not(.goal,.ore,.side) p{transform:translateY(-8px)}
 .pin.goal i{width:42px;height:42px;left:-21px;top:-68px}.pin.goal svg{width:25px;height:25px}.pin.goal p{left:27px;top:-65px}.pin.goal.left p{left:auto;right:27px}
 /* out of view: no line, and an arrow that says which way to turn */
 .pin.out::before{display:none}.pin em{display:none;position:absolute;left:0;top:-43px;width:0;height:0;transform:rotate(var(--a))}.pin.goal em{top:-47px}
@@ -111,6 +112,7 @@ function step(dt){
   if((wait-=dt)<=0){
     wait=.4;
     L=[];
+    L.push(...SECRETS.pins());
     L.push(...FIRSTROCKS.pins()); // always on, and also when two are close to each other
     for(const q of list())if(on.has(q.id)&&!L.some(o=>o.kind!='ore'&&Math.hypot(o.x-q.x,o.z-q.z)<SAME))L.push(q);
     for(const[id,o]of shown)if(!L.some(q=>q.id==id)){

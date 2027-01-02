@@ -241,6 +241,8 @@ const hunt=()=>{
   const s=seek(l),[,line,clue]=s[0].match(/^(.*: \d+ of \d+)(?:\. )?(.*)$/),q=!here&&D.on&&!D.in&&signal(),way=q?LEAKS.way(q.x,q.z):'';
   return[line+way,s[1]*100,clue||' ']
 };
+// true while you collect for the Society or stand at the ring. On the long way to Atlantis there is room for a second goal (secrets.js)
+const busy=()=>!!hunt()&&(ready()||VEIL.near()||!fable(goal()?near():target()));
 // the last few are on the heading strip as well
 const marks=p=>{
   const l=tree()&&near();
@@ -278,5 +280,5 @@ const brings=l=>{
   return[...new Set(L.filter(id=>!(/[RC]$/.test(id)&&L.includes(id.slice(0,-1)))))]
 };
 return{HUSH,tick,load,dump,settle,given,MORE,CRAFTED,PACKS,HANDIN,LATER,no,packOf,low,floors,tree,give,done,brings,count,all,finds,many,sign:()=>ready()?'Lost Cities Society':target()?signOf(target()):'',ready,dress,
-  target,signal,next,hunt,seek,goal,marks,taken,list,opened}
+  target,signal,next,hunt,busy,seek,goal,marks,taken,list,opened}
 })();
