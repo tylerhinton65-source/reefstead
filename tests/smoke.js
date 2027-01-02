@@ -302,8 +302,24 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     // an older save with a lamp on the sand, where it is lower now
     let at=null;for(let i=0;i<400&&!at;i++){const u=345+i%90,v=-20+i%41,[x,z]=WRECKAGE.at(u,v);if(S0(x,z)-F.H(x,z)>6)at=[x,z]}
     const s=JSON.parse(JSON.stringify(was)),y0=S0(...at);s.wl={...s.wl,low:2};s.base={m:[],f:[],it:[['capout',at[0],y0,at[1],0,0,0,1,0]],food:0};
-    F.load(s);const n=F.dump();if(n.wl.low!=3)bad.push('the save is not marked');const y1=F.base.it[0]?.y;if(!(Math.abs(y1-F.H(...at))<1.6))bad.push('a thing from an older save hangs at '+y1+' over '+F.H(...at));
+    F.load(s);const n=F.dump();if(n.wl.low!=4)bad.push('the save is not marked');const y1=F.base.it[0]?.y;if(!(Math.abs(y1-F.H(...at))<1.6))bad.push('a thing from an older save hangs at '+y1+' over '+F.H(...at));
     F.load(was);go(.2);if(bad.length)throw Error(bad.length+': '+bad.slice(0,6).join('; '));return{deep:+deep.toFixed(1),pieces:W.length}`);
+  // the hills of Turtle Meadows (meadow.js): cut out, never piled up; boulders in groups; the thick mountain north-east of the boat
+  await run('meadow and mountain',`const was=F.dump(),bad=[],M=(x,z)=>WILDS.regionAt(x,z)?.id=='meadow';let deep=0,n=0,at=null,rocks=0;
+    for(let x=-1000;x<700;x+=19)for(let z=-1300;z<0;z+=19){const d=groundDunes(x,z)-F.H(x,z);if(d<-1e-6)bad.push('ground went up at '+x+','+z);if(!M(x,z))continue;n++;deep=Math.max(deep,d);
+      if(d>.05&&WILDS.flatAt(x,z)>.97)bad.push('a clearing sank at '+x+','+z);if(d>.01&&Math.hypot(x,z)<165)bad.push('home sank at '+x+','+z);if(d>.01&&Math.hypot(x+104,z+495)<120)bad.push('the yard of bones sank');if(!at&&d>7&&Math.hypot(x,z)<700)at=[x,z]}
+    if(deep<9||!at)bad.push('no hills: '+deep);
+    for(let i=-25;i<18;i++)for(let j=-33;j<0;j++)for(const q of CRAG.forest(i,j)){if(!/^m/.test(q.id))continue;rocks++;if(WILDS.flatAt(q.x,q.z)>.1)bad.push('a boulder on a clearing');if(q.y>F.H(q.x,q.z))bad.push('a boulder hangs at '+q.x+','+q.z);if(Math.hypot(q.x,q.z)<150)bad.push('a boulder at home')}
+    if(rocks<60)bad.push('only '+rocks+' boulders');
+    // six metres under its top the mountain is at least seven metres thick, from every side
+    const R=CRAG.HOME.find(q=>q.id=='crest');let thick=99;if(!R||R.off)bad.push('no mountain');else{const x0=60,z0=-130,S=Math.sin,C=Math.cos,PI=Math.PI;let top=-99;for(let y=45;y>0;y-=.5)if(CRAG.solid(x0,y,z0)){top=y;break}
+      for(let a=0;a<8;a++){let w=0;for(let d=-12;d<=12;d+=.5){const x=x0+S(a*PI/8)*d,z=z0+C(a*PI/8)*d;if(CRAG.solid(x,top-6,z)||F.H(x,z)>top-6)w+=.5}thick=Math.min(thick,w)}if(!(thick>=7))bad.push('the mountain is thin: '+thick+' at '+top)}
+    // an older save with a room and a lamp in what is a dale now
+    const i=Math.round(at[0]/CE),k=Math.round(at[1]/CE),y0=groundDunes(i*CE,k*CE)+.7,s=JSON.parse(JSON.stringify(was)),lx=i*CE+14;s.wl={...s.wl,low:3};s.base={m:[['hall',i,k,0,y0,0,{}]],f:[],it:[['capout',lx,groundDunes(lx,k*CE),k*CE,0,0,0,1,0]],food:0};
+    F.load(s);if(F.dump().wl.low!=4)bad.push('the save is not marked');const m=F.base.m[0],q=F.base.it[0];if(!m||Math.abs(m.y0-y0)>.01)bad.push('the room moved');
+    else{const b=new T.Box3().setFromObject(m.g);if(b.min.y>F.H(i*CE,k*CE)+.3)bad.push('the room floats: '+b.min.y+' over '+F.H(i*CE,k*CE))}
+    if(!q||Math.abs(q.y-F.H(lx,k*CE))>1.6)bad.push('a lamp hangs');
+    F.load(was);go(.2);if(bad.length)throw Error(bad.length+': '+bad.slice(0,6).join('; '));return{deep:+deep.toFixed(1),rocks,thick}`);
   // each region has a coral of its own (newcorals.js), on the ground, and no other region's
   // no coral through a big stone, near or far, and clay jugs that stand still
   await run('stones',`const was=F.dump(),bad=[];let all=0,out=0,room=0;for(const[x,z]of[[190,590],[620,-620],[-420,760]]){D.on=true;D.in=false;D.dry=false;D.v.set(0,0,0);G.air=99;D.p.set(x,F.H(x,z)+12,z);for(let i=0;i<14;i++)WILDS.update(1/60,0,D.p,{on:true,yaw:0,fast:true});
@@ -1401,7 +1417,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
   // the big rocks: no base ends up inside one, a rock makes way for what you build, tracks go round, and you can't swim into the stone
   await run('big rocks',`const wrong=[],want=(ok,t)=>ok||wrong.push(t),was=JSON.parse(JSON.stringify(F.dump())),dev=G.dev,off=()=>CRAG.HOME.filter(q=>q.off).map(q=>q.id).join(),q=CRAG.HOME.find(q=>q.id=='turtle'),i=Math.round(q.x/CE),k=Math.round(q.z/CE);
     F.load(JSON.parse(JSON.stringify(START_STORY)));want(!off(),'a new game misses '+off());const big=CRAG.HOME.filter(q=>q.x<50&&Math.hypot(q.x,q.z)-q.R<85).map(q=>q.id).join()||decor.some((d,i,A)=>d.rock&&d.im.geometry==A.find(d=>d.rock).im.geometry&&d.L.some(o=>o.s>1.5&&Math.hypot(o.x,o.z)<85&&H(o.x,o.z)>-5))&&'boulders';want(!big,'big stones on the building ground: '+big);want(!ores.L.some(o=>CRAG.solid(o.x,o.y+.5,o.z)),'ore inside a rock');const st=addB('station',q.x,q.z,0,0,false);tidyDecor();want(off()=='turtle','built on the turtle, off: '+off());dropB(st);tidyDecor();want(!off(),'the turtle did not come back');
-    const s=JSON.parse(JSON.stringify(F.dump()));s.base={m:[['roomS',i,k,0,+(H(i*CE,k*CE)+.6).toFixed(2),0,{}]],f:[],it:[],food:0};s.wl={seen:[],low:1};F.load(s);want(off()=='turtle','with a room in the turtle these are off: '+off());want(!CRAG.solid(q.x+q.R*.5,q.y+3,q.z),'its stone is still there');want(F.base.m.length==1,'the room is gone');want(F.dump().wl.low==3,'the save is not marked');
+    const s=JSON.parse(JSON.stringify(F.dump()));s.base={m:[['roomS',i,k,0,+(H(i*CE,k*CE)+.6).toFixed(2),0,{}]],f:[],it:[],food:0};s.wl={seen:[],low:1};F.load(s);want(off()=='turtle','with a room in the turtle these are off: '+off());want(!CRAG.solid(q.x+q.R*.5,q.y+3,q.z),'its stone is still there');want(F.base.m.length==1,'the room is gone');want(F.dump().wl.low==4,'the save is not marked');
     F.load({v:1,time:.3,best:0,b:[],l:[]});want(!off(),'they did not come back');const A=addB('station',-66,40,0,0,false),B=addB('station',-146,84,0,0,false);addL(A,B);tidyDecor();const l=F.city.l.at(-1);want(l&&!l.pts.some(p=>CRAG.solid(p.x,p.y+1,p.z)),'a track through the towers');want(!off(),'the track took away '+off());
     const p=new THREE.Vector3;let n=0,all=0;for(const q of CRAG.HOME)for(let a=0;a<8;a++)for(const h of[2,8]){const c=Math.cos(a*Math.PI/4),e=Math.sin(a*Math.PI/4);p.set(q.x+e*(q.R+2),H(q.x,q.z)+h,q.z+c*(q.R+2));for(let t=0;t<q.R*13;t++){p.x-=e*.15;p.z-=c*.15;CRAG.push(p);p.y=Math.max(p.y,H(p.x,p.z)+.9);all++;if(CRAG.solid(p.x,p.y,p.z))n++}}want(n<all*.001,n+' of '+all+' steps inside the stone');
     F.load(was);F.setDev(dev);return{all,fail:wrong.join(', ')}`);
@@ -1921,12 +1937,12 @@ want(!INV.slots.includes('seeds')&&!INV.THINGS.seeds,'seeds are still carried: '
     const m=B.m[1],[X,Z]=SKY.mid(m);for(let i=0;i<12;i++){const a=i*.52,s=ROUND.snap(m,ITEMS.parasol,X+Math.sin(a)*6.8,Z+Math.cos(a)*6.8,0,0);want(SKY.roomy(m,ITEMS.parasol,s.x,s.z),'a parasol goes through the glass at '+i)}
     F.G.mods=0;go(.3);return{n:n.length,fail:bad.join('; ')||0}`);
   // status symbols: each can be placed, brings its figure, makes people happy only with power, and is saved. The pyramid is walked into and can't be swum through
-  await run('monuments',`const X=-70,Z=-265,h=(x,z,r=13)=>{let a=-99;for(let i=-r;i<=r;i+=2)for(let j=-r;j<=r;j+=2)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(X,Z)+.6,B=F.base,G=F.G,M=MONUMENTS,bad=[],want=(q,t)=>q||bad.push(t),big=9999;
-    F.load({v:1,story:1,ox:1,kit:1,time:.45,best:0,b:[['pod',0,0,.7,0],...[0,1,2].map(i=>['turbine',-30,-252-i*9,0,0])],l:[],told:1,res:{iron:big,sand:big,copper:big,glass:200},base:{m:[['pyr',-16,-55,0,y0,0,{'-14,-51,0':'hatch'}]],f:[],it:[]},pw:{v:1}});F.setDev(false);F.podOut();D.dry=false;go(1);
+  await run('monuments',`const X=-60,Z=-250,h=(x,z,r=13)=>{let a=-99;for(let i=-r;i<=r;i+=2)for(let j=-r;j<=r;j+=2)a=Math.max(a,F.H(x+i,z+j));return a},y0=h(X,Z)+.6,B=F.base,G=F.G,M=MONUMENTS,bad=[],want=(q,t)=>q||bad.push(t),big=9999;
+    F.load({v:1,story:1,ox:1,kit:1,time:.45,best:0,b:[['pod',0,0,.7,0],...[0,1,2].map(i=>['turbine',-20,-237-i*9,0,0])],l:[],told:1,res:{iron:big,sand:big,copper:big,glass:200},base:{m:[['pyr',-14,-52,0,y0,0,{'-12,-48,0':'hatch'}]],f:[],it:[]},pw:{v:1}});F.setDev(false);F.podOut();D.dry=false;go(1);
     const P=B.m[0],at=(x,y,z,yaw=0,pit=0)=>{D.dry=false;D.p.set(x,y,z);D.v.set(0,0,0);D.yaw=yaw;D.pit=pit;G.air=99};want(M.joy()==8,'the pyramid gives '+M.joy());
-    const put=(t,x,z)=>{for(let r=14;r<40;r+=4){at(x,h(x,z,4)+9,z+r,0,-Math.atan2(8,r));F.beginPart(t);go(.1);if(!F.bp.bad)break}if(F.bp.bad){want(0,t+': '+F.bp.bad);cancel();return}const n=B.it.length;F.placePart();cancel();go(.1);want(B.it.length==n+1,t+' was not placed');return B.it[n]};
-    F.beginPart('mjerry');at(-80,6,-232,0,-1.5);go(.1);want(F.bp.bad,'Jerry can stand on top of you');cancel();
-    const was=G.res.iron,it={};for(const[t,x,z]of[['mdiver',-100,-240],['mjerry',-88,-238],['mfount',-76,-236],['mwhale',-60,-236],['mbill',-94,-251],['mpos',-110,-288]])it[t]=put(t,x,z);
+    const put=(t,x,z)=>{for(let r=14;r<40;r+=4){at(x,h(x,z,4)+9,z+r,0,-Math.atan2(h(x,z,4)+9-F.H(x,z),r));F.beginPart(t);go(.1);if(!F.bp.bad)break}if(F.bp.bad){want(0,t+': '+F.bp.bad);cancel();return}const n=B.it.length;F.placePart();cancel();go(.1);want(B.it.length==n+1,t+' was not placed');return B.it[n]};
+    F.beginPart('mjerry');at(-70,6,-217,0,-1.5);go(.1);want(F.bp.bad,'Jerry can stand on top of you');cancel();
+    const was=G.res.iron,it={};for(const[t,x,z]of[['mdiver',-90,-225],['mjerry',-78,-223],['mfount',-66,-223],['mwhale',-50,-223],['mbill',-84,-236],['mpos',-100,-273]])it[t]=put(t,x,z);
     want(was-G.res.iron==40+150+70+160+220+400,'the price was '+(was-G.res.iron));want(G.res.glass==200-10-15-60,'fire glass left: '+G.res.glass);go(1.5);want(MORALE.now.open.some(p=>p.id=='monuments'),'the base happiness does not know them');want(M.joy()==15&&M.list().length==7,'happiness '+M.joy()+', '+M.list().length+' kinds');
     // through the door, round the coffin, not through the coffin or the wall
     const K=F.keys,walk=(x,z,n=300)=>{while(n-->0&&Math.hypot(D.p.x-x,D.p.z-z)>.3){D.yaw=Math.atan2(D.p.x-x,D.p.z-z);K.KeyW=1;F.step(1/30)}K.KeyW=0;go(.1);return Math.hypot(D.p.x-x,D.p.z-z)<.6};
@@ -1940,7 +1956,7 @@ want(!INV.slots.includes('seeds')&&!INV.THINGS.seeds,'seeds are still carried: '
     want(!SKY.stacks('pyr')&&SKY.lifts().length==0,'the pyramid has an elevator');const s=JSON.stringify(F.dump().base);F.load(JSON.parse(JSON.stringify(F.dump())));go(1);want(JSON.stringify(F.dump().base)==s,'they changed when loading');
     const full=F.dump(),dark=JSON.parse(JSON.stringify(full));dark.b=dark.b.filter(b=>b[0]!='turbine');dark.base.it=[];F.load(dark);go(1);want(M.joy()==0,'a dark pyramid still makes people happy');F.load(full);go(1);D.dry=false;return{joy:M.joy(),fail:bad.join('; ')||0}`);
   await p.waitForFunction('typeof MONUMENTS=="undefined"||!FATHOM.base.it.some(q=>q.t=="mjerry")||(MONUMENTS.step(.02,1),!MONUMENTS.busy)',null,{polling:50,timeout:60000});
-  await run('monuments, the figures',`const L=F.base.it.filter(q=>ITEMS[q.t].man),bad=L.filter(q=>!q.g.children.some(m=>m.isMesh&&m.position.y==ITEMS[q.t].man.y&&m.scale.x==ITEMS[q.t].man.s)).map(q=>q.t+' has no figure');D.dry=false;D.p.set(-80,14,-210);D.yaw=.1;D.pit=0;go(.3);return{figures:L.length,fail:bad.join('; ')||0}`);
+  await run('monuments, the figures',`const L=F.base.it.filter(q=>ITEMS[q.t].man),bad=L.filter(q=>!q.g.children.some(m=>m.isMesh&&m.position.y==ITEMS[q.t].man.y&&m.scale.x==ITEMS[q.t].man.s)).map(q=>q.t+' has no figure');D.dry=false;D.p.set(-70,14,-195);D.yaw=.1;D.pit=0;go(.3);return{figures:L.length,fail:bad.join('; ')||0}`);
   // a pylon's cable: onto the room even when a corridor is a little nearer, and onto the real roof of a curved corridor when that is all there is
   await run('cable ends',`const h=(x,z)=>{let a=-99;for(let i=-6;i<7;i++)for(let j=-6;j<7;j++)a=Math.max(a,F.H(x+i,z+j));return a},A=h(-20,10)+.6,B=F.base,bad=[],want=(q,t)=>q||bad.push(t),O=[];
     const put=m=>{F.load({v:1,story:1,ox:1,kit:1,time:.5,best:0,b:[['pod',0,0,.7,0]],l:[],told:1,res:{iron:99,sand:99,copper:99},base:{m,f:[],it:[['pylon',4,F.H(4,22),22,0,0,0,1,0]]},pw:{v:1}});F.podOut();go(1);return POWER.ends.find(p=>Math.hypot(p[0]-4,p[2]-22)>1)};

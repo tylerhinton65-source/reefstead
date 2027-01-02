@@ -82,8 +82,8 @@ function load(s){
   ores.L.forEach(o=>o.hp=fullOf(o));
   while(city.b.length)dropB(city.b[0]);
   loadBase(s.base,s.dm==1,!s.cn); // cn: the corners of a dome are what the save says (domes.js, cornered)
-  // low: 1 without the hills round home, 2 with the gorge in the Tall Kelp too, 3 with the dunes of the Long Sands
-  if(!(s.wl?.low>2))settleItems([groundBefore,groundFlat,groundSmooth][s.wl?.low||0]);
+  // low: 1 without the hills round home, 2 with the gorge in the Tall Kelp too, 3 with the dunes of the Long Sands, 4 with the hills of Turtle Meadows
+  if(!(s.wl?.low>3))settleItems([groundBefore,groundFlat,groundSmooth,groundDunes][s.wl?.low||0]);
   PLACES.load(s.pl||{seen:[],got:[]});
   WILDS.load(s.wl);
   VEIL.load(s);

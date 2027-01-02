@@ -18,6 +18,7 @@ const groundBefore=(x,z)=>WILDS.heightBefore(x,z,Math.abs(x)<150&&Math.abs(z)<15
 const undug=(x,z)=>WILDS.undug(x,z,Math.abs(x)<150&&Math.abs(z)<150?H0(x,z):0);
 const groundFlat=(x,z)=>WILDS.heightFlat(x,z,Math.abs(x)<150&&Math.abs(z)<150?H0(x,z):0);
 const groundSmooth=(x,z)=>WILDS.heightSmooth(x,z,Math.abs(x)<150&&Math.abs(z)<150?H0(x,z):0);
+const groundDunes=(x,z)=>WILDS.heightDunes(x,z,Math.abs(x)<150&&Math.abs(z)<150?H0(x,z):0);
 function H0(x,z){
   const r=Math.hypot(x,z),u=off(x,z);
   let h=(fbm(x*.022+3,z*.022+7)-.5)*7;
