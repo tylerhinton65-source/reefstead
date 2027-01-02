@@ -9,7 +9,7 @@
    CAST.rig(id) gives a body, CAST.pose(c,dt,clock) moves it by the same c.pose, c.says, c.mood, c.you and c.wave as FOLK.pose.
    The pictures are inside the .js files because the Windows app opens the game from disk, where a picture file can't go on a model. */
 const CAST=(()=>{
-const VERSION=11,SEX={jerry:'m',nora:'f'}; // raise VERSION whenever a file in people/ changes, or browsers keep the old one
+const VERSION=12,SEX={jerry:'m',nora:'f'}; // raise VERSION whenever a file in people/ changes, or browsers keep the old one
 const all={};
 let clips=null,names=null;
 
@@ -72,10 +72,10 @@ function get(id){
     fetchJs('suitm'); // the pictures of both suits are in here
     fetchJs(a.H.suit);
     if(src.suitm.bad||src[a.H.suit].bad)return-1;
-    const b=all[a.H.suit],p=all.suitm;
+    const b=all[a.H.suit],own=b&&b.ready&&b.pics[2],p=own?b:all.suitm; // swimwear (Ada) brings its own pictures, and its own neck
     if(!b||!b.ready||!p||!p.ready)return 0;
     a.head=a.geo;
-    a.geo=dressed(n,'suit',a.head,b.geo,a.H,b.H);
+    a.geo=dressed(n,'suit',a.head,b.geo,a.H,b.H,!!own);
     const u=a.u=plain();
     a.mats=[paint(a.pics[0],a.pics[1],u),paint(p.pics[2],p.pics[3],u,1),paint(a.pics[4],flat,u)];
     a.fits={suit:{geo:a.geo,mats:a.mats}}
@@ -378,8 +378,13 @@ function skin(id){
   const eye=['LEye','REye'].map(n=>({b:J[n],q:J[n].quaternion.clone()}));
   return{g,j:J,body,id,cast:true,moves:clips[a.sex],drive:names.map(n=>J[n]),wt:{idle:1},t:{},eye}
 }
+const WEAR={ada:{suit:'#1f6f63',trim:'#17343f'}}; // the colors of what somebody wears who is no colonist but has clothes of theirs
 function rig(id){
-  const r=skin(id);
+  const r=skin(id),a=all[id];
+  if(a.mats&&a.u){
+    dye(a.u,WEAR[id],'suit');
+    a.u.uSkin.value=new T.Color().setRGB(...a.H.skin,T.SRGBColorSpace)
+  }
   r.g.visible=false;
   r.body.castShadow=true;
   return Object.assign(r,{w:{id,size:1},turn:[0,0],look:[0,0],blink:2,dart:0,to:[0,0],u:{uFeel:{value:new T.Vector4}}})
@@ -480,6 +485,10 @@ function features(r,c,dt,clock,ex,ey){
   r.blink-=dt;
   if(r.blink<-.16)r.blink=1.4+R()*4;
   mouth(r.body,r.u.uFeel.value,r.blink<0?Math.sin(clamp(-r.blink/.16,0,1)*PI):0,open,clock+c.i,lips?Math.min(1,dt*28):s,0,lips);
+  // a broad smile, for somebody who is really glad to see you (`grin`, 0 to 1)
+  r.grin=mix(r.grin||0,c.grin||0,Math.min(1,dt*5));
+  const F=r.body.morphTargetInfluences;
+  F[0]=Math.max(F[0],r.grin);
   if((r.dart-=dt)<0){r.dart=.5+R()*2.2;r.to=c.you?[(R()-.5)*.07,(R()-.5)*.05]:[(R()-.5)*.5,(R()-.6)*.18]}
   r.look[0]=mix(r.look[0],clamp(ex+r.to[0],-.45,.45),s);
   r.look[1]=mix(r.look[1],clamp(ey+r.to[1],-.25,.25),s);

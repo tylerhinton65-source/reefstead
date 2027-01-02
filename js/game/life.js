@@ -220,7 +220,7 @@ function goal(w){
   const t=!G.easy&&!has('oxygen')?'oxygen':!has('filter')?WATER.kind():base.it.some(q=>ITEMS[q.t].grow)?'':base.m.some(m=>DOME(m.t))?'plotq':ROUND.farm();
   const dark=POWER.grids.some(g=>g.rooms&&!g.on),
     thin=!G.easy&&POWER.bases.find(h=>{const a=h.g.on&&air(h);return a&&a.make&&a.use>a.make});
-  if(dark)return POWER.dim();
+  if(dark)return POWER.yours()?null:POWER.dim();
   if(thin)return[`${thin.name} makes air for ${air(thin).make} people, and ${air(thin).use} live there. Add an oxygen generator.`,80];
   if(!t&&!G.life&&FARMING.idle())return[`Your plots are empty. ${FARMING.howTo()}.`,100];
   if(!t)return hungry()?short('plotq')?w('plotq'):[`Food is getting low for ${COLONY.L.length} people. Place another plot in any room`,80]:null;

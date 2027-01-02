@@ -59,7 +59,7 @@ const weak=()=>POWER.grids.some(g=>g.rooms&&POWER.mean(g)<g.use);
 const mines=()=>city.b.filter(b=>b.t=='mine');
 /* A base that went dark comes before the next thing to build: rooms, mines and drones all want power, and without it there is no air or
    water at home either. Only once you have been shown power, air and water (the steps with in:3) */
-const dark=()=>now().in>3&&gens().length>0&&POWER.bases.find(h=>h.rooms&&!h.g.on);
+const dark=()=>now().in>3&&!POWER.yours()&&gens().length>0&&POWER.bases.find(h=>h.rooms&&!h.g.on);
 const kw=POWER.kw;
 // only the sun makes power in a new game, until the aircraft carrier's pack brings the turbine
 const GEN=()=>POWER.first();
@@ -351,7 +351,7 @@ const STEPS=[
     k:()=>COLONY.L.length/TOWN.TUNE.town,wait:3600,
     say:()=>`Grow your town: ${COLONY.L.length} of ${TOWN.TUNE.town} people`,tip:()=>TOWN.grow()[0]},
   {id:'carrier',in:11,done:()=>old()||G.dev||!MAGPIE.carrying()&&TECH.target()!='wreck'||TECH.count('wreck')>0||far(carrier())<130,k:()=>1-far(carrier())/700,wait:1200,
-    say:()=>'Swim to the next beacon'+LEAKS.way(carrier().x,carrier().z),
+    say:()=>'Follow the other strange hum'+LEAKS.way(carrier().x,carrier().z),
     // it lies deep, and nobody has a sub yet: a camp beside it is air, warmth and a bed (Dec 29 2026: the scripted player blacked out four times)
     tip:()=>fleet.length?`Take your ${fleet[0].d.name}. Its cabin keeps your air full`:!G.craft?'Something very big, far out on the sand':
       CAMP.carried()?'Set up your camp beside it, for air and warmth':'Take a camp from the workshop. It has air, warmth and a bed'},
@@ -377,7 +377,7 @@ const fits=s=>(s.cr==null||!!s.cr==!!G.craft)&&(!s.piece||!!COST[s.piece]||GEAR.
 /* In the afternoon, while there is still time: a base with a heater that won't get through the night. Rooms added since the step `night` use
    power too, and the heater went off that very night, before `spare` asked for a battery (the scripted player, Dec 30 2026) */
 const LATE=[.42,.68];
-const evening=()=>G.craft&&now().in>3&&city.time>LATE[0]&&city.time<LATE[1]&&has('heater')&&lit()&&(slept?nth(id)>nth('store2')&&(poor()||dim()):dim());
+const evening=()=>G.craft&&!POWER.yours()&&now().in>3&&city.time>LATE[0]&&city.time<LATE[1]&&has('heater')&&lit()&&(slept?nth(id)>nth('store2')&&(poor()||dim()):dim());
 // before the first night only what is stored counts: one raft fills the battery, and no word about a second raft yet (Tyler, Dec 30 2026)
 const poor=()=>slept&&weak();
 // once the carrier has opened the turbine it beats batteries: it turns at night too, and a town would need eight of them for one night
@@ -387,7 +387,7 @@ const evenSay=()=>lack()!='battery'?make(lack(),`Build ${placed(lack())?'another
 const evenTip=()=>hint(lack(),spins()?'It turns at night too, so your heater stays on':'Or your heater goes off tonight');
 /* The first night (survival rules): too cold and too dark to swim, so the line sends you to bed, from dusk until you have slept once.
    After that you know. Someone who stays up is asked until morning, and not again */
-const bedtime=()=>G.craft&&!slept&&now().in>2&&WARM.bedtime();
+const bedtime=()=>G.craft&&!POWER.yours()&&!slept&&now().in>2&&WARM.bedtime();
 const BEDS=()=>base.it.find(q=>ITEMS[q.t].act=='Sleep')||podB();
 const bedSay=()=>'Go to bed'+(D.dry||D.boat||!BEDS()?'':LEAKS.way(BEDS().x,BEDS().z));
 const bedTip=()=>lit()?'Nights are cold and dark. Sleep until morning':'Too cold to swim, and no sun for power';
@@ -512,7 +512,7 @@ function step(dt){
     asked=id;
     VOICE.say('goalpick')
   }
-  // not right behind the word about more mines, and Ada has only just put it on the map
+  // not right behind the word about more mines. It comes onto the map with this step (TECH.signal)
   if(id=='carrier'&&asked!=id&&shown>45){
     asked=id;
     VOICE.say('goalcarrier')

@@ -29,8 +29,10 @@ function shell(k){
     sheet(k,(u,v)=>{const q=low(u,KEEL+(-.1-KEEL)*v*v);q[0]*=s;return q},48,10,BOTTOM,0,-s);
     // the rubbing strake, the rounded top edge, and the inside of the bulwark
     for(const[t,r,c,g]of[[W,.03,DARK,0],[1,.055,SNOW,21]])k.add(new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({length:24},(_,i)=>V(...at(i/23,t,s,.02)))),64,r,7),c,0,null,g);
-    sheet(k,(u,v)=>{const z=mix(BACK+.05,10.45,u),y=mix(DECK-.05,sheer(z),v);return[s*Math.max(.01,hull(z,y)-.12),y,z]},44,2,CREAM,0,s);
-    sheet(k,(u,v)=>{const z=mix(BACK,10.5,u),x=hull(z,sheer(z));return[s*mix(Math.max(0,x-.14),x+.02,v),sheer(z)+.03,z]},44,1,SNOW,0,s);
+    // both sides meet at the stem, however far that is at this height (Tyler, Jan 2 2027: there was a hole in front)
+    const bow=u=>1-(1-u)**1.7;
+    sheet(k,(u,v)=>{const y=mix(DECK-.05,sheer(mix(BACK,10.7,bow(u))),v),z=mix(BACK+.05,nose(y)-.09,bow(u));return[s*Math.max(0,hull(z,y)-.12),y,z]},52,6,CREAM,0,s);
+    sheet(k,(u,v)=>{const z=mix(BACK,nose(1.49)-.02,bow(u)),x=hull(z,sheer(z));return[s*mix(Math.max(0,x-.14),x+.02,v),sheer(z)+.03,z]},44,1,SNOW,0,s);
     k.fine(()=>{
       for(const z of[-5.6,-3.4,2.6,4.4,6.1]){ // portholes, and old tires to lean on a quay with
         const y=.72,x=hull(z,y),h=(hull(z+.05,y)-hull(z-.05,y))/.1;
@@ -64,7 +66,7 @@ function shell(k){
     for(let i=0;i<4;i++){const o=k.o;k.o=o.clone().multiply(k.m(0,0,0,0,0,i*PI/2+.3));k.add(new T.SphereGeometry(1,16,10),BRASS,0,k.m(0,.25,0,0,.6,0,.13,.21,.018),2);k.o=o}
   }));
   rb(k,.09,1,.62,.03,0,KEEL-.3,-8.5,BOTTOM,0,0,0);
-  k.pipe([[0,KEEL+.05,8.9],[0,-.7,nose(-.7)-.02],[0,.2,nose(.2)],[0,1.5,nose(1.5)],[0,sheer(10.7)-.05,10.72]],.06,GREEN);
+  k.pipe([[0,KEEL+.05,8.9],[0,-.7,nose(-.7)-.02],[0,.2,nose(.2)],[0,1.5,nose(1.5)],[0,sheer(10.7)-.05,nose(1.5)]],.06,GREEN);
   k.sp(1,0,sheer(10.6)-.02,10.6,SNOW,0,.16,.12,.2,18)
 }
 
@@ -73,7 +75,7 @@ function decks(k){
   const strip=(a,b,x0,x1,n)=>sheet(k,(u,v)=>{const z=mix(a,b,v),w=Math.max(.02,hull(z,DECK)-.08);return[mix(Math.max(-w,x0),Math.min(w,x1),u),DECK,z]},4,n,TEAK,16,-1);
   strip(BACK+.05,-8.15,-9,STAIR[0],2);
   strip(BACK+.05,-8.15,STAIR[1],9,2);
-  strip(-8.15,10.3,-9,9,22);
+  strip(-8.15,nose(DECK)-.03,-9,9,26);
   // the swim step and the stairs
   rb(k,5,.12,1.4,.14,0,.07,BACK-.66,TEAK,0,0,16);
   both(s=>k.st([s*2.2,.02,BACK-1.2],[s*2.2,-.55,BACK+.02],.04,STEEL,8));
@@ -163,7 +165,11 @@ function cabin(k){
   k.sign('LOST CITIES SOCIETY',1.7,-.95,3.02,Z0-.07,PI,'#f2d184',NAVY);
   // wipers, a life ring, a lamp over the door
   k.fine(()=>{
-    for(const x of[-1.42,0,1.42])k.st([x+.3,1.8,Z1+.05],[x-.12,2.5,Z1+.05],.011,DARK,5);
+    // parked along the lower edge of the glass, out of the view from the wheel
+    for(const x of[-1.42,0,1.42]){
+      k.st([x+.36,1.79,Z1+.05],[x-.02,1.85,Z1+.06],.009,DARK,6);
+      k.st([x-.36,1.853,Z1+.04],[x+.32,1.853,Z1+.04],.011,DARK,6)
+    }
     k.at(-HALF-.06,1.55,3.1,-PI/2,()=>{});
     tip(k,-1.72,1.62,Z0-.09,0,PI,()=>{k.add(new T.TorusGeometry(.24,.065,10,32),ORANGE,0,null,21);for(let i=0;i<4;i++)k.add(new T.TorusGeometry(.24,.07,10,6,.4),SNOW,0,k.m(0,0,0,0,0,i*PI/2+.6),21)});
   });
