@@ -517,6 +517,9 @@ function roof(k){
     k.lamp(.5,4.3,-.3,COR,3);
     k.fine(()=>{k.st([-.5,2.7,.2],[-.5,3.5,.2],.02,STL,6);k.st([-.75,2.7,-.2],[-.75,3.9,-.2],.02,STL,6);k.to(.2,.02,.5,3.8,-.3,STL,0,PI/2,0,TAU,24)})
   });
+  // where a cargo drone sets its load down (PIER in js/game/cargo.js)
+  k.cy(1.3,1.42,.14,5,3.5,0,PET,0,40);
+  k.to(1.16,.035,5,3.58,0,TEA,1,PI/2,0,TAU,44);
   k.fine(()=>{k.vent(1.7,3.5,-1.5,1,1)})
 }
 

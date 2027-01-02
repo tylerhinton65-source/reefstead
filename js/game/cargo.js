@@ -20,7 +20,7 @@ const TUNE={
   over:11.5, // over a dock it stays above the crane until it is over its pad
   rest:3.5   // seconds on a pad
 };
-const PIER=[6.2,5.4]; // its pad: to the side of the dock, and how far out
+const PIER=[5,0],ROOF=3.58; // its pad, on the roof of the control room: to the side, how far out, and how high
 const sites=()=>city.b.filter(b=>b.t=='silker'||b.t=='mine'&&b.p==4);
 const docks=()=>city.b.filter(b=>b.t=='dock'&&b.m);
 const kind=b=>b.t=='silker'?'silk':'glass';
@@ -126,7 +126,7 @@ const spot=new T.Vector3;
 // where its middle is when its load stands on the pier
 function pier(c){
   const m=c.b.m,[X,Z]=QUAY.mid(m),[x,z]=QUAY.turn(m.r%4,...PIER);
-  return spot.set(X+x,c.b.y+.1+HANG,Z+z)
+  return spot.set(X+x,c.b.y+ROOF+HANG,Z+z)
 }
 // and over the bobbins of a harvester, or the bin of a mine
 function stop(b){
