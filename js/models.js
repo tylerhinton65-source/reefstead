@@ -4,6 +4,15 @@
    Parts added inside k.fine(...) go in a second mesh that is only drawn up close. */
 const MODELS=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+/* Outlines with round corners. Where an arc meets a straight line, rounding can leave two points a billionth of a metre apart, and a soft
+   edge tears open there: the notch in the coffee table (Tyler, Jan 2 2027). So every outline in the game drops such a twin,
+   and one that closes ends exactly where it began */
+const points=T.Path.prototype.getPoints;
+T.Path.prototype.getPoints=function(n){
+  const P=points.call(this,n),twin=(a,b)=>a.distanceToSquared(b)<1e-12,L=P.filter((p,i)=>!i||!twin(p,P[i-1]));
+  if(L.length>3&&twin(L[0],L.at(-1)))L[L.length-1]=L[0].clone();
+  return L
+};
 const V=(x,y,z)=>new T.Vector3(x,y,z),hash=(x,z)=>{const s=Math.sin(x*127.1+z*311.7)*43758.5453;return s-Math.floor(s)};
 const WHT='#eaf1ee',HUL='#a9b3b5',CRM='#f1e4c8',GRY='#aebfc4',STL='#8b9ca3',DRK='#23343c',PET='#1a5166',COR='#f8653c',TEA='#38ecd8',AMB='#ffc877',GRN='#4aa353',LIM='#8cc63f',PNK='#ff7fa6',YEL='#ffc21f',VIO='#a77bf0',SND='#dcc08a',RED='#ff4a3a';
 const KIND={[WHT]:1,[CRM]:1,[GRY]:2,[STL]:2,'#d0a556':2,'#a9b6ba':2};
