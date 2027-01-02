@@ -795,6 +795,20 @@ function itemCard(q){
   A.push(['Close',()=>{closeCard();lock()}]);
   card(d.n,p,A)
 }
+// does it stand inside something else? Two of these never share a spot: for what comes back with Undo (aimItem checks the one in your hand)
+function inside2(q){
+  const d=ITEMS[q.t];
+  if(d.wall||d.flat||d.small||q.link)return false;
+  const P=o=>{
+    const I=ITEMS[o.t],c=Math.cos(o.r),s=Math.sin(o.r),L=I.pts||[-1,-.5,0,.5,1].flatMap(u=>[-1,-.5,0,.5,1].map(v=>[u*I.w*.47,v*I.d*.47]));
+    return L.map(([u,v])=>[o.x+u*c+v*s,o.z-u*s+v*c])
+  };
+  return base.it.some(o=>{
+    const I=ITEMS[o.t];
+    if(I.wall||I.flat||I.small||Math.abs(o.y-q.y)>1||Math.hypot(o.x-q.x,o.z-q.z)>(I.w+I.d+d.w+d.d)/2)return false;
+    return P(q).some(([x,z])=>inRect(o,x,z))||P(o).some(([x,z])=>inRect(q,x,z))
+  })
+}
 function takeItem(q){
   const n=ITEMS[q.t].n,on=TABLETOP.riders(q);
   if(q.s)SEEDS.clear(q);
@@ -802,7 +816,7 @@ function takeItem(q){
   for(const o of[q,...on]){dropItem(o);refund(o.t)}
   closeCard();
   save();
-  say(n+(on.length?` and ${on.length>1?on.length+' things':'the thing'} on it`:'')+' taken apart',()=>{for(const o of[q,...on]){pay(o.t,1);addItem(o)}save()});
+  say(n+(on.length?` and ${on.length>1?on.length+' things':'the thing'} on it`:'')+' taken apart',()=>{if(inside2(q))return say('Something else stands there now');for(const o of[q,...on]){pay(o.t,1);addItem(o)}save()});
   lock()
 }
 function dropFound(f){
@@ -838,7 +852,7 @@ function modCard(q){
 // the glass of a dome is part of it: there only the hatches cost something
 const freeWall=(m,t)=>ROUND.free(m,t);
 const after=()=>{refreshBase();tidyDecor();ores.draw();closeCard();hud();save();lock()};
-function setWall(q,t){const s=short(t);if(s)return say(s);if(q.e==t)return say('That wall already has one');if(t=='hatch'&&ROUND.taken(q.m,q.i,q.k,q.d))return say(ROUND.TAKEN);if(t=='hatch'&&ROUND.across(q.m,q.i,q.k,q.d))return say(ROUND.NOWAY);if(!freeWall(q.m,t))pay(t,1);if(!freeWall(q.m,q.e))refund(q.e);q.m.w[q.i+','+q.k+','+q.d]=t;after();FURNISH.hides(q,t)}
+function setWall(q,t){const s=short(t);if(s)return say(s);if(q.e==t)return say('That wall already has one');if(t=='hatch'&&ROUND.taken(q.m,q.i,q.k,q.d))return say(ROUND.TAKEN);if(t=='hatch'&&ROUND.across(q.m,q.i,q.k,q.d))return say(ROUND.NOWAY);if(t=='hatch'&&shutIn(q))return say(shutIn(q));if(!freeWall(q.m,t))pay(t,1);if(!freeWall(q.m,q.e))refund(q.e);q.m.w[q.i+','+q.k+','+q.d]=t;after();FURNISH.hides(q,t)}
 const onTop=m=>!MONO.upper(m)&&m.t!='quay'&&cellsOf(m).some(([i,k])=>cm.get(key(i,k,m.l+(RAMP(m.t)?2:1))));
 // hatches and windows go back too, but not the glass a piece came with, which was in its price
 function wallsBack(m){
@@ -977,6 +991,11 @@ const partCard=()=>{
   if(!bp)return;
   card(PN(bp.t),bp.bad||(PIECES[bp.t]?(RAMP(bp.t)?(bp.down?'Goes down one level from here.':'Goes up one level from here.')+(coarse?' Rotate switches between up and down.':' The wheel or R switches between up and down.'):bp.l>0&&bp.under?'Upstairs. Add stairs or a ladder to reach it.':base.m.length||base.f.length?DECKS.is(bp.t)?DECKS.hint(bp):bp.t!='found'&&!bp.joins?'It does not touch your base here, so nobody can walk across. Move it closer until a green ring shows.':'Joins your base at the green ring.':'Your base starts here.')+(bp.t=='bridge'?BRIDGE.note(bp):'')+LEVEL.note(bp.lift,bp.used):'Looks good here.')+SUPPORT.note(bp.t)+TOWN.note(bp.t)+POWER.note(bp.t),[[bp.from||bp.mod?'Cancel':'Back',()=>TOOLBAR.back()],...(!turns(bp)?[]:[['Rotate',()=>{bp.r++;aimPart()}]]),...(PIECES[bp.t]?[['Lower',()=>hoist(-1)],['Raise',()=>hoist(1)]]:[]),[bp.from?'Move here':'Place',placePart,'go',!!bp.bad]])
 };
+/* Nothing is built right in front of a hatch, or over one (Tyler, Jan 2 2027: "I think i built a coridor right over my hatch, dont let me
+   do that"), and no hatch goes where something stands right outside */
+const ATHATCH='There is a hatch right here. Use another side, or take the hatch out first';
+// (the open water inside a quay is its own, and stays fine)
+const shutIn=q=>!q.top&&q.d<4&&(o=>o&&!QUAY.own(o,q.m)&&!QUAY.own(q.m,o))(cm.get(key(q.i+DX[q.d],q.k+DZ[q.d],q.m.l)))?'Something is built right outside. A hatch needs open water':'';
 function fitStruct(t,i,k,l,r,skip,up=0,wait=false){
   const me={t,i,k,l,r:r%4},L=cellsOf(me),touch=[],mine=q=>QUAY.own(q,skip),near=q=>q&&!mine(q)&&touch.push(q);
   let side=false,under=false,back='',corner=false;
@@ -999,6 +1018,7 @@ function fitStruct(t,i,k,l,r,skip,up=0,wait=false){
       for(let e=LOW;e<=HIGH;e++){
         const m=cm.get(key(a+DX[q],b+DZ[q],e));
         if(!m||mine(m))continue;
+        if(e==l&&!m.todo&&edge(m,a+DX[q],b+DZ[q],(q+2)%4)=='hatch')return{bad:ATHATCH};
         touch.push(m);
         if(e==at&&!m.of&&portOf(m,a+DX[q],b+DZ[q],(q+2)%4)==e){
           if(ROUND.taken(m,a+DX[q],b+DZ[q],(q+2)%4,skip))corner=true;else side=true
@@ -1149,7 +1169,8 @@ function aimPart(){
       if(q.top&&t!='hatch')bad='Windows and walls go on the sides. Only a hatch fits up here';
       else if(q.e==t)bad=q.top?'This roof already has a hatch':'That wall already has one';
       else if(t=='hatch'&&ROUND.across(q.m,q.i,q.k,q.d))bad=ROUND.NOWAY;
-      else if(t=='hatch'&&ROUND.taken(q.m,q.i,q.k,q.d))bad=ROUND.TAKEN
+      else if(t=='hatch'&&ROUND.taken(q.m,q.i,q.k,q.d))bad=ROUND.TAKEN;
+      else if(t=='hatch')bad=shutIn(q)
     }else{b.g.visible=false;bad=q&&q.m&&q.m.t=='plat'?'The platform keeps its glass':q&&q.e=='tube'?'Corridor sides are glass. This goes on a room or at the end of a corridor':base.m.length?'Aim at an outside wall':'Build a room first'}
   }
   else{const I=ITEMS[t],q=look3(9);bad=aimItem(b,I,q)}
@@ -1507,7 +1528,7 @@ function loadBase(s,walls,corners){ // walls: a save from before large domes cam
     base.m=(s.m||[]).filter(a=>PIECES[a[0]]).map(([t,i,k,l,y0,r,w,use,plan,glass,look])=>({t,i,k,l,y0,r,w:w||{},...(use?{use}:{}),...(plan&&HOMES.may(t,plan)?{plan}:{}),...(SKYP(t)&&SKY.GLASS[glass]?{glass}:{}),...(PAINTS.clean(look)?{look:PAINTS.clean(look)}:{})}));
     base.f=(s.f||[]).map(([i,k,y0,s,n])=>({i,k,y0,...DECKS.read(s,n)}))
   }
-  if(walls)ROUND.walled();
+  ROUND.walled(walls);
   if(corners)ROUND.cornered();
   refreshBase();
   if(s)

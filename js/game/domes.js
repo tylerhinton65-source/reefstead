@@ -79,11 +79,12 @@ const COSTLY='domeL';
 // A small and a medium dome are all wall too, so a kitchen has something to stand against (Tyler, Dec 30 2026)
 const begin=m=>m.t==COSTLY||m.t=='domeS'||m.t=='domeC'||PIECES[m.t].shell=='domeC'?'solid':'pano';
 const free=(m,t)=>soft(m)&&t!='hatch'&&(begin(m)!='solid'||t=='solid');
-// games from the first day of the domes had glass all round in the large one
-function walled(){
+// games from the first day of the domes had glass all round in the large one (`all`). A side nothing is known about is a wall as well:
+// the ready-made save had none, and its kitchen stood in front of bare glass (Tyler, Jan 2 2027)
+function walled(all){
   for(const m of base.m)if(m.t==COSTLY)for(const p of sides(m)){
     const j=id(p.i,p.k,p.d);
-    if((m.w[j]||'pano')=='pano')m.w[j]='solid'
+    if(!m.w[j]||all&&m.w[j]=='pano')m.w[j]='solid'
   }
 }
 /* Until Jan 1 2027 the corners of domeC always showed a window, whatever was saved, and a window in the middle of a side never came.
