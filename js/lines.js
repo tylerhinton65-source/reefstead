@@ -63,7 +63,7 @@ start:[
 air60:[
   'One minute of oxygen remaining. Head to the surface, or somewhere with oxygen.'
 ],
-air:[ // relaxed, in her normal voice: only the last warning may sound alarmed (Tyler, Jan 1 2027, asked twice), and no jokes about work
+air:[ // her everyday voice: alarmed was too much and very relaxed too little (Tyler, Jan 1 2027); only the last warning may sound alarmed. No jokes about work
   'Thirty seconds of oxygen. Up is a lovely direction.',
   'Thirty seconds of oxygen. Whatever you\'re looking at, it\'ll wait.',
   'Thirty seconds of oxygen. Let\'s head up.',
