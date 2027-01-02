@@ -15,7 +15,7 @@
    WARM.S          w warmth and h health, both 0 to 1, aid: how many bandages you carry
    WARM.meal(k)    hot soup: k of the bar at once. No other food warms you (Tyler, Jan 1 2027)
    WARM.frost()    0 to 1: how much ice there is round the edges of the screen (frost.js)
-   WARM.hurt(k,why)   a bump, k of your health. Nothing in older games, dev mode, a sub or indoors. `why` is said if it empties the bar
+   WARM.hurt(k,why,red)   a bump, k of your health. red: how strong the edge of the screen flashes, 1 if left out. Nothing in older games, dev mode, a sub or indoors. `why` is said if it empties the bar
    WARM.bedtime()  it is night.  WARM.bed()  what a bed says: it works from 4 pm.  WARM.sleep(end)  a night's sleep, until morning. end(): what else happens when you wake
    WARM.drop()     leaves what you carry in a bag right here (survival.js calls it when you black out)
    Saved as `wm`: w, h, b (bandages), d the bags. */
@@ -274,10 +274,10 @@ function meal(k){
   S.w=Math.min(1,S.w+k);
   show()
 }
-function hurt(k,why){
+function hurt(k,why,red=1){
   if(!on()||G.dev||G.out||!D.on||D.in||D.dry||D.sub||D.camp||ride||FILM.on)return false;
   S.h-=k;
-  flash=1;
+  flash=red;
   if(S.h<=0){
     S.h=0;
     blackout(`${why||'That knocked the wind out of you.'} ${reeled()}`)
