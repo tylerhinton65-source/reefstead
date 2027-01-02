@@ -156,7 +156,7 @@ const WONS=[
   ['plan','Some Assembly Required','Find three hidden furniture plans.',()=>[nPlans(),3]],
   ['plans','Flat Pack','Find every hidden furniture plan.',()=>[nPlans(),PLANS.length]],
   ['sea','Business Traveler','Swim in all six kinds of sea.',()=>[S0.r.length,6]],
-  ['deep','Under Pressure','Dive below 360 feet.',()=>[Math.round(S0.d),110]],
+  ['deep','Under Pressure',`Dive below ${Math.round(depthFeet(110)/10)*10} feet.`,()=>[Math.round(S0.d),110]],
   ['ring','Perfect Pitch','Play the Listening Ring its own tune.',()=>[CHIMES.awake?1:0,1]]
 ];
 const won=()=>WONS.filter(([,,,f])=>{const[a,b]=f();return b&&a>=b}).map(q=>q[0]);

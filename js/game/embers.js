@@ -59,6 +59,7 @@ function bigOf(a,b){
   memo.set(key,v);
   return v
 }
+const pools=new Set; // the ones that are there right now: {x,z,r}, to warm you (warm.js)
 /* a pool of lava on the ground. It goes in the square's own list, so it leaves with the square */
 function pool(c,x,z,r){
   const N=coarse?5:8,M=coarse?22:36,y0=H(x,z),P=[0,.08,0],A=[0,.25],Q=[x,z],I=[],e=.35;
@@ -83,7 +84,9 @@ function pool(c,x,z,r){
   // what wilds.js asks of the plants in a square
   m.instanceMatrix={};
   m.computeBoundingSphere=()=>m.geometry.computeBoundingSphere();
-  m.dispose=()=>{m.geometry.dispose();glow.geometry.dispose()};
+  const own={x,z,r};
+  pools.add(own);
+  m.dispose=()=>{pools.delete(own);m.geometry.dispose();glow.geometry.dispose()};
   c.big.push({im:m,a:[],kd:'rock',far:120,pool:{x,z,r}});
   scene.add(m)
 }
@@ -176,5 +179,5 @@ WILDS.plot=(x,z,reach)=>{
   }
   return plot(x,z,reach)
 };
-return{clear,rough,garden,planter,bigOf,big:n=>OASES.nearest(WIDE,bigOf,()=>1,n)}
+return{pools,clear,rough,garden,planter,bigOf,big:n=>OASES.nearest(WIDE,bigOf,()=>1,n)}
 })();

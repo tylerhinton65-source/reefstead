@@ -46,6 +46,8 @@ const TUNE={
   room:.6,        // a room without a heater keeps you between here by day
   roomnight:.3,   // and here at night
   hot:14,         // metres from a hot vent where the water is warm
+  hotlava:10,     // and from the edge of lava
+  vent:25,        // seconds from empty to full right beside one (Tyler, Jan 2 2027: "When i get to a lava vent it should warm up a bit around me")
   low:.3,         // first warning, once until you have been warm again (Tyler, Dec 31 2026)
   slow:.85,       // swimming speed while you are frozen through
   // health: seconds from full to empty when a bar is at zero
@@ -54,8 +56,8 @@ const TUNE={
   food:220,
   heal:300,       // seconds from empty to full when you are fine, and at home
   healhome:75,
-  aid:.5,         // one bandage
-  most:3,         // bandages you carry
+  aid:.5,         // one first aid kit. In the code it is still `bandage`, which it was until Jan 2 2027
+  most:3,         // kits you carry
   kelp:2,         // lengths of kelp for each
   wake:.5,        // health and warmth when you wake up after a blackout
   hungry:.15,     // what a night takes from food and water, never below `breakfast`
@@ -71,17 +73,26 @@ const on=()=>!!G.craft&&G.story;
 const smooth=(a,b,v)=>ss(a,b,v);
 
 /* ---- how cold it is ---- */
-// a cave, or beside a hot vent: warm, whatever you wear
-const snug=p=>!!(UNDER.deep||BELOW.deep||PAINTED.air||NOOKS.air)||
-  WILDS.hot.some(v=>Math.hypot(v.x-p.x,v.z-p.z)<TUNE.hot)||VENTS.some(v=>Math.hypot(v.x-p.x,v.z-p.z)<TUNE.hot);
+const caved=()=>!!(UNDER.deep||BELOW.deep||PAINTED.air||NOOKS.air);
+/* 0 to 1: how hot the water is from a hot vent or lava close by. It takes that much off every cold, the night and storms too, and it
+   warms you up quickly */
+function hotAt(p){
+  if(caved())return 0;
+  let k=1-ss(0,TUNE.hotlava,FLATS.lava(p.x,p.z));
+  for(const v of VENTS)k=Math.max(k,1-ss(TUNE.hot*.45,TUNE.hot,Math.hypot(v.x-p.x,v.z-p.z)));
+  for(const v of EMBERLIFE.pools)k=Math.max(k,1-ss(0,TUNE.hotlava,Math.hypot(v.x-p.x,v.z-p.z)-v.r));
+  return k
+}
+// a cave, or beside something hot: warm, whatever you wear
+const snug=p=>caved()||hotAt(p)>.05;
 // 0 to 2, without the night
 function level(p){
-  if(snug(p))return 0;
+  if(caved())return 0;
   const A=ATLANTIS.PLAN.at,r=TYPES.ring&&PLACES.sites.find(b=>b.t=='ring'),far=(x,z)=>Math.hypot(x-p.x,z-p.z);
   const cold=Math.max(smooth(...DEEP,62-p.y),1-smooth(230,330,far(A[0],A[1])),BABYLON.calm(p.x,p.z),r?1-smooth(RING*.7,RING,far(r.x,r.z)):0);
   const reg=WILDS.regionAt(p.x,p.z),kelp=reg&&reg.id=='kelp'?smooth(150,175,Math.hypot(p.x,p.z)):0;
   const cool=Math.max(kelp*TUNE.cool,CARRIER.calm(p.x,p.z)*(1-FLATS.calm(p.x,p.z))*TUNE.ship);
-  return Math.max(cool,cold*2)
+  return Math.max(cool,cold*2)*(1-hotAt(p))
 }
 const byHome=p=>{
   const b=podB();
@@ -135,13 +146,15 @@ function where(){
   if(D.dry)return warmAt(D.p)?'warm':'room';
   return'sea'
 }
-let at='warm',lvl=0,dark=0,over=0,blown=0,bare=false,cosy=1,wait=0,lit=0,chill=false,eve=false,temp=null; // over: how much colder it is than your wetsuit can take
+let at='warm',hot=0,lvl=0,dark=0,over=0,blown=0,bare=false,cosy=1,wait=0,lit=0,chill=false,eve=false,temp=null; // over: how much colder it is than your wetsuit can take
 function sense(){
   at=where();
   // from inside a sub you can read the water outside, but it doesn't cool you
-  const wet=at=='sea'||at=='sub',l=wet?level(D.p):0,w=wet&&!(UNDER.deep||BELOW.deep||PAINTED.air)?WEATHER.cold(byHome(D.p)):0,n=wet?night(D.p)+w:0;
+  const wet=at=='sea'||at=='sub';
+  hot=wet?hotAt(D.p):0;
+  const l=wet?level(D.p):0,w=wet&&!(UNDER.deep||BELOW.deep||PAINTED.air)?WEATHER.cold(byHome(D.p))*(1-hot):0,n=wet?night(D.p)*(1-hot)+w:0;
   blown=w;
-  temp=wet?degrees(l+n):null;
+  temp=wet?Math.round(degrees(l+n)+16*hot):null;
   lvl=at=='sea'?l:0;
   dark=at=='sea'?n:0;
   over=at=='sea'?Math.max(0,lvl+dark-GEAR.warm()):0;
@@ -165,7 +178,7 @@ function chilling(){
 // 0 to 1: how close a running heater is, to hear it
 const heat=()=>base.it.reduce((v,q)=>isHeat(q.t)&&POWER.on(q)?Math.max(v,1-Math.hypot(q.x-cam.position.x,q.y+.5-cam.position.y,q.z-cam.position.z)/8):v,0);
 // tonight will be too cold here for what you wear, and you are out in it
-const nightly=()=>on()&&where()=='sea'&&level(D.p)+(byHome(D.p)?TUNE.nighthome:TUNE.night)-GEAR.warm()>.3;
+const nightly=()=>on()&&where()=='sea'&&level(D.p)+(byHome(D.p)?TUNE.nighthome:TUNE.night)*(1-hotAt(D.p))-GEAR.warm()>.3;
 const toward=(v,to,s)=>v<to?Math.min(to,v+s):Math.max(to,v-s);
 
 /* ---- every frame, from survive() ---- */
@@ -179,6 +192,15 @@ const tell=(k,s,secs=90,pam='',snd='')=>{
   if(!pam||!VOICE.say(pam))say(s);
   return true
 };
+function cold(k,s,pam,spot){
+  const once='told'+k+spot;
+  if(!G.said[once]){
+    if(tell(k,s,1e6,pam+(k=='zero'?camped()?'camp':lava()?'lava':'':spot),'cold'))G.said[once]=1
+  }else if(!(told[k]>0)){
+    told[k]=1e6;
+    SOUND.play('cold')
+  }
+}
 function step(dt){
   show2(dt);
   flash=Math.max(0,flash-dt*1.4);
@@ -193,7 +215,7 @@ function step(dt){
   else if(at=='room')S.w=toward(S.w,mix(TUNE.room,TUNE.roomnight,CLOCK.cold(city.time,day)),dt/TUNE.lose);
   else if(over)S.w=Math.max(0,S.w-dt*chilling());
   else if(bare&&S.w>TUNE.floor)S.w=Math.max(TUNE.floor,S.w-dt/TUNE.bare);
-  else S.w=Math.min(bare?TUNE.floor:1,S.w+dt/TUNE.sea);
+  else S.w=Math.min(bare?TUNE.floor:1,S.w+dt*mix(1/TUNE.sea,1/TUNE.vent,hot));
   // health
   const N=NEEDS.S,safe=at!='sea'&&at!='sub',bad=safe?0:(S.w<=0?1/TUNE.cold:0)+(N.water<=0?1/TUNE.water:0)+(N.food<=0?1/TUNE.food:0);
   if(bad)S.h-=dt*bad;
@@ -222,15 +244,19 @@ function words(){
   if(S.w<TUNE.low&&over)chill=true;
   // what the meter is for, once in a game. In the tutorial `goalfins2` says it, once you have gathered and have your builder: never two things to do at once
   if(bare&&S.w<.8&&!G.said.chilly&&GUIDE.reached('room'))VOICE.say('chilly');
-  if(S.w<=0)return void tell('zero',`You're freezing, and it hurts your health. ${way()}`,40,camped()?'coldercamp':lava()?'colderlava':'colder','cold');
-  if(S.w<TUNE.low&&over)return void tell('low',`You're getting very cold. ${way()}`,1e6,camped()?'coldcamp':lava()?'coldlava':'cold','cold');
+  /* Each of these once in a game (Tyler, Jan 2 2027: "no need to pop up the warning at the bottom that says im freezing and what to do again").
+     After that the ice, the meter and a shiver tell you */
+  const spot=camped()?'camp':lava()?'lava':'';
+  if(S.w<=0)return void cold('zero',`You're freezing, and it hurts your health. ${way()}`,'colder','');
+  if(S.w<TUNE.low&&over)return void cold('low',`You're getting very cold. ${way()}`,'cold',spot);
   // a word before it goes wrong: evening far from home, or water your wetsuit is not made for
   // not once you are past the Magpie: by then you know (Tyler, Jan 2 2027)
   if(!POWER.yours()&&city.time>.655&&city.time<.8&&suits()<1.5&&!byHome(D.p))return void tell('dusk','Night is coming, and the sea gets cold. Time to swim home to bed',500);
-  if(lvl-suits()>.2&&over)tell(lvl>1.4?'cold':'cool',
+  const kind=lvl>1.4?'cold':'cool';
+  if(lvl-suits()>.2&&over&&!G.said['zone'+kind]&&tell(kind,
     suits()&&lvl-suits()<=.6?'It\'s colder here, even in a wetsuit. Keep an eye on your warmth':
     suits()?'This water is too cold for your wetsuit. Don\'t stay long':
-    lvl>1.4?'The water is icy here. You need a good wetsuit for this place':'The water is colder here. A wetsuit from the workshop would keep you warm',400,'coldzone')
+    lvl>1.4?'The water is icy here. You need a good wetsuit for this place':'The water is colder here. A wetsuit from the workshop would keep you warm',400,'coldzone'))G.said['zone'+kind]=1
 }
 // a camp you set up close by is the quickest way to warm up
 const camped=()=>CAMP.b&&Math.hypot(CAMP.b.x-D.p.x,CAMP.b.z-D.p.z)<180;
@@ -255,7 +281,7 @@ function hurt(k,why){
   if(S.h<=0){
     S.h=0;
     blackout(`${why||'That knocked the wind out of you.'} ${reeled()}`)
-  }else if(S.h<.35)tell('hurt',S.aid?'You\'re hurt. Use a bandage from your quick slots':'You\'re hurt. Rest at home, or make bandages from kelp at a first aid station',30,'hurt');
+  }else if(S.h<.35)tell('hurt',S.aid?'You\'re hurt. Use a first aid kit from your quick slots':'You\'re hurt. Rest at home, or make first aid kits from kelp at a first aid station',30,'hurt');
   show();
   return true
 }
@@ -263,16 +289,16 @@ function hurt(k,why){
 const red=()=>on()&&!G.dev?Math.max(flash*.55,clamp((.3-S.h)/.3,0,1)*.6):0;
 
 // ice round the edges: from the first warning on, and all of it when you are frozen through (Tyler, Jan 1 2027)
-const frost=()=>on()&&!G.dev&&at!='warm'?clamp((TUNE.low+.005-S.w)/TUNE.low,0,1):0;
+const frost=()=>on()&&!G.dev&&at!='warm'&&(S.w>.5||(FROST.warmup(),1))?clamp((TUNE.low+.005-S.w)/TUNE.low,0,1):0;
 
 /* ---- first aid ---- */
 function bandage(){
-  if(!S.aid)return say(`You have no bandages. A first aid station makes them, ${TUNE.kelp} kelp each`),false;
+  if(!S.aid)return say(`You have no first aid kits. A first aid station makes them, ${TUNE.kelp} kelp each`),false;
   if(S.h>.97)return say('You\'re not hurt.'),false;
   S.aid--;
   S.h=Math.min(1,S.h+TUNE.aid);
   SOUND.play('bandage');
-  got('You put on a bandage');
+  got('You used a first aid kit');
   show();
   save();
   return true
@@ -285,7 +311,7 @@ function roll(n){
   if(!G.dev)GEAR.S.kelp-=n*TUNE.kelp;
   S.aid+=n;
   SOUND.play('stored');
-  say(`You made ${n} bandage${n>1?'s':''}. Each one is half a health bar.`);
+  say(`You made ${n} first aid kit${n>1?'s':''}. Each one is half a health bar.`);
   resHud();
   show();
   save();
@@ -309,7 +335,7 @@ ITEMS.aid.verb=()=>{
   if(!D.dry)return'';
   if(!on())return'First aid';
   if(S.h<.97)return'Get patched up';
-  return can()?'Make bandages':S.aid>=TUNE.most?`First aid, you carry ${TUNE.most} bandages`:`Bandages take ${TUNE.kelp} kelp, you have ${Math.floor(GEAR.S.kelp)}`
+  return can()?'Make first aid kits':S.aid>=TUNE.most?`First aid, you carry ${TUNE.most} kits`:`First aid kits take ${TUNE.kelp} kelp, you have ${Math.floor(GEAR.S.kelp)}`
 };
 
 /* ---- a night's sleep ---- */
@@ -324,6 +350,14 @@ const stormy=()=>{const w=WEATHER.S;return w.phase=='warn'?WEATHER.TUNE.warn-w.t
 const bed=()=>!G.craft?'Sleep':stormy()?'Too stormy to sleep':sleepy()?'Sleep until morning':'You can sleep from 4 pm';
 const cost=k=>TUNE.hungry+(city.time<.24?0:Math.max(0,SUNSET-city.time))*CRAFT.day*NEEDS.tune('indoors')/NEEDS.tune(k);
 const untilMorning=()=>((MORNING-city.time)%1+1)%1*CRAFT.day;
+/* When the power of the base you sleep in runs out, you wake up (Tyler, Jan 2 2027: "i think it should wake you up when the power runs out!").
+   After how many seconds that is, or nothing when it lasts until morning */
+function outage(h){
+  const g=h&&h.g;
+  if(!g||!g.on)return 0;
+  const all=untilMorning(),n=POWER.skip(all,true).get(g);
+  return n&&n<all?n:0
+}
 function sleep(end,q){
   if(G.out||NAP.on)return false;
   if(!sleepy()){say('You\'re not tired yet. You can go to bed from 4 pm.');return false}
@@ -333,12 +367,15 @@ function sleep(end,q){
     return false
   }
   const dry=D.dry&&!D.in&&!D.camp&&!D.sub,h=dry&&POWER.baseAt(D.p),heat=dry&&warmAt(D.p);
+  const woken=outage(h),secs=woken||untilMorning(),then=(city.time+secs/CRAFT.day)%1;
   G.out=2; // nothing can happen to you in bed
   NAP.sleep(q,()=>{
     if(G.out!=2)return;
     G.out=0;
-    const secs=untilMorning(),eats={food:cost('food'),water:cost('water')},out=POWER.skip(secs),lost=heat&&out.has(h.g),warm=!dry||heat&&!lost;
-    city.time=MORNING;
+    // it was warm until the power went, so a night cut short does you no harm
+    const part=secs/untilMorning(),eats={food:cost('food')*part,water:cost('water')*part},warm=!dry||heat;
+    POWER.skip(secs);
+    city.time=then;
     jump=null;
     grow(secs);
     MINES.skip(secs);
@@ -353,15 +390,16 @@ function sleep(end,q){
     const N=NEEDS.S;
     for(const k of['food','water'])N[k]=Math.min(N[k],Math.max(TUNE.breakfast,N[k]-eats[k]));
     S.h=warm?1:Math.max(S.h,.7);
-    S.w=warm?1:.3;
+    S.w=warm?1:woken?Math.min(S.w,.6):.3;
     G.air=Math.max(G.air,airMax());
     // a good night needs no word (Tyler, Jan 2 2027)
-    if(!warm)say(lost?'The power ran out in the night and the heater went off, so you slept badly. More batteries would help.':
+    if(woken)say(`It's ${CLOCK.text(then)}. The power ran out, and that woke you up. More batteries would help.`);
+    else if(!warm)say(h&&h.own.some(q=>isHeat(q.t))?'The heater had no power, so it was a cold night and you slept badly. More batteries would help.':
       'It was a cold night, so you slept badly. A heater would help.');
     GUIDE.note('slept');
     show();
     save()
-  },[city.time,MORNING]);
+  },[city.time,then]);
   return true
 }
 
@@ -466,9 +504,9 @@ function show(){
     dial(e,x);
     text(s,note)
   };
-  set('health',S.h,S.h<.15?3:S.h<.3?2:S.h<.5?1:0,S.aid?S.aid==1?'1 bandage':S.aid+' bandages':'');
+  set('health',S.h,S.h<.15?3:S.h<.3?2:S.h<.5?1:0,S.aid?S.aid==1?'1 aid kit':S.aid+' aid kits':'');
   set('warmth',S.w,S.w<=0?3:S.w<TUNE.low?2:S.w<.5&&over?1:0,
-    at=='sea'?over>1.2?'Very cold here':bare?'A bit chilly':over?dark>lvl?WEATHER.k>.3?'Cold storm':'Cold night':'Cold water':S.w<.99?'Warming up':'Warm':
+    at=='sea'?over>1.2?'Very cold here':bare?'A bit chilly':over?dark>lvl?WEATHER.k>.3?'Cold storm':'Cold night':'Cold water':S.w<.99?hot>.3?'The heat warms you':'Warming up':'Warm':
     at=='room'?'No heater here':cosy<1?'A bit chilly':S.w<.99?'Warming up':'Nice and warm');
   const t=cells.warmth.querySelector('em');
   text(t,temp==null?'':temp+'°F');
@@ -485,7 +523,7 @@ function show2(dt){
 // what goes before every other goal
 function urgent(){
   if(!on()||G.dev)return null;
-  if(S.h<.3)return[S.aid?'You\'re hurt. Use a bandage':`You're hurt. Rest at home${base.it.some(q=>q.t=='aid')?', or go to your first aid station':''}`,S.h*100];
+  if(S.h<.3)return[S.aid?'You\'re hurt. Use a first aid kit':`You're hurt. Rest at home${base.it.some(q=>q.t=='aid')?', or go to your first aid station':''}`,S.h*100];
   if(S.w<TUNE.low&&at=='sea')return[way(),S.w*100];
   return null
 }
