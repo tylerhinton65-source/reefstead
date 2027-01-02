@@ -5,7 +5,7 @@
 const LIFEVEST=(()=>{
 const T=THREE,PI=Math.PI,S=Math.sin,C=Math.cos,mix=(a,b,t)=>a+(b-a)*t,cl=(v,a,b)=>v<a?a:v>b?b:v,ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 const ORANGE='#e8602c',DARK='#20272b',SILVER='#dfe6e6';
-const LOW=.965,ARM=1.235,NECK=1.33; // the hem, where the armholes begin, where it opens for the neck
+const LOW=.995,ARM=1.225,NECK=1.33; // the hem, where the armholes begin, where it opens for the neck
 // the farthest this body goes from a point in a direction, arms and head left out
 function feel(g,bones){
   const p=g.attributes.position,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,I=g.index.array,body=new Set(bones.map((n,i)=>/Spine|Pelvis|Clavicle|Thigh$/.test(n)?i:-1)),L=[];
@@ -62,16 +62,16 @@ function make(g,bones,k){
   for(const s of[1,-1]){
     // front and back: straight out from the middle. Above the armholes they get narrow and lead over the shoulder
     for(const f of[1,-1]){
-      const top=1.37,y=v=>mix(LOW,top,v),inner=v=>f>0?mix(.006,.052,ss(1.25,top,y(v))):mix(.002,.045,ss(1.33,top,y(v))),outer=v=>mix(Math.min(.118,.8*wide(y(v))),.112,ss(ARM-.03,ARM+.06,y(v)));
-      panel(k,hit,(u,v)=>[[s*mix(inner(v),outer(v),u),y(v),z0],[0,0,f]],10,16,f>0?.036:.03,ORANGE,{flip:s*f,rim:.2})
+      const top=1.37,y=v=>mix(LOW,top,v),inner=v=>f>0?mix(.006,.052,ss(1.25,top,y(v))):mix(.002,.045,ss(1.33,top,y(v))),outer=v=>mix(Math.min(.142,.95*wide(y(v))),.126,ss(ARM-.03,ARM+.06,y(v)));
+      panel(k,hit,(u,v)=>[[s*mix(inner(v),outer(v),u),y(v),z0],[0,0,f]],12,20,f>0?.06:.05,ORANGE,{flip:s*f,rim:.24,base:.012,soft:5})
     }
     // over the shoulder: the same strip goes on, round a point inside the chest
-    panel(k,hit,(u,v)=>{const a=mix(-.35,PI+.35,v);return[[s*mix(.056,.108,u),1.335,z0],[0,S(a),C(a)]]},5,16,.014,DARK,{flip:s,base:.012,rim:.25});
+    panel(k,hit,(u,v)=>{const a=mix(-.35,PI+.35,v);return[[s*mix(.05,.124,u),1.335,z0],[0,S(a),C(a)]]},6,18,.03,ORANGE,{flip:s,base:.014,rim:.3});
     // the side, thin, so that an arm can hang beside it
-    panel(k,hit,(u,v)=>{const a=mix(.72,PI-.72,u);return[[0,mix(LOW+.02,ARM-.035,v),z0],[s*S(a),0,C(a)]]},10,6,.008,DARK,{flip:s,base:.016,rim:.2})
+    panel(k,hit,(u,v)=>{const a=mix(.72,PI-.72,u);return[[0,mix(LOW+.02,ARM-.035,v),z0],[s*S(a),0,C(a)]]},12,8,.018,DARK,{flip:s,base:.02,rim:.22})
   }
   // two belts round all of it, with a buckle in front, and the zip
-  const ring=y=>Array.from({length:40},(_,i)=>{const a=i/40*PI*2,d=[S(a),0,C(a)],side=Math.abs(d[0]),r=hit([0,y,z0],d)+mix(.048,.03,ss(.55,.85,side));return new T.Vector3(d[0]*r,y,z0+d[2]*r)});
+  const ring=y=>Array.from({length:40},(_,i)=>{const a=i/40*PI*2,d=[S(a),0,C(a)],side=Math.abs(d[0]),r=hit([0,y,z0],d)+mix(.077,.046,ss(.55,.85,side));return new T.Vector3(d[0]*r,y,z0+d[2]*r)});
   for(const y of[1.065,1.17]){
     const q=ring(y),c=new T.CatmullRomCurve3(q,true),n=72,V=[],ix=[];
     for(let i=0;i<=n;i++){const p=c.getPoint(i/n%1);V.push(p.x,y-.013,p.z,p.x,y+.013,p.z)}
@@ -85,12 +85,12 @@ function make(g,bones,k){
     k.rb?k.rb(.05,.034,.014,.005,0,y,q[0].z+.004,DARK):k.bx(.05,.034,.014,0,y,q[0].z+.004,DARK)
   }
   const zip=[];
-  for(let i=0;i<=8;i++){const y=mix(LOW+.01,1.27,i/8);zip.push([0,y,z0+hit([0,y,z0],[0,0,1])+.016])}
+  for(let i=0;i<=8;i++){const y=mix(LOW+.01,1.27,i/8);zip.push([0,y,z0+hit([0,y,z0],[0,0,1])+.03])}
   k.pipe(zip,.006,DARK);
   // a bright strip on each side of the chest
   for(const s of[1,-1]){
-    const y=1.275,x=s*.072,z=z0+hit([x,y,z0],[0,0,1])+.045;
-    k.bx(.036,.018,.004,x,y,z,SILVER)
+    const y=1.275,x=s*.072,z=z0+hit([x,y,z0],[0,0,1])+.073;
+    k.bx(.05,.024,.006,x,y,z,SILVER)
   }
 }
 return{make}})();
