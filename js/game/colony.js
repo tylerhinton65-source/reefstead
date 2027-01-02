@@ -450,7 +450,7 @@ const homeAt=()=>{const h=hatches()[0];return h?doorOut(h,v1):camp({i:0},v1)};
 // enough food put by for everyone, so what is ripe can stay on the plant
 const stocked=c=>{const[a,b]=c.role=='farm'?TUNE.stock:TUNE.store;return base.food>=a+b*L.length};
 const JOBS=[
-  {id:'farm',n:'Farm',t:'Put seeds from your base in every empty place, pick what is ripe and make it grow twice as fast. With enough food in store, ripe plants wait.',none:'Nothing to grow in yet. Place a plot, or build a fish farm.',room:()=>base.it.filter(q=>ITEMS[q.t].grow||FISHFARM.isFarm(q)).length,find(c){
+  {id:'farm',n:'Farming',get now(){const[p,a]=JOBS[0].plots();return`${p} of ${a} plots planted`},plots(){const A=base.it.filter(q=>ITEMS[q.t].grow||FISHFARM.isFarm(q));return[A.filter(q=>q.crop||FISHFARM.isFarm(q)).length,A.length]},t:'Put seeds from your base in every empty place, pick what is ripe and make it grow twice as fast. With enough food in store, ripe plants wait.',none:'Nothing to grow in yet. Place a plot, or build a fish farm.',room:()=>base.it.filter(q=>ITEMS[q.t].grow||FISHFARM.isFarm(q)).length,find(c){
     let b=null,bs=0;
     for(const q of base.it){
       const d=ITEMS[q.t];
@@ -486,7 +486,7 @@ const JOBS=[
     }
     return b
   }},
-  {id:'mine',n:'Mine',t:'One person at each mine. It digs twice as fast.',none:'No mine yet. Build one from Mining.',room:()=>city.b.filter(b=>b.t=='mine').length,find(c){
+  {id:'mine',n:'Mining',quiet:1,now:'Mines dig twice as fast',t:'One person at each mine. It digs twice as fast.',none:'No mine yet. Build one from Mining.',room:()=>city.b.filter(b=>b.t=='mine').length,find(c){
     let b=null,bs=0;
     const h=homeAt();
     for(const m of city.b){
@@ -505,7 +505,7 @@ const JOBS=[
     }
     return b
   }},
-  {id:'dig',n:'Gather',t:'Gather ore by hand, whatever you have least of, up to 60 of each.',room:()=>99,find(c){
+  {id:'dig',n:'Gathering',get now(){const k=['iron','sand','copper'].reduce((a,b)=>G.res[b]<G.res[a]?b:a);return G.res[k]>TUNE.plenty?'You have plenty of ore':`Least in store: ${G.res[k]} ${k}`},t:'Gather ore by hand, whatever you have least of, up to 60 of each.',room:()=>99,find(c){
     let b=null,bs=0;
     const h=homeAt(),pd=podB();
     for(const o of ores.L){
@@ -864,6 +864,8 @@ function goal(w){
 // always: also in dev mode, for the first goals (guide.js)
 function soon(w,always){
   // with the survival rules people are up to you: nothing asks for them, and a dock has its own goals (GUIDE, company)
+  // somebody who asks is announced once and then waits on the people page for as long as it takes (Tyler, Jan 2 2027: "it keeps saying Mara wants to live here")
+  if(GUESTS.ask.length)return null;
   if(G.craft&&!always)return GUESTS.busy||BELL.trip&&BELL.trip.n?[GUESTS.word(),110]:null;
   if(G.dev&&!always||here||!base.m.length||Math.min(NEEDS.S.food,NEEDS.S.water)<NEEDS.TUNE.low)return null;
   if(!POWER.grids.some(g=>g.rooms)||POWER.grids.some(g=>g.rooms&&!g.on))return null; // power comes first, SUPPORT and TOOLBAR say so

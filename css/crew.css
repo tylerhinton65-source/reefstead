@@ -1,0 +1,81 @@
+/* The people page of the inventory (js/game/crew.js): the gauges of your base (js/game/supply.js), who does what, everybody's face, and how
+   happy they are (js/game/morale.js). It lies under the tabs of the inventory (css/inventory.css says where) and fits a PC screen without scrolling.
+   The five tubes share one gold line: that is what your people need. --h is how tall a tube is, and the line is at half of it. */
+#crew{position:fixed;inset:0;z-index:7;display:grid;place-items:center;grid-template-rows:100%}#crew[hidden],#crew [hidden]{display:none!important}
+#crew>div{width:100%;max-height:100%;display:flex;flex-direction:column}#crew>.few{width:min(620px,100%)}
+#crew .body{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(330px,1fr);gap:12px;align-content:start;scrollbar-width:thin;scrollbar-color:#5ff0dc66 #0000}
+#crew .few .body{display:block}#crew .asks{grid-column:1/-1}
+#crew .well{border-radius:18px;padding:14px 20px 16px;background:linear-gradient(#04222dd9,#021820d9);box-shadow:inset 0 0 0 1px #7fd6d42e}
+#crew h3{margin:0;font-size:19px;line-height:1.25;font-weight:600;color:var(--gold)}#crew p{margin:0;font-size:16px;line-height:1.3;color:var(--soft)}#crew .count{color:var(--ink)}
+#crew svg.i{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#crew [data-h]{cursor:help}#crew .folk [data-h]{cursor:pointer}
+#crew button{color:var(--ink)}#crew :is(.pick,.job) button{width:36px;height:36px;min-height:0;padding:0;border-radius:50%;font-size:23px;font-weight:600;line-height:1;cursor:pointer}#crew :is(.pick,.job) button:disabled{opacity:.3;cursor:default}
+
+/* ---- the gauges ---- */
+#crew .need{--h:clamp(132px,23vh,220px);--ok:#57e0c4;position:relative}
+#crew header{display:flex;align-items:center;gap:8px 20px;min-height:38px;flex-wrap:wrap}
+#crew .key{display:flex;align-items:center;gap:9px;font-size:15px}#crew .key::before{content:"";width:26px;height:3px;border-radius:2px;background:var(--gold);box-shadow:0 0 8px #f2cf8699}
+#crew .pick{display:flex;align-items:center;gap:9px;margin-left:auto;font-size:16px;color:var(--soft)}#crew .pick b{min-width:112px;text-align:center;font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums}
+#crew .tubes{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0 10px;margin-top:10px}
+/* the gold line, one wire across all of them */
+#crew .tubes::after{content:"";position:absolute;left:-4px;right:-4px;top:calc(56px + var(--h)/2 - 1px);height:3px;border-radius:2px;pointer-events:none;background:linear-gradient(90deg,#f2cf8600,var(--gold) 2% 98%,#f2cf8600);box-shadow:0 0 9px #f2cf8680}
+#crew .col{--c:var(--ok);display:grid;grid-template-columns:54px minmax(0,1fr);grid-template-rows:28px 28px calc(var(--h)/2) calc(var(--h)/2) auto;column-gap:13px}
+#crew .col.mid{--c:#f0c564}#crew .col.low{--c:#ff8a66}
+#crew h4{grid-column:1/-1;display:flex;align-items:center;gap:9px;margin:0;font-size:20px;line-height:1;font-weight:600;color:var(--ink)}#crew h4 svg{color:var(--c)}
+#crew .col small{grid-column:1/-1;font-size:14.5px;line-height:20px;color:var(--soft)}
+#crew .tube{grid-column:1;grid-row:3/5;position:relative;overflow:hidden;border-radius:15px;background:linear-gradient(90deg,#8ff5e42e,#02131b 22% 74%,#8ff5e41f);
+  box-shadow:inset 0 0 0 1.5px #b9e6e266,inset 0 10px 14px #000a,0 0 0 3px #06222d,0 0 0 4px #9fb9be66}
+#crew .fill{position:absolute;left:3px;right:3px;bottom:3px;max-height:calc(100% - 6px);border-radius:4px 4px 12px 12px;transition:height .5s cubic-bezier(.3,.9,.3,1);
+  background:linear-gradient(90deg,#ffffff4d 8%,#fff0 24% 70%,#0003),linear-gradient(color-mix(in srgb,var(--c),#fff 45%) 0 3px,var(--c) 3px,color-mix(in srgb,var(--c),#012 62%))}
+#crew :is(.made,.used){display:flex;flex-direction:column;justify-content:center;font-size:15px;line-height:1.1;color:var(--soft)}
+#crew .made{justify-content:flex-end;padding-bottom:12px}#crew .used{grid-column:2;justify-content:flex-start;padding-top:12px}
+#crew :is(.made,.used) b{font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink)}#crew .made b{font-size:clamp(25px,3.7vh,36px)}#crew .used b{font-size:clamp(20px,2.7vh,26px);color:var(--gold)}
+#crew .is{grid-column:1/-1;margin-top:10px;font-size:16px;font-weight:600;color:var(--c)}
+/* what to build for it */
+#crew .list{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;min-height:58px;margin-top:12px;padding-top:12px;border-top:1px solid #8ff5e426}
+#crew .list h3{margin-right:4px}#crew .do{padding:8px 0;color:var(--ink);font-weight:600}
+#crew .piece{display:flex;align-items:center;gap:9px;min-height:46px;padding:2px 17px 2px 6px;border:0;border-radius:13px;font-size:16.5px;font-weight:600;cursor:pointer;background:linear-gradient(#17606e,#0c3c4b);box-shadow:inset 0 0 0 1px #7fd6d45c}
+#crew .piece:is(:hover,:focus-visible){background:linear-gradient(#1f7682,#114e5d);box-shadow:inset 0 0 0 2px var(--lit),0 0 18px #5ff0dc40}
+#crew .piece img{width:44px;height:42px;object-fit:contain}#crew .piece img:not([src]){visibility:hidden}
+
+/* ---- who does what ---- */
+#crew .jobs{display:flex;flex-direction:column}
+#crew .strip{display:flex;gap:3px;height:38px;margin:10px 0 8px;border-radius:12px;overflow:hidden}
+#crew .strip i{flex:1 1 0;min-width:30px;display:grid;place-items:center;color:#04252f;background:var(--c);transition:flex-grow .3s}#crew .strip .rest{--c:#35606b;color:#d6f2ef}
+#crew .job{display:grid;grid-template-columns:26px minmax(0,1fr) 36px 60px 36px;align-items:center;gap:0 9px;padding:8px 0}#crew .job+.job{border-top:1px solid #8ff5e41c}
+#crew .job>svg{grid-row:1/3;color:var(--c,#a9d0d2)}#crew .job b{font-size:18px;line-height:1.2;font-weight:600}#crew .job small{grid-column:2;grid-row:2;font-size:14.5px;line-height:1.25;color:var(--soft)}
+#crew .job button{grid-row:1/3}#crew .job output{text-align:center;font-size:22px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}#crew .job .who{grid-column:4;grid-row:2;text-align:center;font-size:13.5px;line-height:1.25;color:var(--soft);white-space:nowrap}
+#crew .job :is(output,.who){grid-column:4}#crew .job.no output{opacity:.5}
+#crew .later{margin-top:auto;padding-top:10px;font-size:15px}
+
+/* ---- everybody, and how happy they are ---- */
+/* anything round that fills up: --w is how full, --c its color */
+#crew .ring{--c:#57e0c4;border-radius:50%;background:radial-gradient(circle closest-side,#06222d calc(100% - var(--t,5px)),#0000 calc(100% - var(--t,5px) + 1px)),conic-gradient(var(--c) var(--w,0%),#02141c 0)}
+#crew .ring.mid{--c:#f0c564}#crew .ring.low{--c:#ff8a66}
+#crew ul.folk{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:4px}#crew ul.many{grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}
+#crew .folk li{margin:0;min-width:0}#crew .folk button{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;min-height:0;padding:5px 2px 6px;border:0;border-radius:12px;background:none;box-shadow:none;font-size:15px;line-height:1.2;font-weight:600}
+#crew .folk button:is(:hover,:focus-visible){background:#8ff5e41a}#crew .folk small{font-size:13.5px;font-weight:400;color:var(--soft)}
+#crew .face{display:grid;place-items:center;width:72px;height:72px;padding:5px;--t:4px}#crew .many .face{width:58px;height:58px;padding:4px;--t:3px}
+#crew .face u{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;overflow:hidden;text-decoration:none;font-size:22px;color:#8ff5e480;background:radial-gradient(circle at 50% 30%,#2b6473,#041c26)}#crew .face img{display:block;width:100%;height:100%;object-fit:cover}
+#crew #morale{display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;align-content:start;gap:10px 16px}
+#morale .sum{display:grid;place-items:center;width:84px;height:84px;--t:6px;font-size:32px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;color:var(--ink)}#morale .say h3{font-size:22px;color:var(--ink)}
+#morale .needs{grid-column:1/-1;display:flex;gap:8px 20px;flex-wrap:wrap}#morale .needs>div{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;color:var(--ink)}
+#morale .needs .ring{display:grid;place-items:center;width:42px;height:42px;--t:3px}#morale .needs svg{width:21px;height:21px;color:var(--c)}
+#crew #morale .tip{grid-column:1/-1;color:var(--ink)}
+
+/* ---- who asks to come ---- */
+#crew .asks{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 18px;border-radius:18px;background:linear-gradient(#f2cf8626,#f2cf8612),#04222de6;box-shadow:inset 0 0 0 1.5px #f2cf8673}
+#crew .guest{display:grid;grid-template-columns:62px minmax(0,1fr) auto;align-items:center;gap:0 13px;flex:1 1 300px}
+#crew .guest :is(img,i){width:62px;height:62px;border-radius:50%;object-fit:cover;background:radial-gradient(circle at 50% 30%,#2b6473,#041c26);box-shadow:0 0 0 2px #9fb9be8c}
+#crew .guest h3{color:var(--ink)}#crew .guest p{font-size:15px}#crew .guest .do{display:flex;gap:7px}#crew .asks button{min-height:40px;padding:0 15px;font-size:16px;white-space:nowrap}
+#crew .few .asks,#crew .few .guest{display:grid}#crew .few .guest{padding:6px 0}
+
+#crew .ready{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:16px;color:var(--ink)}#crew .ready b{font-weight:600}
+#bCrew.short:after{content:'';position:absolute;right:3px;top:3px;width:12px;height:12px;border-radius:50%;background:#ff8a66;box-shadow:0 0 0 2px #03202c}
+
+/* what something means, while you point at it or after a tap */
+#crewHint{position:fixed;z-index:8;max-width:min(320px,calc(100vw - 20px));padding:9px 13px;border-radius:10px;background:#02161ef5;box-shadow:0 0 0 1px #8ff5e44d,0 6px 18px #000a;font-size:15px;line-height:1.35;color:var(--ink);pointer-events:none}#crewHint[hidden]{display:none}
+/* somebody's own page (stories.js) has bars for what they need */
+.supbar{display:block;height:9px;border-radius:5px;background:#010f15;overflow:hidden;box-shadow:inset 0 1px 2px #000a}.supbar:after{content:'';display:block;height:100%;width:var(--v,0%);border-radius:5px;background:var(--c,#8fe3a0)}
+#folk .mine{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 22px;margin-top:10px}#folk .mine div{display:grid;grid-template-columns:96px 1fr;align-items:center;font-size:15px;color:var(--ink)}
+@media(max-width:900px){#crew .body{grid-template-columns:minmax(0,1fr)}#crew .tubes{grid-template-columns:repeat(5,minmax(96px,1fr));overflow-x:auto}}

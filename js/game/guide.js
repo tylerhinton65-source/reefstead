@@ -407,6 +407,7 @@ const FIRST3=3,CROP3=12,PATIENCE=1200;
 function company(){
   if(!G.craft||G.dev||G.fh<2||on()&&now().in<8||!BELL.pads().length||COLONY.L.length>=FIRST3||(G.said.company||0)>PATIENCE||!lit())return null;
   const n=COLONY.L.length,add=`Add colonists: ${n} of ${FIRST3}`,k=n/FIRST3;
+  if(GUESTS.ask.length)return null; // they wait quietly on the people page
   if(GUESTS.busy||BELL.trip)return[add,GUESTS.word(),k];
   const need=n?'':COLONY.machine();
   if(need)return[needs(need),needsTip(need,'People need air and water'),0,has(need)?'':need];

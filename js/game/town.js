@@ -280,7 +280,7 @@ function next(){
   if(beds()<n)return`${lodge()=='bunks'?'Put more beds in your dorm':'Build a dorm'}: ${n-beds()} of them sleep on the floor.`;
   if(!has('clean'))return'A bathroom would make them happier.';
   if(!base.it.some(q=>ITEMS[q.t].eat&&works(q)))return'A canteen would make them happier.';
-  if(KEEPER.closed())return'A shop is closed, because nobody works there. Give somebody the job Shops.';
+  if(KEEPER.closed())return'A shop is closed, because nobody works there. Put somebody on shopkeeping.';
   const fun=has('fun')?'':TECH.no('bar')?'A bar or a gym would make them happier. The plans for those come from the aircraft carrier.':'A bar, a gym, a pool or a movie theater would make them happier.';
   if(n>=COLONY.MOST)return fun||(has('treat')?FULL:TECH.no('shops')?'Everyone is here. The plans for shops come from Farewell Harbor.':'Everyone is here. Shops would give them something nice to look forward to.');
   // from here on: what keeps somebody new from coming. The arrivals dock shows this line too
@@ -301,7 +301,7 @@ function cheer(){
 function goal(){
   const n=COLONY.L.length;
   if(G.dev||!COLONY.here||POWER.dim())return null; // nothing counts in the dark, so power comes first
-  if(GUESTS.ask.length)return[GUESTS.word(),100]; // the message about them is easy to miss, and nobody else asks meanwhile
+  if(GUESTS.ask.length)return null; // said once, then they wait on the people page
   if(n>=TUNE.town||G.craft)return null; // with the survival rules the town grows as you like, and the panel says what helps
   if(!MORALE.seats()){
     const v=MORALE.now.v,need=MORALE.TUNE.steps[1][0];
@@ -357,7 +357,7 @@ function spare(){
   return!a||a.free||G.easy?99:Math.floor(a.make-a.use)
 }
 const came=()=>{G.said.boat=1};
-const load=()=>{MORALE.load();was=0};
+const load=()=>{MORALE.load();SETTLE.load();was=0};
 
 /* ---- the build list ---- */
 const ABOUT={

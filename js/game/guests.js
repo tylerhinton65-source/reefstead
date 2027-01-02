@@ -10,7 +10,7 @@ const TUNE={
   food:10,    // food in store before anybody asks
   hold:90,    // seconds it has to have been there
   wait:8,     // seconds between being ready and somebody asking
-  again:240   // seconds after you turned everybody down
+  again:1800  // seconds after you turned everybody down
 };
 const ALL=[...PEOPLE.WHO,...PEOPLE.MORE||[]],who=id=>ALL.find(w=>w.id==id);
 let ask=[],yes=[],no=[],fed=0,rest=0,timer=0,slow=0;
@@ -95,11 +95,7 @@ function lack(){
 
 /* ---- their cards, at the top of the people panel ---- */
 const st=document.createElement('style');
-st.textContent=`#crew .asks{margin:0 0 14px;padding:12px;border-radius:14px;background:linear-gradient(#f2cf861f,#f2cf860a);box-shadow:inset 0 0 0 1.5px #f2cf8666}#crew .asks>h3{color:var(--gold);margin:0 2px}#crew .asks{margin:0}#crew .asks:not([hidden]){display:flex;flex-wrap:wrap;gap:10px}#crew .asks>h3,#crew .asks>button{flex:1 1 100%}#crew .asks>article{flex:1 1 280px}
-#crew .guest{display:grid;grid-template-columns:84px 1fr;gap:4px 12px;padding:10px 12px;border-radius:12px;background:var(--well);box-shadow:inset 0 0 0 1px #8ff5e41f}
-#crew .guest img,#crew .guest>i{grid-row:1/3;width:84px;height:84px;border-radius:50%;object-fit:cover;background:radial-gradient(circle at 50% 30%,#2b6473,#041c26);box-shadow:0 0 0 1.5px #02141c,0 0 0 2.5px #9fb9be8c}
-#crew .guest p.q{color:var(--ink);font-style:italic}#crew .guest .do{display:flex;gap:8px;margin-top:8px}#crew .guest .do button,#crew .asks>button{padding:7px 14px;font-size:16px;min-height:40px;white-space:nowrap}
-#crew .asks>button{width:100%}#bCrew.asking:after{content:'';position:absolute;right:3px;top:3px;width:12px;height:12px;border-radius:50%;background:var(--gold,#ffd15c);box-shadow:0 0 0 2px #03202c}`;
+st.textContent=`#bCrew.asking:after{content:'';position:absolute;right:3px;top:3px;width:12px;height:12px;border-radius:50%;background:var(--gold,#ffd15c);box-shadow:0 0 0 2px #03202c}`;
 document.head.append(st);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 function panel(){
@@ -114,16 +110,19 @@ function panel(){
   for(const id of ask){
     const w=who(id),T=TALES.of(id),pic=STORIES.face({w,i:ALL.indexOf(w)}),c=el('article','guest'),im=el(pic?'img':'i'),t=el('div'),go=el('div','do'),y=el('button','go','Accept'),n=el('button','bad','Turn down');
     if(pic){im.src=pic;im.alt=w.n}
-    t.append(el('h3','',w.n),el('p','',T.was),el('p','q',`"${T.hi[0]}"`));
+    t.append(el('h3','',w.n),el('p','',T.was));
     y.setAttribute('aria-label',`Accept ${w.n}`);
     n.setAttribute('aria-label',`Turn down ${w.n}`);
     y.onclick=()=>answer(id,true);
     n.onclick=()=>answer(id,false);
     go.append(y,n);
-    t.append(go);
-    c.append(im,t);
+    c.append(im,t,go);
     b.append(c)
   }
+  // what it takes to have them, so you can say yes when you are ready
+  const n=COLONY.L.length+ask.length+yes.length,F=SUPPLY.wants(n),w=el('div','ready');
+  w.append(el('b','',F.length?`They will wait. To be ready for ${ask.length>1?'them':'one more'}:`:`Your base is ready for ${ask.length>1?'them':'one more'}.`),...F);
+  b.append(w);
   if(ask.length>1){
     const all=el('button','go',ask.length>2?'Accept all three':'Accept both');
     all.onclick=()=>[...ask].forEach(id=>answer(id,true));
@@ -132,7 +131,7 @@ function panel(){
   return b
 }
 // changes when the cards have to be made again. A face can take a moment to load
-const state=()=>ask.map(id=>id+(STORIES.has(id)?1:STORIES.face({w:who(id),i:0})?1:0)).join()+'/'+word();
+const state=()=>ask.map(id=>id+(STORIES.has(id)?1:STORIES.face({w:who(id),i:0})?1:0)).join()+'/'+word()+(ask.length?JSON.stringify(SUPPLY.fixes(COLONY.L.length+ask.length+yes.length)):'');
 const dump=()=>ask.length||yes.length||no.length||fed?{gu:{ask,yes,no,fed:Math.round(fed)}}:{};
 function load(s){
   const o=s.gu||{},L=k=>(Array.isArray(o[k])?o[k]:[]).filter(who);

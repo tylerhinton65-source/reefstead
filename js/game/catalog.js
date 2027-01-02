@@ -334,6 +334,14 @@ function go(k){
   tell('');
   drawTray()
 }
+// the shelf a piece stands on, with the piece in sight
+function show(k){
+  const g=GROUPS.find(g=>lists(g).some(l=>of(l).includes(k)));
+  if(!g)return home();
+  go(lists(g).find(l=>of(l).includes(k)));
+  tray.querySelector(`[data-k=${k}]`)?.scrollIntoView({block:'center'});
+  tell(k)
+}
 function home(){
   front=true;
   find=inp.value='';
@@ -376,5 +384,5 @@ function draw(){
   quick()
 }
 function none(v){empty.hidden=!v}
-return{face,faces:Object.values(FACES).join(' ').split(' '),draw,tell,folded,list,parts,place,none,go,home,up,cards,used,starOf,star,get front(){return front&&!words(find).length},get stars(){return mine.star},search:s=>{find=inp.value=s;return list()}}
+return{face,faces:Object.values(FACES).join(' ').split(' '),draw,tell,folded,list,parts,place,none,go,show,home,up,cards,used,starOf,star,get front(){return front&&!words(find).length},get stars(){return mine.star},search:s=>{find=inp.value=s;return list()}}
 })();

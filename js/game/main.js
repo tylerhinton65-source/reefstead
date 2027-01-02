@@ -373,6 +373,7 @@ function step(dt){
   QUAY.step(dt);
   MORALE.step(dt);
   CREW.step(dt);
+  SETTLE.step(dt);
   NEAR.step();
   podStep(dt);
   SHIP.step(dt,t);

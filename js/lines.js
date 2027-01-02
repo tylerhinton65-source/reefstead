@@ -423,6 +423,28 @@ minewire:[ // a mine no cable reaches, each time you place one
 minesalso:[ // once the first one stands
   'You can also place mines on copper and sand nodes.'
 ],
+/* the first steps of running a base, each said once (js/game/settle.js) */
+sidelook:[
+  'We have colonists now. Press T to see how the base is doing. If a tube is filled above the gold line, we make enough. If it isn\'t, I\'ve written down what to build.'
+],
+sidejobs:[
+  'You can give people jobs on that same page. Start with farming. Anyone you leave out helps wherever they\'re needed, which is more than I can say for your old office.'
+],
+sideeat:[
+  'They\'d love somewhere to eat together. A canteen would do it. At the moment it\'s all rather picnic.'
+],
+sidewash:[
+  'Could we get them a bathroom? I have no nose, and I\'m still asking.'
+],
+sidefun:[
+  'Everyone has a bed and a job. Now they need some fun. A bar or a gym would cheer the whole place up.'
+],
+sideshop:[
+  'We could open a shop. It gives people something nice to look forward to, and they pay with things they find.'
+],
+sidekeep:[
+  'A shop needs somebody behind the counter. Press T and put someone on shopkeeping.'
+],
 movein:[ // the first time somebody asks to live here: where to look (Tyler, Jan 2 2027)
   'Somebody would like to live here. Press T to meet them, or open your inventory and choose People. I\'ve made the button at the top right glow. I\'m not subtle.'
 ],

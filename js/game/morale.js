@@ -61,20 +61,10 @@ const lacks=()=>needs().map(q=>[q.lost,q.t]).filter(q=>q[0]>0).sort((a,b)=>b[0]-
 const ideas=()=>now.fun>=TUNE.fun?[]:PLACES.filter(p=>p.v&&(!p.when||p.when())&&!now.open.includes(p)&&!TECH.no(p.id));
 
 /* ---- the panel ---- */
-const st=document.createElement('style');
-st.textContent=`#crew #morale{display:flex;align-items:center;gap:14px 20px;padding:13px 16px}
-#crew #morale .sum{flex:none;display:grid;place-items:center;width:112px;height:112px;--t:7px;font-size:42px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;color:var(--ink)}
-#crew #morale .say{flex:1 1 0;min-width:0}#crew #morale .say h3{font-size:24px}
-#crew #morale .joys{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 0 -4px;color:var(--gold)}#crew #morale .joys div{display:grid;place-items:center;width:32px;height:32px;border-radius:9px}#crew #morale .joys div:hover{background:#8ff5e41a}
-#crew #morale .joys .could{color:var(--soft);box-shadow:inset 0 0 0 1.5px #a9c9cc59;opacity:.8}
-#crew #morale .needs{flex:none;display:grid;grid-template-columns:repeat(3,92px)}#crew #morale .needs>div{display:grid;justify-items:center;gap:5px;font-size:14.5px;font-weight:600;color:var(--ink)}
-#crew #morale .needs .ring{display:grid;place-items:center;width:56px;height:56px;--t:4px}#crew #morale .needs svg{color:var(--c)}
-@media(max-width:820px){#crew #morale{flex-wrap:wrap;padding:12px}#crew #morale .sum{width:92px;height:92px;font-size:34px}#crew #morale .needs{flex:1 1 100%;grid-template-columns:repeat(3,1fr)}}`;
-document.head.append(st);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 let box=null,shown='';
 function panel(){
-  box=el('div','well');
+  box=el('section','well');
   box.id='morale';
   shown='';
   draw();
@@ -83,22 +73,19 @@ function panel(){
 function draw(){
   if(!box)return;
   count();
-  const N=needs().filter(q=>q.k!='bed'),plus=ideas().slice(0,2),n=boats(),
-    key=JSON.stringify([now.v,now.open.map(p=>p.id),N.map(q=>[Math.round(q.p*100),q.t]),plus.map(p=>p.id),COLONY.L.length]);
+  const N=needs().filter(q=>q.k!='bed'),n=seats(),tip=TOWN.beds()<COLONY.L.length?'':TOWN.next(), // a missing bed is on the list beside it
+   
+    key=JSON.stringify([now.v,now.open.map(p=>p.id),N.map(q=>[Math.round(q.p*100),q.t]),n,tip,COLONY.L.length]);
   if(key==shown)return;
   shown=key;
   const ring=(c,p)=>{const r=el('div',`ring ${c}${p<.45?' low':p<.9?' mid':''}`);r.style.setProperty('--w',Math.round(p*100)+'%');return r},{icon,hint}=CREW;
-  const sum=ring('sum',now.v/100),say=el('div','say'),joys=el('div','joys'),all=el('div','needs');
+  const sum=ring('sum',now.v/100),line=el('div','say'),all=el('div','needs');
   sum.classList.remove('low','mid');
   if(now.v<70)sum.classList.add(now.v<50?'low':'mid');
   sum.append(''+now.v);
-  hint(sum,()=>`Daily life gives ${now.life} of ${TUNE.life}, things to enjoy ${now.fun} of ${TUNE.fun}`);
-  // what they enjoy, and dimmed what would raise it at once
-  const joy=(p,c,t)=>{const d=el('div',c);d.setAttribute('role','img');d.setAttribute('aria-label',t);d.append(icon(p.id));joys.append(hint(d,()=>t))};
-  for(const p of now.open)joy(p,'',p.n);
-  for(const p of plus)joy(p,'could',`Would help right away: ${p.ask||p.n.toLowerCase()}, +${p.v}`);
-  say.append(el('h3','',word()),
-    el('p','',COLONY.L.length>=COLONY.MOST?'Everyone who wanted to come is here':n?`Up to ${n} ${n==1?'boat':'boats'} of new people a day`:'New people come from 50'),joys);
+  hint(sum,()=>`Daily life gives ${now.life} of ${TUNE.life}. Things to enjoy give ${now.fun} of ${TUNE.fun}${now.open.length?': '+now.open.map(p=>p.n.toLowerCase()).join(', '):''}`);
+  line.append(el('h3','',word()),
+    el('p','',COLONY.L.length>=COLONY.MOST?'Everyone who wanted to come is here':n?`One boat a day, with up to ${['','one new colonist','two new colonists','three new colonists'][n]}`:'New colonists come from 50'));
   for(const q of N){
     const d=el('div'),r=ring('',q.p),t=q.p>.994?'All good':q.t+(q.lost?`, −${q.lost}`:'');
     d.setAttribute('role','img');
@@ -107,7 +94,8 @@ function draw(){
     d.append(r,q.n);
     all.append(hint(d,()=>t))
   }
-  box.replaceChildren(sum,say,all)
+  box.replaceChildren(sum,line,all);
+  if(tip&&tip!=TOWN.FULL)box.append(el('p','tip',tip))
 }
 
 /* ---- the top bar ---- */
