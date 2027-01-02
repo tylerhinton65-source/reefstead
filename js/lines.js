@@ -702,3 +702,13 @@ radio:{
 },
 yell:{jerry:'JERRY!'}
 };
+
+/* Lines that name a key, and what PAM says instead when that key was changed or a controller is used (js/game/keyhints.js).
+   Every second one is recorded like the rest (tools/record-voice.py). Change one, change the other. */
+const KEYLESS={
+  'By the way, press M to open your map. It fills in as you explore.':'By the way, you have a map. It fills in as you explore.',
+  'You can put a waypoint on your map. Click the spot you want, and I\'ll show you the way there.':'You can put a waypoint on your map. Pick the spot you want, and I\'ll show you the way there.',
+  'Now make a flashlight at your workbench. It gets very dark down here. It comes on by itself, and you can turn it off and on with the L key.':'Now make a flashlight at your workbench. It gets very dark down here. It comes on by itself, and you can turn it off and on.',
+  'Somebody would like to live here. Press T to meet them, or open your inventory and choose People. I\'ve made the button at the top right glow. I\'m not subtle.':'Somebody would like to live here. Open your inventory and choose People to meet them.',
+  'Your first people have moved in. Press T to choose who does what. Congratulations, you\'re management now. Be better than Jerry.':'Your first people have moved in. Open your inventory and choose People to say who does what. Congratulations, you\'re management now. Be better than Jerry.'
+};

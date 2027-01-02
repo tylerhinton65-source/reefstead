@@ -32,6 +32,7 @@
   <div id="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><i></i></div><p id="bootnote"></p>
   <div id="modes" hidden><button id="goStory" class="metal small"><b id="gsT">Survival</b><span>An old boat, a tank of air, and a reef full of iron, sand and copper.</span></button><button id="goSand" class="metal small"><b>Sandbox</b><span>Your city, everything free. Build and swim.</span></button></div>
   <div id="bootRow" hidden><button id="bSaved">Saved games</button><button id="bNew">New survival game</button><button id="bOpts">Options</button><button id="bAqua">Aquarium</button><button id="bOffice">Play the office</button><button id="bTree" hidden>Tech tree</button><button id="bQuit" hidden>Quit</button></div></div>
+<script src="js/keys.js"></script>
 <script src="js/boot.js"></script>
 
 <style>
@@ -85,6 +86,7 @@
         <button id="mSound"></button>
         <div id="mix"></div>
         <button id="mVoice"></button>
+        <button id="mSubs"></button>
         <button id="mQual"></button>
         <button id="mStorm"></button>
         <button id="mDiscord" hidden></button>
@@ -108,6 +110,7 @@
         <button id="mStream" hidden>Start or stop a current</button>
       </div>
     </section>
+    <section data-n="Controls" id="mControls" hidden></section>
     <section data-n="Music" hidden><div id="juke"></div></section>
     <section data-n="How to play" hidden><div id="help"></div></section>
   </div>
@@ -191,6 +194,7 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
 <link rel="stylesheet" href="css/clips.css">
 <link rel="stylesheet" href="css/styler.css">
 <link rel="stylesheet" href="css/aquarium.css">
+<link rel="stylesheet" href="css/controls.css">
 <div id="fade"></div>
 <div id="dive" hidden><div id="place" role="status"><b></b><span></span></div><div id="red"></div><div id="home" hidden></div><div id="got"></div><div id="aim"></div><svg id="cut" viewBox="0 0 46 46"><circle cx="23" cy="23" r="20"/></svg><div id="aimT"></div><div id="joy" hidden><i></i></div></div>
 <div id="dock">
@@ -565,6 +569,11 @@ body.menu #top,body.menu #side,body.menu #dock,body.menu #res{display:none!impor
 <script src="js/game/guide.js"></script>
 <script src="js/game/firstrocks.js"></script>
 <script src="js/game/discord.js"></script>
+<script src="js/game/pad.js"></script>
+<script src="js/game/padui.js"></script>
+<script src="js/game/keyhints.js"></script>
+<script src="js/game/controlpage.js"></script>
+<script src="js/game/subtitles.js"></script>
 <script src="js/game/defaults.js"></script>
 <script src="js/game/listen.js"></script>
 <script src="js/game/piecepics.js"></script>

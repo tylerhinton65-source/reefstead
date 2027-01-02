@@ -5,14 +5,25 @@
    A new setting needs one line in LIST: the page, the id of its button (none: no arrow), how to read it, how to set it, what is normal */
 const DEFAULTS=(()=>{
 const mix=k=>({get:()=>SOUND.mix(k),set:v=>JUKE.set(k,v),normal:SOUND.normal[k]});
+const set=k=>({get:()=>KEYMAP.get(k),set:v=>KEYMAP.set(k,v),normal:KEYMAP.NORMAL[k]}); // js/keys.js
 const LIST=[
   {page:'Options',id:'mSound',get:()=>SOUND.on,set:v=>{SOUND.toggle(v);sndT()},normal:true},
   {page:'Options',id:'mix-fx',...mix('fx')},
   {page:'Options',id:'mix-music',...mix('music')},
   {page:'Options',id:'mVoice',get:()=>VOICE.mode,set:v=>VOICE.choose(v),normal:'on'},
+  {page:'Options',id:'mSubs',get:()=>SUBTITLES.at,set:v=>SUBTITLES.choose(v),normal:'normal'},
   {page:'Options',id:'mQual',get:()=>choice,set:v=>pickQuality(v),normal:'auto'},
   {page:'Options',id:'mStorm',get:()=>WEATHER.wish,set:v=>WEATHER.choose(v),normal:true},
   {page:'Options',id:'mDiscord',get:()=>DISCORD.on,set:v=>DISCORD.choose(v),normal:true},
+  {page:'Controls',id:'cMouse',...set('mouse')},
+  {page:'Controls',id:'cFlip',...set('flip')},
+  {page:'Controls',id:'cLook',...set('look')},
+  {page:'Controls',id:'cPadFlip',...set('padflip')},
+  {page:'Controls',id:'cSwap',...set('swap')},
+  {page:'Controls',id:'cShake',...set('shake')},
+  {page:'Controls',id:'cPics',...set('pics')},
+  {page:'Controls',get:()=>KEYMAP.all(),set:v=>KEYMAP.all(v),normal:'{}'},
+  {page:'Controls',get:()=>PAD.all(),set:v=>PAD.all(v),normal:'{}'},
   {page:'Music',get:()=>SOUND.track(),set:v=>{SOUND.track(v);JUKE.draw()},normal:'auto'},
   {page:'Music',...mix('music')}
 ];
