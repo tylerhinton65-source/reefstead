@@ -881,7 +881,7 @@ A sunken WWII carrier at 525,-470, about 150 m long, with ten plane wrecks round
 - The ground: `ground` levels the sand, and inside the hull keeps it just under the lowest floor. `lawn` keeps grass out of her, and `tone` makes the sand near her pale and dark indoors (`wilds.js` asks both).
 - She is made a few milliseconds a frame once you are within 370 m (`FLATTOP.step`) and shown within 300. Keep each piece in `parts` small, because one piece is made in one frame.
 - Paint: kinds 54 riveted steel, 55 rusty metal, 56 dark glass and 57 dazzle paint are in the same effect as Atlantis (`game/atlantis.js`). `dark` in `carrier.js` says how dim each spot is indoors and is stored in the colours, so there are no extra lights.
-- Speed, measured without a graphics card: up to 3.3 million triangles at best quality, 2.0 at low.
+- Speed, measured without a graphics card (Jan 2 2027): 3.9 to 5.1 million triangles on High, 2.8 to 3.9 on Medium, 1.8 to 3.0 on Low, the most in the engine room. That is over the goals, so leave out more than you add. Small printed things in `WARKIT` are flat for this reason.
 
 ## Farewell Harbor, a sunken harbor (`js/harbor.js`, `js/pharos.js`, `js/colossus.js`, `js/oldships.js` shapes, `js/game/harbor.js` looks and light)
 The port at (-700, -250) where the ships for Atlantis once left (Tyler, Dec 27 2026: lighthouse, colossus and harbor in one, really big but not bigger than Atlantis). The harbor itself is 236 m across; the broken city behind it (below) is about as big again. The name, the jokes and the notes are Claude's picks. Landmark three, between the carrier and Atlantis.

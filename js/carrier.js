@@ -482,7 +482,7 @@ function hangar(){
     for(let z=-54;z<=54;z+=4){if(DOORSIDE.some(d=>z>d[0]-.1&&z<d[1]+.1)||s>0&&wound(z,14)>-.25)continue;box(.34,y1-y0,.22,s*(HX-.24),(y0+y1)/2,z,'#7d8c8b');if((z+54)%8==0)box(.3,.7,.09,s*(HX-.5),y0+7.1,z,GUN)} // with clips for the pipes
     // pipes, cable trays, fire hoses
     for(const[h,r,c]of[[7.4,.11,RED],[7.1,.07,PALE],[6.8,.05,BRASS]])for(const[a,b]of s>0?[[-55,-3],[17,55]]:[[-55,55]])pole([s*(HX-.5),y0+h,a],[s*(HX-.5),y0+h,b],r,r,c,7);
-    for(const z of s>0?[-52,29,53]:[-52,-10,17.5,53]){tilt(s*(HX-.2),y0+1.6,z,0,-s*PI/2,0,WARKIT.fireHose)}
+    for(const z of s>0?[-52,29,53]:[-52,-10,17.5,53])HOSES.push([s,z])
   }
   across(HZ,y0,y1,[-6,6],{w:HX-.1});across(-HZ,y0,y1,[-7,7],{w:HX-.1,dir:-1});
   for(const s of[-1,1])for(const z of[-HZ,HZ])box(.28,y1-y0,.26,s*(HX-.02),(y0+y1)/2,z,SEA);
@@ -528,8 +528,10 @@ function lifts(){ // the two elevators. The front one is down, the back one stuc
 // a plane standing on a deck. o.y tips it up, o.roll over
 const bird=(x,y,z,ry,o={},solid=1)=>tilt(x,y,z,o.tip||0,ry,o.roll||0,()=>{W.stands(o);if(solid){const[h,a]=W.stance(o);tilt(0,h,0,a,0,0,()=>thing((X,Y,Z)=>W.inPlane(o,X,Y,Z),o.fold?7:9.5))}});
 // what still stands in the hangar, in three goes so no single frame has to make it all
+const HOSES=[];
 function parked(part){
   const y=P.hang;
+  if(part==2)for(const[s,z]of HOSES)tilt(s*(HX-.2),y+1.6,z,0,-s*PI/2,0,WARKIT.fireHose); // here, because these are only drawn from close by
   if(part==0){bird(-6.4,y,18,PI-.12,{fold:1});bird(-1.4,y,24.5,PI+.1,{fold:1,prop:'bent'});bird(5.8,y,27,PI-.25,{fold:1});return}
   if(part==1){bird(5.4,y,-12,.2,{fold:1,big:1});bird(-5.6,y,-10,-.15,{fold:1});bird(5.6,y,-32,-.1,{fold:1,open:1});bird(-6,y,-33.5,.3,{fold:1,big:1});return}
   // one taken to pieces, its engine on a stand, and wings hung from the roof
@@ -777,7 +779,7 @@ function isleRooms(){
   // radio and radar
   for(const z of[6.6,8.5,10.4,12.3])rack(1.7,2.3,PI/2,x0+.45,y1,z);
   deskT(x1-.75,y1,8.6,1.2,4.6);
-  for(const z of[7.2,9.8])tilt(x1-.5,y1+1,z,0,-PI/2,0,()=>{W.shell([[-.34,.44,.84,.06],[.1,.5,.9,0],[.3,.5,.9,0]],'#46525a',54,.16);box(.94,.84,.02,0,.45,.3,'#3d484c');put(lathe([[.33,0],[.4,0],[.4,.05],[.36,.08],[.33,.06]],28),DARK,55,0,.5,.29,PI/2);for(const e of[-1,1])for(const f of[.12,.78])tilt(e*.4,f,.31,0,0,0,()=>WARKIT.knob(.034,e+f*5));put(disc(.32,.05,24),'#0f3a2c',56,0,.5,.3,PI/2);put(ring(.33,.035,24),PALE,55,0,.5,.32);k.add(new T.CircleGeometry(.29,20,0,1.1),'#4dffa0',1,k.m(0,.5,.335));k.sp(.025,.1,.6,.34,'#c8ffe0',1,1,1,.4,6);for(let i=0;i<3;i++)tilt(-.2+i*.2,.1,.31,0,0,0,()=>WARKIT.knob(.026,i*2))});
+  for(const z of[7.2,9.8])tilt(x1-.5,y1+1,z,0,-PI/2,0,()=>{W.shell([[-.34,.44,.84,.06],[.1,.5,.9,0],[.3,.5,.9,0]],'#46525a',54,.16,12);box(.94,.84,.02,0,.45,.3,'#3d484c');put(lathe([[.33,0],[.4,0],[.4,.05],[.36,.08],[.33,.06]],28),DARK,55,0,.5,.29,PI/2);for(const e of[-1,1])for(const f of[.12,.78])tilt(e*.4,f,.31,0,0,0,()=>WARKIT.knob(.034,e+f*5));put(disc(.32,.05,24),'#0f3a2c',56,0,.5,.3,PI/2);put(ring(.33,.035,24),PALE,55,0,.5,.32);k.add(new T.CircleGeometry(.29,20,0,1.1),'#4dffa0',1,k.m(0,.5,.335));k.sp(.025,.1,.6,.34,'#c8ffe0',1,1,1,.4,6);for(let i=0;i<3;i++)tilt(-.2+i*.2,.1,.31,0,0,0,()=>WARKIT.knob(.026,i*2))});
   chair(x1-1.9,y1,7.2,PI/2,DARK);chair(x1-1.9,y1,9.9,PI/2+.6,DARK);
   papers(x1-.8,y1+1.02,8.5,4);mug(x1-1,y1+1.02,8.1,'#7fa3a8');mug(x1-1.05,y1+1.02,10.6);
   // a gramophone, because radio is mostly waiting
@@ -882,7 +884,7 @@ function engines(){
       pipe([[-s*.5,3.6,-1.6],[-s*.7,4.8,-1.8],[-s*.7,5.6,-3.5],[-s*.7,5.6,-7],[-s*.7,5.6,-12.05]],.28,RUST,55,10);put(ring(.33,.06,18),GUN,55,-s*.7,5.6,-11.86);put(ring(.31,.05,18),GUN,55,-s*.5,3.72,-1.6,PI/2);
       // the gear box: the turbine's shaft goes in at the top, the one to the screw comes out below and leaves through the wall
       pole([0,2.1,-6],[0,2.1,-7.6],.3,.3,PALE,12);put(ring(.34,.08,18),GUN,55,0,2.1,-7.55);
-      W.shell([[-9.9,1.15,2.75,0],[-7.6,1.25,2.95,0]],'#7f9391',54,.2);box(2.7,.2,2.6,0,.1,-8.75,GUN);box(2.56,.1,2.44,0,1.5,-8.75,GUN);
+      W.shell([[-9.9,1.15,2.75,0],[-7.6,1.25,2.95,0]],'#7f9391',54,.2,16);box(2.7,.2,2.6,0,.1,-8.75,GUN);box(2.56,.1,2.44,0,1.5,-8.75,GUN);
       if(!small)for(const e of[-1,1])for(let i=0;i<6;i++)put(disc(.05,.18,6),PALE,55,e*1.22,1.5,-9.75+i*.4);
       for(const q of[.55,-.55])tilt(q,2.45,-7.58,0,0,0,()=>dial(.16,q*3+s));
       put(ring(.42,.09,20),GUN,55,-s*.8,.6,-9.95);put(ring(.42,.09,20),GUN,55,-s*.8,.6,-11.84);
@@ -1266,14 +1268,14 @@ function*parts(s){
   yield p('island',[-16,26,3],16,0,isleShell);
   yield p('cabin',[-16,25,-3.5],7,40,cabin);
   yield p('mast',[-16,38,5],10,0,mast,null);
-  yield p('island rooms',[-16,24,9],10,40,isleRooms);
+  yield p('island rooms',[-16,24,9],10,26,isleRooms);
   yield p('planes on deck',[0,21,10],52,0,()=>topside(0),null);
   yield p('topside',[0,21,10],52,0,()=>topside(1),null);
   for(const[n,z,r,f]of[['engines',-26,16,engines],['boilers',-1,13,boilers],['magazine',17,9,magazine],['stores',34,12,stores],['sickbay',16,11,sickbay],['mess',30,11,mess],['bunks',48,12,bunks],['ready',-48,11,ready]])yield p(n,[0,5,z],r,n=='boilers'?70:36,f);
   for(let i=0;i<PLANES.length;i++)yield p('plane '+i,[PLANES[i][0],2,PLANES[i][1]],PLANES[i][6].boat?16:9,0,()=>flock(i),PLANES[i][6].boat?inBoatDark:null);
   yield p('strewn',[20,2,5],40,110,strewn,null);
   yield p('submarine',[SX+6*sn,3,SZ+6*sc],34,0,()=>sub(0),null);
-  yield p('submarine rooms',[SX+6*sn,3,SZ+6*sc],30,34,()=>sub(1),inSubDark);
+  yield p('submarine rooms',[SX+6*sn,3,SZ+6*sc],30,14,()=>sub(1),inSubDark);
   garden();
   api.made=true
 }

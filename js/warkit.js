@@ -18,36 +18,39 @@ const CREAM='#efe5c6',BAKE='#2a211c',PANEL='#454f54',few=()=>W.small;
 const mix=(a,b,t)=>a+(b-a)*t;
 
 /* ---- meters, knobs, switches ---- */
+// printed lines, labels and small heads are flat: there are hundreds, and a box costs six times as much
+const flat=(w,h,c,x,y,z,rz=0)=>put(new T.PlaneGeometry(w,h),c,47,x,y,z,0,0,rz);
+const spot=(r,c,x,y,z,n=6,kd=55)=>put(new T.CircleGeometry(r,n),c,kd,x,y,z);
 function gauge(r=.2,turn=0,o={}){
-  put(lathe([[r*.84,.01],[r*1.02,0],[r*1.04,.035],[r*.98,.062],[r*.87,.066],[r*.85,.045]],26),o.rim||BRASS,55,0,0,0,PI/2);
-  put(disc(r*.88,.03,24),o.face||CREAM,47,0,0,.028,PI/2,0,0,.06);
+  put(lathe([[r*1.02,0],[r*1.04,.035],[r*.97,.064],[r*.86,.05]],20),o.rim||BRASS,55,0,0,0,PI/2);
+  put(new T.CircleGeometry(r*.88,20),o.face||CREAM,47,0,0,.043,0,0,0,.06);
   const n=few()?0:11,z=.046,to=o.to??.78;
   for(let i=0;i<n;i++){
     const a=-2.2+i*.44,l=i%5?r*.1:r*.17,m=r*.74-l/2;
-    box(i%5?r*.022:r*.04,l,.004,S(a)*m,C(a)*m,z,i/10>to?RED:DARK,{kd:47,rz:-a})
+    flat(i%5?r*.026:r*.045,l,i/10>to?RED:DARK,S(a)*m,C(a)*m,z+.002,-a)
   }
-  if(!few())box(r*.34,r*.05,.004,0,-r*.4,z,DARK,{kd:47});
+  if(!few())flat(r*.34,r*.05,DARK,0,-r*.4,z+.002);
   const a=-2.2+4.4*(.5+.5*S(turn*1.7+.4));
-  tilt(0,0,z+.006,0,0,-a,()=>{box(r*.05,r*.66,.005,0,r*.25,0,RED,{kd:47});box(r*.1,r*.2,.005,0,-r*.14,0,DARK,{kd:47})});
-  put(disc(r*.09,.022,10),DARK,55,0,0,z,PI/2)
+  tilt(0,0,z+.006,0,0,-a,()=>{flat(r*.055,r*.66,RED,0,r*.25,0);flat(r*.1,r*.2,DARK,0,-r*.14,0)});
+  spot(r*.1,DARK,0,0,z+.011,8)
 }
 function knob(r=.04,turn=0){ // black bakelite with a white line on it
-  put(lathe([[0,.02],[r*1.35,.02],[r*1.35,.006],[r*1.3,0]].reverse(),16),DARK,47,0,0,0,PI/2);
-  put(lathe([[0,.05],[r*.8,.05],[r*.95,.042],[r,0]].reverse(),few()?8:14),BAKE,47,0,0,.014,PI/2);
-  tilt(0,0,.066,0,0,turn,()=>box(r*.18,r*.8,.005,0,r*.45,0,WHITE,{kd:47}))
+  spot(r*1.35,DARK,0,0,.012,14,47);
+  put(lathe([[0,.05],[r*.8,.05],[r,0]].reverse(),few()?8:12),BAKE,47,0,0,.014,PI/2);
+  tilt(0,0,.066,0,0,turn,()=>flat(r*.2,r*.8,WHITE,0,r*.45,0))
 }
 function toggle(up){
-  put(disc(.022,.016,6),PALE,55,0,0,.008,PI/2);
-  pole([0,0,.01],[0,up?.03:-.03,.06],.007,.011,PALE,6)
+  spot(.022,PALE,0,0,.01);
+  pole([0,0,.01],[0,up?.03:-.03,.06],.007,.011,PALE,4)
 }
-const pilot=(x,y,z,c)=>{put(ring(.024,.007,12),PALE,55,x,y,z);W.k.sp(.021,x,y,z+.002,c,1,1,1,.7,8)};
-const screws=(w,h,z)=>{if(!few())for(const x of[-1,1])for(const y of[-1,1])put(disc(.011,.012,6),PALE,55,x*(w/2-.03),y*(h/2-.03),z,PI/2)};
-const label=(w,x,y,z)=>{box(w,.032,.006,x,y,z,DARK,{kd:47});if(!few())box(w*.7,.008,.003,x,y,z+.004,CREAM,{kd:47})};
+const pilot=(x,y,z,c)=>{spot(.031,PALE,x,y,z+.002,10);W.k.sp(.021,x,y,z+.002,c,1,1,1,.7,6)};
+const screws=(w,h,z)=>{if(!few())for(const x of[-1,1])for(const y of[-1,1])spot(.012,PALE,x*(w/2-.03),y*(h/2-.03),z+.004)};
+const label=(w,x,y,z)=>{box(w,.032,.006,x,y,z,DARK,{kd:47});if(!few())flat(w*.7,.009,CREAM,x,y,z+.006)};
 // a long window with a scale, and the red line that stops at a station
 function tuner(w,h,q){
   box(w+.05,h+.05,.03,0,0,0,DARK,{kd:55});box(w,h,.02,0,0,.014,'#f3dfa4',{kd:47,gl:.35});
-  if(!few())for(let i=0;i<=16;i++)box(.006,i%4?h*.25:h*.5,.003,(i/16-.5)*w*.92,h*(i%4?.2:.12),.026,DARK,{kd:47});
-  box(.01,h*.95,.004,(q-.5)*w*.85,0,.03,RED,{kd:47})
+  if(!few())for(let i=0;i<=16;i++)flat(.007,i%4?h*.25:h*.5,DARK,(i/16-.5)*w*.92,h*(i%4?.2:.12),.028);
+  flat(.011,h*.95,RED,(q-.5)*w*.85,0,.031)
 }
 const vents=(w,h,n)=>{for(let i=0;i<n;i++)tilt(0,(i-(n-1)/2)*h/n,.008,.5,0,0,()=>box(w,h/n*.6,.012,0,0,0,GUN,{kd:55}))};
 
@@ -74,17 +77,17 @@ function cabinet(w,h,seed=0){
         for(let i=0;i<n;i+=2)pilot((i-(n-1)/2)*pw/n,ph*.34,z+.004,['#7dffb0','#ffb050','#ff5a48'][Math.floor(hash(i,seed+j)*3)])
       }else if(kind==3){ // a small meter, a loudspeaker and switches
         tilt(-pw*.33,0,z,0,0,0,()=>gauge(Math.min(.11,ph*.34),q*12,{rim:PALE}));
-        tilt(pw*.02,0,z,0,0,0,()=>{put(disc(ph*.38,.012,22),DARK,47,0,0,0,PI/2);put(ring(ph*.38,.012,22),PALE,55);for(let i=-3;i<4;i++)box(.012,2*Math.sqrt(Math.max(0,(ph*.36)**2-(i*ph*.1)**2)),.014,i*ph*.1,0,.006,GREY,{kd:55})});
+        tilt(pw*.02,0,z,0,0,0,()=>{spot(ph*.38,DARK,0,0,.005,18,47);put(ring(ph*.38,.012,18),PALE,55);for(let i=-3;i<4;i++)box(.012,2*Math.sqrt(Math.max(0,(ph*.36)**2-(i*ph*.1)**2)),.014,i*ph*.1,0,.006,GREY,{kd:55})});
         for(let i=0;i<6;i++)tilt(pw*(.27+(i%3)*.085),i<3?ph*.17:-ph*.17,z,0,0,0,()=>toggle(hash(i,j+seed)>.4))
       }else{ // air for the tubes, and two handles to pull the whole drawer out by
         tilt(0,0,z,0,0,0,()=>vents(pw*.66,ph*.7,few()?3:5))
       }
-      if(kind!=2)for(const s of[-1,1])pipe([[s*(pw/2-.045),-ph*.3,z],[s*(pw/2-.045),-ph*.28,z+.05],[s*(pw/2-.045),ph*.28,z+.05],[s*(pw/2-.045),ph*.3,z]],.011,PALE,55,5)
+      if(kind!=2)for(const s of[-1,1]){const x=s*(pw/2-.045);pole([x,-ph*.3,z+.05],[x,ph*.3,z+.05],.012,.012,PALE,5);for(const e of[-1,1])box(.02,.02,.06,x,e*ph*.29,z+.025,PALE,{kd:55})}
     })
   }
 }
 function radio(w=.6,h=.44,d=.4,seed=0){
-  shell([[-d/2,w/2,h,.02],[d/2-.02,w/2,h,.02],[d/2,w/2-.015,h-.015,.035]],seed%2?OLIVE:'#3c464a',54,.16,few()?8:20);
+  shell([[-d/2,w/2,h,.02],[d/2-.02,w/2,h,.02],[d/2,w/2-.015,h-.015,.035]],seed%2?OLIVE:'#3c464a',54,.16,12);
   for(const x of[-1,1])for(const z of[-1,1])put(disc(.025,.03,8),DARK,47,x*(w/2-.06),.01,z*(d/2-.06));
   const z=d/2+.002;
   box(w-.05,h-.07,.012,0,h/2+.01,z,PANEL);
@@ -115,9 +118,9 @@ function gramophone(){
   pipe([[bx,1.13,bz],[bx+.01,1.145,bz+.09],[bx-.04,1.14,bz+.24],[bx-.15,1.1,bz+.33],[bx-.2,1.04,bz+.35]],.019,BRASS,55,8);
   tilt(bx-.215,1.02,bz+.355,0,.5,0,()=>{put(disc(.05,.03,18),PALE,55,0,0,0,0,0,PI/2);put(ring(.05,.008,18),BRASS,55,0,0,0,0,PI/2);pole([0,-.03,.01],[0,-.05,.02],.004,.004,PALE,4)});
   // the horn grows out of the same bracket: one swan neck that opens into a flower
-  const P=[[0,1.17,0,.038],[0,1.32,-.03,.042],[0,1.45,.0,.05],[0,1.55,.1,.065],[0,1.62,.23,.09],[0,1.68,.37,.13],[0,1.735,.5,.19],[0,1.78,.6,.27],[0,1.81,.66,.35],[0,1.82,.685,.4]],n=few()?12:32;
+  const P=[[0,1.17,0,.038],[0,1.32,-.03,.042],[0,1.45,.0,.05],[0,1.55,.1,.065],[0,1.62,.23,.09],[0,1.68,.37,.13],[0,1.735,.5,.19],[0,1.78,.6,.27],[0,1.81,.66,.35],[0,1.82,.685,.4]],n=few()?12:24;
   const cv=new T.CatmullRomCurve3(P.map(q=>new T.Vector3(q[0]-q[2]*.35,q[1],q[2]))),R=t=>{const u=t*(P.length-1),i=Math.min(P.length-2,Math.floor(u));return mix(P[i][3],P[i+1][3],u-i)};
-  const X=new T.Vector3(1,0,.35).normalize(),rings=[],m=few()?10:22;
+  const X=new T.Vector3(1,0,.35).normalize(),rings=[],m=few()?10:16;
   for(let i=0;i<=m;i++){
     const t=i/m,p=cv.getPoint(t),d=cv.getTangent(t),u=new T.Vector3().crossVectors(d,X).normalize(),v=new T.Vector3().crossVectors(d,u),r=R(t);
     rings.push(Array.from({length:n},(_,j)=>{const a=j/n*TAU,q=r*(1+Math.max(0,t-.55)*.16*Math.abs(C(a*4)));return[p.x+(u.x*C(a)+v.x*S(a))*q,p.y+(u.y*C(a)+v.y*S(a))*q,p.z+(u.z*C(a)+v.z*S(a))*q]}))
@@ -149,7 +152,7 @@ function fireHose(){
   const P=[[-.36,.2,.17],[-.36,.02,.17]],n=few()?4:7;
   for(let i=0;i<n;i++){const x=-.26+i*.62/(n-1);P.push([x-.03,-.44-.025*(i%3),.13+.03*(i%2)],[x+.012,-.47-.025*(i%3),.14],[x+.02,-.2,.15],[x+.03,.215,.15],[x+.05,.235,.14],[x+.065,.2,.15])}
   P.push([.45,-.02,.16],[.45,-.12,.17]);
-  const cv=new T.CatmullRomCurve3(P.map(q=>new T.Vector3(...q)),false,'centripetal'),g=new T.TubeGeometry(cv,P.length*(few()?3:6),.03,few()?5:8),p=g.attributes.position;
+  const cv=new T.CatmullRomCurve3(P.map(q=>new T.Vector3(...q)),false,'centripetal'),g=new T.TubeGeometry(cv,P.length*3,.03,few()?5:6),p=g.attributes.position;
   for(let i=0;i<p.count;i++)p.setZ(i,.14+(p.getZ(i)-.14)*1.5); // wide from the wall, thin from the side, like a hose with no water in it
   g.computeVertexNormals();put(g,'#b9ab84',47);
   put(lathe([[0,-.52],[.022,-.52],[.03,-.5],[.024,-.46],[.034,-.3],[.05,-.14],[.06,-.13],[.06,-.06],[.045,-.05],[.045,0],[0,0]],18),BRASS,55,.45,-.1,.17);
@@ -158,7 +161,7 @@ function fireHose(){
 
 /* ---- rope: three strands laid round each other ---- */
 function rope(pts,r=.1,c=CANVAS,closed=false){
-  const cv=new T.CatmullRomCurve3(pts.map(q=>new T.Vector3(...q)),closed,'centripetal'),L=cv.getLength(),n=Math.max(4,Math.round(L/(few()?r*3:r*.62))),m=few()?6:12,F=cv.computeFrenetFrames(n,closed),p=[],uv=[],ix=[],v=new T.Vector3,tone=[];
+  const cv=new T.CatmullRomCurve3(pts.map(q=>new T.Vector3(...q)),closed,'centripetal'),L=cv.getLength(),n=Math.max(4,Math.round(L/(few()?r*3:r*.85))),m=few()?6:9,F=cv.computeFrenetFrames(n,closed),p=[],uv=[],ix=[],v=new T.Vector3,tone=[];
   for(let i=0;i<=n;i++){
     cv.getPointAt(i/n,v);const N=F.normals[i],B=F.binormals[i],s=i/n*L/r*.95;
     for(let j=0;j<=m;j++){const a=j/m*TAU,w=Math.abs(C((a-s)*1.5)),q=r*(.74+.3*Math.sqrt(w));p.push(v.x+(N.x*C(a)+B.x*S(a))*q,v.y+(N.y*C(a)+B.y*S(a))*q,v.z+(N.z*C(a)+B.z*S(a))*q);uv.push(i/n*L,j/m*TAU*r);tone.push(.5+.6*w)}
@@ -200,7 +203,7 @@ function flag(a,b,w=.9,c=RED,i=0,c2=null){
 }
 // a curtain pushed together at one end of its rail: one cloth in soft pleats, on small rings
 function curtain(h=.6,l=.5,c='#4b6a5e',q=0){
-  const nz=few()?10:30,nh=few()?2:6,g=new T.PlaneGeometry(1,1,nz,nh),p=g.attributes.position;
+  const nz=few()?10:22,nh=few()?2:3,g=new T.PlaneGeometry(1,1,nz,nh),p=g.attributes.position;
   for(let i=0;i<p.count;i++){
     const u=p.getX(i)+.5,t=.5-p.getY(i);
     p.setXYZ(i,.045*(.55+.6*t)*S(u*TAU*4.5+q)+.012*S(u*9+t*5),-h*t-.012*S(u*TAU*4.5+q+1)*t,(u-.5)*l*(1+.1*t))
