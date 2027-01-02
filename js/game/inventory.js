@@ -30,7 +30,7 @@ const THINGS={
   bottle:{n:'Water',food:1,pic:'f_bottle',have:()=>FOOD.had,n1:()=>FOOD.count('bottle'),use:()=>FOOD.use('bottle'),get txt(){return'One bottle is a good drink. Fill them at '+(!G.craft?'a water filter.':FOOD.bottles()?'your sink.':'your sink, once you have a canteen.')}},
   pony:{n:'Pony tank',s:'Spare air',pic:'gpony',do:'Breathe from it',have:()=>PONY.on(),n1:()=>PONY.n,use:()=>PONY.use(),
     get txt(){return`${PONY.TUNE.air} more seconds of air each. If you forget, it steps in by itself. Fills up where your own tank does, at home.`}},
-  bandage:{n:'Bandage',food:1,pic:'bandage',do:'Use it',have:()=>WARM.on&&WARM.S.aid>0,n1:()=>WARM.S.aid,use:()=>WARM.bandage(),txt:'Kelp and a little know-how. Half a health bar, anywhere.'}
+  bandage:{n:'First aid kit',s:'Aid kit',food:1,pic:'bandage',do:'Use it',have:()=>WARM.on&&WARM.S.aid>0,n1:()=>WARM.S.aid,use:()=>WARM.bandage(),txt:'Bandages, salve and a foil blanket. Half a health bar, anywhere.'}
 };
 for(const k of FOOD.IDS)THINGS[k]={
   n:FOODKIT.KINDS[k].n,s:{tomato:'Tomato',orange:'Orange'}[k],food:1,raw:FOOD.RULES[k].raw,pic:'f_'+k,have:()=>FOOD.count(k)>0,n1:()=>FOOD.count(k),use:()=>FOOD.use(k),get txt(){return FOOD.RULES[k].txt}

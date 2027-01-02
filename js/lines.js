@@ -272,7 +272,7 @@ heatoff:[
   'No power means no heating, either. It\'ll get chilly in here, so let\'s get everything running again.'
 ],
 hurt:[
-  'You\'ve taken a few knocks. Put a kelp bandage on, and go gently for a while.'
+  'You\'ve taken a few knocks. Use a first aid kit, and go gently for a while.'
 ],
 fainted:[
   'Hello, you. You passed out, so now you\'re back in bed. You\'re all right. Only the crab and I know.'
@@ -457,7 +457,7 @@ goaltrap:[
   'I\'ve been thinking about dinner. Build a fish trap, and put some kelp in it as bait. No spears, no chasing. The fish come to us.'
 ],
 goalaid:[
-  'Just in case, let\'s have a first aid station. It makes bandages out of kelp. I hope we never need it.'
+  'Just in case, let\'s have a first aid station. It makes first aid kits out of kelp. I hope we never need it.'
 ],
 goalfins2:[
   'See your warmth, up at the top? The sea is slowly cooling you down. A wetsuit fixes that, and swim fins make you faster. Both need kelp, the tall plant that\'s lit up. Pick twelve, and bring them to the workshop.'

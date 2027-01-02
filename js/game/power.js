@@ -337,9 +337,10 @@ function step(dt,t){
   for(const g of grids){flowOf(g,dt);for(const q of g.own)if(q.g)dress(q.g,on(q))}
   for(const l of city.l)dress(l.g,on(l.a))
 }
-/* Time that passes while you sleep: batteries run down until the sun is back. Gives the grids that went dark on the way. */
-function skip(secs){
-  const out=new Set,STEP=10;
+/* Time that passes while you sleep: batteries run down until the sun is back. Gives the grids that went dark on the way, and after how many
+   seconds. With `look` nothing changes: it only tells what is going to happen. */
+function skip(secs,look){
+  const out=new Map,STEP=10;
   for(const g of grids){
     const cap=holds(g.bat);
     let have=g.bat.reduce((a,q)=>a+(q.age||0),0),on=g.on;
@@ -347,9 +348,9 @@ function skip(secs){
       const d=sunAt((city.time+t/CRAFT.day)%1),make=TROUBLE.cut(g)?0:g.old+g.gen.reduce((a,b)=>a+(TROUBLE.broken(b)?0:makes(b.t,b.x,b.z,d)),0);
       have=clamp(have+(make-(on?g.use:0))*STEP,0,cap);
       on=make>0&&make>=g.use||(on?have>0:have>cap*.15);
-      if(!on)out.add(g)
+      if(!on&&!out.has(g))out.set(g,t+STEP)
     }
-    for(const q of g.bat)q.age=cap?have/cap*HOLDS[q.t]:0
+    if(!look)for(const q of g.bat)q.age=cap?have/cap*HOLDS[q.t]:0
   }
   return out
 }
