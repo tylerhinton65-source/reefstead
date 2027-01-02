@@ -1,42 +1,10 @@
-/* ---------- Your people: who is doing what, and plus and minus for how many do each job ----------
+/* ---------- Your people and your base on one page: the gauges (supply.js), who does what, everybody's face, and how happy they are (morale.js) ----------
+   How it looks is in css/crew.css.
    Opens with T or the button at the side once they have moved in, and before that when somebody asks to come (guests.js). The jobs and the rules are in colony.js. */
 const CREW=(()=>{
-let open=false,wait=0,asked='',guests=null,rows=[],who=[],spare=null,notes=null,told='',num1=null;
+let open=false,wait=0,asked='',guests=null,rows=[],who=[],spare=null,num1=null,num2=null;
 const MANY=12; // more people than this get smaller faces
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-const st=el('style');
-st.textContent=`#crew{position:fixed;inset:0;z-index:7;background:#03202cb0;display:grid;place-items:center;grid-template-rows:100%;padding:12px}#crew[hidden]{display:none}
-#crew>div{width:min(1080px,100%);max-height:100%;display:flex;flex-direction:column}#crew>.few{width:min(560px,100%)}
-/* from top to bottom: who asks to come, what everybody needs (supply.js), happiness, jobs, what would help, and everybody's face */
-#crew .body{display:flex;flex-direction:column;gap:12px;padding:14px 18px 18px}#crew .body>*{flex:none}
-#crew h3{margin:0;font-size:18px;line-height:1.2;color:var(--ink)}#crew p{margin:2px 0 0;font-size:15px;line-height:1.3;color:var(--soft)}#crew .count{color:var(--gold)}
-#crew svg.i{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-#crew .well{border-radius:14px;background:var(--well);box-shadow:inset 0 0 0 1px #8ff5e41f}
-/* anything round that fills up: --w is how full, --c its color */
-#crew .ring{--c:#8fe3a0;border-radius:50%;background:radial-gradient(circle closest-side,#06222d calc(100% - var(--t,5px)),#0000 calc(100% - var(--t,5px) + 1px)),conic-gradient(var(--c) var(--w,0%),#02141c 0)}
-#crew .ring.mid{--c:var(--gold)}#crew .ring.low{--c:#ff9d6b}
-#crew .jobs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
-#crew .job{display:flex;flex-direction:column;gap:8px;padding:10px 12px}#crew .job h3{display:flex;align-items:center;gap:9px;font-size:17px}#crew .job svg{color:#5ff0dc}
-#crew .job.none h3,#crew .job.none svg{color:var(--soft)}#crew .job .no1{margin:0;min-height:42px;display:flex;align-items:center;font-size:14.5px}
-#crew .num{display:flex;align-items:center;justify-content:space-between;min-height:42px}#crew .num b{min-width:32px;text-align:center;font-size:22px;font-variant-numeric:tabular-nums}#crew .num b.no{opacity:.45}
-#crew .num button{width:42px;height:42px;min-height:0;padding:0;font-size:24px;font-weight:700;line-height:1;border-radius:50%}
-#crew .notes{display:flex;flex-wrap:wrap;gap:8px 30px;padding:11px 16px}#crew .notes[hidden]{display:none}#crew .notes div{display:flex;align-items:center;gap:9px;font-size:15.5px;line-height:1.3;font-weight:600;color:var(--ink)}#crew .notes svg{color:var(--gold)}
-#crew .every{display:flex;align-items:center;gap:8px 22px;margin:2px 4px 9px;font-size:16px;color:var(--gold)}
-#crew ul.folk{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px 8px}#crew ul.many{grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:9px 6px}
-#crew .folk li{margin:0;min-width:0}#crew .folk button{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;min-width:0;min-height:0;padding:5px 2px 6px;border:0;border-radius:12px;background:none;box-shadow:none;font-size:14px;line-height:1.2;color:var(--ink)}
-#crew .folk button:hover,#crew .folk button:focus-visible{background:#8ff5e41a}#crew .folk small{font-size:13px;font-weight:400;color:var(--soft)}
-#crew .face{display:grid;place-items:center;width:84px;height:84px;padding:5px;--t:4px}#crew .many .face{width:62px;height:62px;padding:4px;--t:3px}
-#crew .face u{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;overflow:hidden;text-decoration:none;font-size:22px;color:#8ff5e480;background:radial-gradient(circle at 50% 30%,#2b6473,#041c26)}#crew .face img{display:block;width:100%;height:100%;object-fit:cover}
-/* what a picture means, while you point at it or after a tap */
-#crewHint{position:fixed;z-index:8;max-width:min(300px,calc(100vw - 20px));padding:8px 12px;border-radius:10px;background:#02161ef5;box-shadow:0 0 0 1px #8ff5e44d,0 6px 18px #000a;font-size:14.5px;line-height:1.3;color:var(--ink);pointer-events:none}#crewHint[hidden]{display:none}
-#crew [hidden]{display:none!important}#crew [data-h]{cursor:help}#crew .folk [data-h]{cursor:pointer}
-@media(max-width:820px){#crew{padding:8px}#crew .body{padding:12px}#crew .jobs{grid-template-columns:repeat(2,minmax(0,1fr))}#crew .job.rest{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between}#crew .every{flex-wrap:wrap}
-#crew ul.many{grid-template-columns:repeat(4,minmax(0,1fr))}#crew ul.folk:not(.many){grid-template-columns:repeat(3,minmax(0,1fr))}}`;
-st.textContent+=`
-#bCrew.hey{animation:crewhey 1.3s ease-in-out infinite}
-@keyframes crewhey{50%{box-shadow:0 0 0 1.5px #03161d,0 0 0 4px var(--gold),0 0 0 12px #f2cf8640,0 0 34px 8px #f2cf86b3}}
-@media(prefers-reduced-motion:reduce){#bCrew.hey{animation:none;box-shadow:0 0 0 4px var(--gold)}}`;
-document.head.append(st);
 const box=el('div');
 box.id='crew';
 box.hidden=true;
@@ -63,6 +31,7 @@ const ICONS={
   goods:'<path d="M4 20V9l5 3.500V9l5 3.500V9l6 3.500V20zM8 16.500h2M14 16.500h2"/>',
   shop:'<path d="M5 9h14l-1 11H6zM9 9V7a3 3 0 0 1 6 0v2"/>',
   air:'<path d="M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7"/>',
+  power:'<path d="M13 3 5 13.500h6L10.500 21 19 10h-6.500z"/>',
   water:'<path d="M12 3.500c4 4.500 6 7.500 6 10.500a6 6 0 0 1-12 0c0-3 2-6 6-10.500zM9 14.500a3 3 0 0 0 2.500 2.800"/>',
   food:'<path d="M4 12h16a8 8 0 0 1-5 7.400V20H9v-.600A8 8 0 0 1 4 12zM9 8.500c-1.200-1.500 1.200-2.500 0-4M14 8.500c-1.200-1.500 1.200-2.500 0-4"/>',
   help:'<path d="M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20c0-3.500 2.900-6 6.500-6s6.500 2.500 6.500 6M18.500 8v6M15.500 11h6"/>',
@@ -109,9 +78,44 @@ function hint(e,words,tap=true){
   return e
 }
 
-const FIRST={farm:'Build a farm first'};
+/* ---- who does what: each job is a share of everybody (colony.js). Ore comes last, because there is plenty of it (Tyler, Jan 2 2027).
+   A job with `quiet` only shows while somebody has it ---- */
+const ORDER=['farm','shop','goods'],LAST=['dig','mine'],rank=j=>ORDER.includes(j.id)?ORDER.indexOf(j.id):LAST.includes(j.id)?90+LAST.indexOf(j.id):50;
+const TINT={farm:'#8fe3a0',shop:'#f2cf86',goods:'#f0a37e',dig:'#6fd3e6',mine:'#a9b8bd'};
+let strip=null,later=null;
+function jobs(){
+  const box=el('section','jobs well'),top=el('header');
+  top.append(el('h3','','Who does what'));
+  strip=el('div','strip');
+  const L=el('div','rows');
+  rows=[...COLONY.JOBS].sort((a,b)=>rank(a)-rank(b)).map(j=>{
+    const r=el('div','job'),name=el('b','',j.n),now=el('small'),less=el('button','','−'),n=el('output'),more=el('button','','+'),who=el('span','who'),
+      bit=el('i'),q={j,r,n,now,who,less,more,bit,why:''};
+    r.dataset.job=j.id;
+    r.style.setProperty('--c',TINT[j.id]||'#c9b6f0');
+    bit.style.setProperty('--c',TINT[j.id]||'#c9b6f0');
+    less.setAttribute('aria-label',`Fewer: ${j.n}`);
+    more.setAttribute('aria-label',`More: ${j.n}`);
+    less.onclick=()=>set(j,-1);
+    more.onclick=()=>set(j,1);
+    bit.append(icon(j.id));
+    strip.append(bit);
+    r.append(icon(j.id),name,now,less,n,more,who);
+    L.append(hint(r,()=>q.why));
+    return q
+  });
+  const r=el('div','job rest'),n=el('output'),w=el('span','who'),bit=el('i','rest');
+  bit.append(icon('help'));
+  strip.append(bit);
+  r.append(icon('help'),el('b','','Helping out'),el('small','','Whatever needs doing most'),n,w);
+  L.append(hint(r,()=>'Everyone without a job helps where it matters most: planting, picking, minding a shop.'));
+  spare={n,w,bit};
+  later=el('p','later');
+  box.append(top,strip,L,later);
+  return box
+}
 function build(){
-  const many=COLONY.L.length>MANY,card=el('div','metal'),head=el('div','plate'),body=el('div','body'),every=el('div','all'),
+  const many=COLONY.L.length>MANY,card=el('div','metal'),head=el('div','plate'),body=el('div','body'),every=el('section','all well'),
     x=el('button','x','Close'),names=el('ul',many?'folk many':'folk');
   tell();
   x.onclick=()=>toggle(false);
@@ -131,30 +135,9 @@ function build(){
     body.append(guests);
     return box.replaceChildren(card)
   }
-  notes=el('div','well notes');
-  told='';
-  const jobs=el('div','jobs');
-  rows=COLONY.JOBS.map(j=>{
-    const r=el('div','job well'),h=el('h3'),num=el('div','num'),n=el('b'),less=el('button','','−'),more=el('button','','+'),no=el('p','no1',FIRST[j.id]||'Build one first'),q={j,r,num,no,n,less,more,why:''};
-    less.setAttribute('aria-label',`One fewer: ${j.n}`);
-    more.setAttribute('aria-label',`One more: ${j.n}`);
-    less.onclick=()=>set(j,-1);
-    more.onclick=()=>set(j,1);
-    h.append(icon(j.id),j.n);
-    num.append(less,n,more);
-    r.append(h,num,no);
-    hint(r,()=>q.why);
-    jobs.append(r);
-    return q
-  });
-  const r=el('div','job well'),h=el('h3'),num=el('div','num');
-  spare=el('b');
-  h.append(icon('help'),'Helpers');
-  num.append(spare);
-  r.append(h,num);
-  r.classList.add('rest');
-  jobs.append(hint(r,()=>'Everyone without a job does whatever matters most.'));
-  const top=el('h3','every','Everybody');
+  const top=el('h3','','Everybody '),num=el('span','count');
+  top.append(num);
+  num2=num;
   who=COLONY.L.map(c=>{
     const li=el('li'),b=el('button','who'),ring=el('div','ring face'),face=el('u','',c.w.n[0]),d=many?null:el('small');
     b.onclick=()=>{tell();STORIES.page(c)};
@@ -167,16 +150,17 @@ function build(){
     return{c,b,d,ring,face,pic:false}
   });
   every.append(top,names);
-  body.append(guests,SUPPLY.lead(),SUPPLY.panel(),MORALE.panel(),jobs,notes,every);
+  body.append(guests,SUPPLY.panel(),jobs(),every,MORALE.panel());
   box.replaceChildren(card)
 }
 function set(j,n){
-  if(!COLONY.assign(j.id,n))return;
+  if(!COLONY.shift(j.id,n))return;
   SOUND.play('map');
   save();
   draw()
 }
 const put=(e,x)=>{if(e.textContent!==String(x))e.textContent=x};
+const people=n=>n?n==1?'1 person':n+' people':'nobody';
 function draw(){
   // people who ask, made again only when something changed
   const g=GUESTS.state();
@@ -187,34 +171,33 @@ function draw(){
     guests=p
   }
   if(!COLONY.here)return;
-  const f=COLONY.free();
+  const f=COLONY.spare(),wait=[];
   for(const q of rows){
-    const{j,n,less,more}=q,v=COLONY.want[j.id]||0,room=j.room(),none=!room&&!!j.none;
-    put(n,v);
-    n.classList.toggle('no',!v);
-    q.why=none?j.none:v>room?`Only work for ${room} here. The rest help elsewhere.`:j.t;
-    q.r.classList.toggle('none',none);
-    // somebody who still has this job can be taken off it
-    q.num.hidden=none&&!v;
-    q.no.hidden=!q.num.hidden;
-    less.disabled=!v;
-    more.disabled=!f||none
+    const{j,n,less,more,bit}=q,v=COLONY.want[j.id]||0,p=COLONY.part(j.id),room=j.room(),none=!room&&!!j.none;
+    put(n,Math.round(p*100)+'%');
+    put(q.who,people(v));
+    put(q.now,none?'Nothing to do yet':v>room?`Only work for ${room}`:j.now||'');
+    q.why=none?j.none:v>room?`There is only work for ${room} here. The rest help elsewhere.`:j.t;
+    q.r.classList.toggle('no',!v);
+    // a job there is no place for yet stays out of the way, unless somebody still has it
+    const gone=!v&&!p&&(none||!!j.quiet);
+    if(q.r.hidden!=gone)q.r.hidden=gone;
+    if(none&&gone)wait.push(j.id);
+    less.disabled=!p;
+    more.disabled=f<.001||none;
+    bit.hidden=!v;
+    bit.style.flexGrow=v
   }
-  // what would help, wishes and the latest news, made again only when something changed
-  const next=TOWN.next(),now=next+STORIES.state();
-  if(now!=told){
-    told=now;
-    const L=STORIES.notes();
-    if(next&&next!=TOWN.FULL&&!GUESTS.ask.length)L.unshift({i:'star',t:next});
-    notes.replaceChildren(...L.map(q=>{
-      const d=el('div');
-      d.append(icon(q.i),q.t);
-      return q.more?hint(d,()=>q.more):d
-    }));
-    notes.hidden=!L.length
-  }
-  put(spare,f);
+  const free=COLONY.free();
+  put(spare.n,Math.round(f*100)+'%');
+  put(spare.w,people(free));
+  spare.bit.hidden=!free;
+  spare.bit.style.flexGrow=free;
+  const W=[wait.includes('farm')&&'grow plots',wait.includes('shop')&&'a shop',wait.includes('goods')&&'a workshop'].filter(Boolean);
+  put(later,W.length?`More jobs come with ${W.join(W.length>2?', ':' and ').replace(/, ([^,]*)$/,' and $1')}.`:'');
+  later.hidden=!W.length;
   put(num1,COLONY.L.length);
+  put(num2,COLONY.L.length);
   SUPPLY.draw();
   MORALE.draw();
   // one picture at a time: each has to be taken first
@@ -262,7 +245,16 @@ addEventListener('keydown',e=>{
   if(e.code=='KeyT'&&!e.repeat&&!menuUp&&e.target.tagName!='INPUT')toggle();
   if(e.code=='Escape'&&open)toggle(false)
 });
+// the dot on the people button: gold while somebody asks to come, red while your people go short of something
+let look=0;
+function watch(dt){
+  if((look-=dt)>0)return;
+  look=2;
+  const low=COLONY.here&&G.story&&SUPPLY.now().some(q=>q.low&&q.k!='bed');
+  if(btn.classList.contains('short')!=low)btn.classList.toggle('short',low)
+}
 function step(dt){
+  watch(dt);
   const show=any()&&G.story,ask=GUESTS.ask.length>0,hey=ask&&!COLONY.here&&!G.said.crew&&!coarse;
   // the first time somebody asks, the button at the side says so until you have looked
   if(btn.classList.contains('hey')!=hey)btn.classList.toggle('hey',hey);

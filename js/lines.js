@@ -423,6 +423,28 @@ minewire:[ // a mine no cable reaches, each time you place one
 minesalso:[ // once the first one stands
   'You can also place mines on copper and sand nodes.'
 ],
+/* the first steps of running a base, each said once (js/game/settle.js) */
+sidelook:[
+  'We have colonists now. Press T to see how the base is doing. If a tube is filled above the gold line, we make enough. If it isn\'t, I\'ve written down what to build.'
+],
+sidejobs:[
+  'You can give people jobs on that same page. Start with farming. Anyone you leave out helps wherever they\'re needed, which is more than I can say for your old office.'
+],
+sideeat:[
+  'They\'d love somewhere to eat together. A canteen would do it. At the moment it\'s all rather picnic.'
+],
+sidewash:[
+  'Could we get them a bathroom? I have no nose, and I\'m still asking.'
+],
+sidefun:[
+  'Everyone has a bed and a job. Now they need some fun. A bar or a gym would cheer the whole place up.'
+],
+sideshop:[
+  'We could open a shop. It gives people something nice to look forward to, and they pay with things they find.'
+],
+sidekeep:[
+  'A shop needs somebody behind the counter. Press T and put someone on shopkeeping.'
+],
 movein:[ // the first time somebody asks to live here: where to look (Tyler, Jan 2 2027)
   'Somebody would like to live here. Press T to meet them, or open your inventory and choose People. I\'ve made the button at the top right glow. I\'m not subtle.'
 ],
@@ -604,6 +626,10 @@ fleetlog:[
 relic:[
   'That hum has been going for a very long time. You\'re the first one to pick up. Nicely done.'
 ],
+// Atlantis comes up out of the sand (js/game/veil.js). In the scene, so at most 8 seconds
+atlantisrises:[
+  'Is that... oh. Oh! It\'s Atlantis! It\'s actually Atlantis! I\'m a computer, I don\'t get excited. I am so excited!'
+],
 relichome:[
   'Your relic makes light forever, for free. Please don\'t tell the turbine. The turbine is sensitive.'
 ],
@@ -710,6 +736,8 @@ yell:{jerry:'JERRY!'}
 /* Lines that name a key, and what PAM says instead when that key was changed or a controller is used (js/game/keyhints.js).
    Every second one is recorded like the rest (tools/record-voice.py). Change one, change the other. */
 const KEYLESS={
+  'We have colonists now. Press T to see how the base is doing. If a tube is filled above the gold line, we make enough. If it isn\'t, I\'ve written down what to build.':'We have colonists now. Open your inventory and choose People to see how the base is doing. If a tube is filled above the gold line, we make enough. If it isn\'t, I\'ve written down what to build.',
+  'A shop needs somebody behind the counter. Press T and put someone on shopkeeping.':'A shop needs somebody behind the counter. Open your inventory, choose People, and put someone on shopkeeping.',
   'By the way, press M to open your map. It fills in as you explore.':'By the way, you have a map. It fills in as you explore.',
   'You can put a waypoint on your map. Click the spot you want, and I\'ll show you the way there.':'You can put a waypoint on your map. Pick the spot you want, and I\'ll show you the way there.',
   'Now make a flashlight at your workbench. It gets very dark down here. It comes on by itself, and you can turn it off and on with the L key.':'Now make a flashlight at your workbench. It gets very dark down here. It comes on by itself, and you can turn it off and on.',

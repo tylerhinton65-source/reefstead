@@ -236,7 +236,7 @@ void surf(inout vec3 c){
         b*=1.-near*.5*smoothstep(.05,.0,abs(v3(vW*vec3(1.7,2.6,1.7)+gt*.12)-.5))*smoothstep(.4,.6,big); // hairline cracks
         b=mix(b,c*vec3(1.35,1.32,1.12),near*live*.6*smoothstep(.69,.74,sp+.1*(gt-.5)));}         // pale crusts
       b=mix(b,b*vec3(.62,.95,.5)+vec3(.0,.015,.0),smoothstep(.45,.75,big*.7+g.y*.3)*smoothstep(.3,.9,vUp)*live*.8);
-      b=mix(b,vec3(.34,.15,.23)*(.5+.9*hi),smoothstep(.6,.78,v3(vW*.45+31.)+g.y*.08)*live*.45);
+      b=mix(b,vec3(.34,.15,.23)*(.5+.9*hi),smoothstep(.6,.78,v3(vW*.45+31.)+g.y*.08)*live*.45*(1.-.8*smoothstep(.03,.14,pw))); // pink crust, up close. From afar it was camouflage
       c=mix(c,b,gRk);}
   }
   else if(kd(8.)&&vMk.x>.003&&vMk.x<.005){float a=v3(vW*vec3(.16,.42,.16)),b=v3(vW*vec3(.9,1.6,.9)+7.),e=v3(vW*4.3);c*=.5+.55*a+.38*b+.2*e;c*=.93+.11*sin(vW.y*1.7+a*7.);c=mix(c,c*vec3(.62,.8,.6),smoothstep(.55,.9,b)*smoothstep(.2,.8,vUp)*.6);}

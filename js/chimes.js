@@ -50,12 +50,17 @@ const blade=(w,h)=>{
 // the five signs that are cut into the great ring as well, about 1 across, flat in x and y
 const SIGN=[
   ()=>[new T.RingGeometry(.4,.5,34),new T.CircleGeometry(.13,18)],
-  ()=>[box(.12,1,0,0),box(.66,.12,0,.2)],
+  ()=>[wave(1,.12,.18),wave(1,.12,-.2)], // two waves. It was a cross until Jan 2 2027 (Tyler: "swap out the cross")
   ()=>[box(.12,.9,0,0),box(.12,.6,-.3,0),box(.12,.6,.3,0)],
   ()=>[new T.RingGeometry(.4,.5,24,1,0,PI).translate(0,-.16,0),box(1,.1,0,-.24)],
   ()=>[box(.84,.12,0,-.32),box(.6,.12,0,0),box(.36,.12,0,.32)]
 ];
 const box=(w,h,x,y)=>new T.PlaneGeometry(w,h).translate(x,y,0);
+const wave=(w,h,y)=>{
+  const g=new T.PlaneGeometry(w,h,24,1),p=g.attributes.position;
+  for(let i=0;i<p.count;i++)p.setY(i,p.getY(i)+y+.1*w*Math.sin(p.getX(i)/w*Math.PI*4));
+  return g
+};
 
 /* ---- light ----
    Everything that glows is one shape. Each corner has a (kind, which one, u, v) and c, a middle that rings of light grow from.

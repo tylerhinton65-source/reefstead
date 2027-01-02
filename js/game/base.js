@@ -1626,7 +1626,7 @@ function nextPic(){
   if(!k)return;
   if(!thumb[k])thumb[k]=partThumb(k);
   wantPic.delete(k);
-  for(const i of document.querySelectorAll('#build img'))if(i.dataset.t==k)i.src=thumb[k];
+  for(const i of document.querySelectorAll('#build img,#crew .piece img'))if(i.dataset.t==k)i.src=thumb[k];
   if(wantPic.size)picT=setTimeout(nextPic,10)
 }
 // a whole piece by itself, as it looks from the outside
