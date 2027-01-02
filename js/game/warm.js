@@ -225,7 +225,8 @@ function words(){
   if(S.w<=0)return void tell('zero',`You're freezing, and it hurts your health. ${way()}`,40,camped()?'coldercamp':'colder','cold');
   if(S.w<TUNE.low&&over)return void tell('low',`You're getting very cold. ${way()}`,1e6,camped()?'coldcamp':'cold','cold');
   // a word before it goes wrong: evening far from home, or water your wetsuit is not made for
-  if(city.time>.655&&city.time<.8&&suits()<1.5&&!byHome(D.p))return void tell('dusk','Night is coming, and the sea gets cold. Time to swim home to bed',500);
+  // not once you are past the Magpie: by then you know (Tyler, Jan 2 2027)
+  if(!POWER.yours()&&city.time>.655&&city.time<.8&&suits()<1.5&&!byHome(D.p))return void tell('dusk','Night is coming, and the sea gets cold. Time to swim home to bed',500);
   if(lvl-suits()>.2&&over)tell(lvl>1.4?'cold':'cool',
     suits()&&lvl-suits()<=.6?'It\'s colder here, even in a wetsuit. Keep an eye on your warmth':
     suits()?'This water is too cold for your wetsuit. Don\'t stay long':
@@ -349,9 +350,9 @@ function sleep(end,q){
     S.h=warm?1:Math.max(S.h,.7);
     S.w=warm?1:.3;
     G.air=Math.max(G.air,airMax());
-    say(warm?'Good morning. You slept well.':
-      lost?'Good morning. The power ran out in the night and the heater went off, so you slept badly. More batteries would help.':
-      'Good morning. It was a cold night, so you slept badly. A heater would help.');
+    // a good night needs no word (Tyler, Jan 2 2027)
+    if(!warm)say(lost?'The power ran out in the night and the heater went off, so you slept badly. More batteries would help.':
+      'It was a cold night, so you slept badly. A heater would help.');
     GUIDE.note('slept');
     show();
     save()
