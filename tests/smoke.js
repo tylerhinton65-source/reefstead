@@ -1457,6 +1457,19 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const old=(r,it)=>{F.load({v:1,story:1,ox:1,kit:1,time:.5,best:0,b:[['pod',0,0,.7,0],['turbine',-46,-2,0,0]],l:[],told:1,res:{iron:99,sand:99,copper:99},base:{m:[['roomS',-6,2,0,A,0,{}],['roomS',12,12,0,B,0,{}]],f:[],it,food:0},pw:{v:2,r}});go(1);return F.base.m},far=[out('pylon',10,38)];
     m=old(1,far);want(m[0].pg!=m[1].pg,'a new pylon reaches 40 m');m=old(0,far);want(m[0].pg==m[1].pg&&m[1].pg.on,'an old base lost its power');const d=JSON.parse(JSON.stringify(F.dump()));want(d.pw.r&&d.pw.w,'the old reach is not saved');F.load(d);go(1);want(F.base.m[0].pg==F.base.m[1].pg&&F.base.m[1].pg.on,'an old base lost its power the second time');
     return{c,fail:wrong.join(', ')}`);
+  // from inside every dome you can walk up to a hatch in any side and use it
+  await run('dome hatches inside',`const bad=[],DX=[0,1,0,-1],DZ=[1,0,-1,0];
+    for(const t of['domeS','domeM','domeC','domeL','canteenC']){
+      const w=ROOMS.PIECES[t].w,i=-7,k=4,c=w>>1,X=(i+(w-1)/2)*5,Z=(k+(w-1)/2)*5;let y=-99;for(let a=-9;a<10;a+=3)for(let b=-9;b<10;b+=3)y=Math.max(y,F.H(X+a,Z+b)+.6);
+      for(let d=0;d<4;d++){
+        const hi=i+(d==1?w-1:d==3?0:w==2?d/2:c),hk=k+(d==0?w-1:d==2?0:w==2?(d-1)/2:c);
+        F.load({v:1,story:1,ox:1,kit:1,dm:1,time:.5,best:0,b:[['pod',60,60,.7,0]],l:[],told:1,base:{m:[[t,i,k,0,y,0,{[hi+','+hk+','+d]:'hatch'}]],f:[],it:[]},pw:{v:2}});F.podOut();D.on=true;D.dry=true;D.feet=y;D.v.set(0,0,0);
+        let far=0;const x=hi*5,z=hk*5;for(let r=-2;r<2.4;r+=.1)if(F.canStand(x+DX[d]*r,z+DZ[d]*r,y))far=r;
+        D.p.set(x+DX[d]*far,y+1.62,z+DZ[d]*far);D.yaw=Math.atan2(-DX[d],-DZ[d]);D.pit=-.1;go(.5);const L=D.look;
+        if(!L||L.e!='hatch'||L.d!=d)bad.push(t+' side '+d+' from '+far.toFixed(1)+' yaw '+D.yaw.toFixed(1)+' d'+(L&&L.d)+': '+(L&&(L.e||Object.keys(L))))
+      }
+    }
+    return{fail:bad.join(', ')}`);
   // a mine without power blinks red until it gets power
   await run('mine without power',`const wrong=[],want=(ok,t)=>ok||wrong.push(t),q=DEPOSITS.L[0].spots[0],put=t=>{F.load({v:1,story:1,ox:1,kit:1,time:.5,best:0,b:[['pod',0,0,.7,0],['mine',q.x,q.z,0,0],...t],l:[],told:1,res:{iron:99,sand:99,copper:99},pw:{v:2,r:1}});F.podOut();D.p.set(q.x+12,F.H(q.x,q.z)+5,q.z);go(1.2);return document.getElementById('under').textContent};
     let s=put([]);want(MINELIGHT.dark().length==1,'no warning light');want(/mine has no power/.test(s),'no line: '+s);F.draw();s=put([['turbine',q.x-14,q.z,0,0]]);want(!MINELIGHT.dark().length&&!/mine has/.test(s),'it warns with power');return{fail:wrong.join(', ')}`);
