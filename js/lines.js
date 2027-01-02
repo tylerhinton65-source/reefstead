@@ -63,7 +63,7 @@ start:[
 air60:[
   'One minute of oxygen remaining. Head to the surface, or somewhere with oxygen.'
 ],
-air:[ // clear, not alarmed (Tyler, Jan 1 2027: "the 30 second alarm doesnt have to be too alarmed"), and no jokes about work
+air:[ // relaxed, in her normal voice: only the last warning may sound alarmed (Tyler, Jan 1 2027, asked twice), and no jokes about work
   'Thirty seconds of oxygen. Up is a lovely direction.',
   'Thirty seconds of oxygen. Whatever you\'re looking at, it\'ll wait.',
   'Thirty seconds of oxygen. Let\'s head up.',
@@ -666,6 +666,13 @@ ada:{
   nextharbor:'Everyone who moved to Atlantis sailed from the same harbor. I\'ve put it on your map.',
   nextbabylon:'Here\'s an odd one. An old bill, for two hundred palm trees, shipped to a garden on a mountain. It\'s on your map.',
   nextend:'That was the last lost city we know of. So the next one is all yours to find.'
+},
+/* Barnaby washes what came up this morning on the same boat, and looks after Mudlark, the robot. One line each time you talk. One of Ada's two professors */
+barnaby:{
+  hey:'I\'m Barnaby. Ada finds out what things are. I find out what\'s under the barnacles.',
+  mudlark:'The yellow robot is Mudlark. I send him down for treasure. He brings me boots.',
+  anchor:'See that anchor? It came up this morning. So somewhere out there is a ship that never learned to stop.',
+  vase:'Two professors stopped speaking over a vase. I was one of them. Lovely vase, though.'
 },
 dealer:{
   hey:'Hey there! Let me guess. You just quit your job.',
