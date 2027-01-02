@@ -1336,6 +1336,8 @@ Tyler, Dec 30 2026: "can i have a restore defaults for each menu option?" A sett
 Built December 24 2026 in several Claude chats, then combined here from game version 1798178959-4bd3 plus the bigger map, new sound and arms.
 
 ## Leaks and bulkhead doors
+**Switched off** (Tyler, Jan 1 2027: "we should remove all the events like that": no chores that make you secure or repair the base). `LEAKS.TUNE.leaks` brings them back, and the bulkhead door in the build menu with them. A save with a leak is dry again; doors already built stay open. What follows is how it works when it is on.
+
 `js/game/leaks.js` (`LEAKS`), all numbers in `TUNE`. Danger hits the base, never the diver, and it is rare: from four pieces on, the first after 15 minutes of play, then every 25 to 45. Never in dev mode, and only while the player is near the base and not in a sub or the pod.
 - **Warning:** a seam in an outside wall of a room drips for 75 seconds, with the base voice, a message and a goal line that says which room and which way. E tightens it, and that is all.
 - **Leak:** water rises to .7 m at most. It evens out through open doorways and runs down stairs, ladders and sloping corridors, never up. No water is lost on the way, so a big base fills slowly. A room deeper than `wet` has no lights and its machines stop (`LEAKS.wet`, asked in `power.js` and `life.js`); wading is slower.
@@ -1344,10 +1346,12 @@ Built December 24 2026 in several Claude chats, then combined here from game ver
 - Saved as `lk`, optional. For a test: `FATHOM.LEAKS.start()` for the warning, `start(true)` for the leak.
 
 ## Trouble: fuses and currents
+Nothing in here happens any more, except the battery warning. Storms, the cold and running out of power are elsewhere and stay.
+
 `js/game/trouble.js` (`TROUBLE`), numbers in `TUNE`. The other dangers, on the same clock as the leaks (`LEAKS.TUNE.first` and `every`), so only one thing goes wrong at a time and never the same kind twice in a row (`turn`). A warning first (E puts it right for free), then trouble (E, two seconds), and after 45 seconds the nearest colonist does it. Nobody is hurt, no building is lost.
 - **fuse:** switched off (Tyler, Jan 1 2027: "Can you remove the fuse box issue?"); `TUNE.fuses` brings it back. A box on a solid room wall sparks and that room's lights flicker. When it blows, its whole grid is off (`cut`, asked in `flowOf`) until it is reset.
 - There used to be a third, an oxygen generator with a clogged filter. Tyler had it taken out (Dec 29). An old save with one going on loads with the generator running.
-- **current:** aims at a turbine or a mine, never at a solar panel (Tyler, Jan 1 2027; a panel broken in an older save is whole again). With nothing to hit, its turn is a quiet spell. Tied down in time (`held`), it only blows past. Otherwise that building is `broken` until mended for 2 iron, or whatever is left of that.
+- **current:** switched off for the same reason as the leaks; `TUNE.currents` brings it back, and what one broke in a save works again. It aims at a turbine or a mine, never at a solar panel (Tyler, Jan 1 2027; a panel broken in an older save is whole again). With nothing to hit, its turn is a quiet spell. Tied down in time (`held`), it only blows past. Otherwise that building is `broken` until mended for 2 iron, or whatever is left of that.
 - Batteries about to run empty get a warning a minute before (`batteries`).
 - Saved as `tr`, optional. For a test: `FATHOM.TROUBLE.start('fuse')` for the warning, `start('fuse',true)` for the trouble.
 

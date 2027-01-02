@@ -5,11 +5,13 @@
    two seconds, or a colonist does it. Nobody gets hurt and no building is lost.
    fuse: NO LONGER HAPPENS (Tyler, Jan 1 2027: "Can you remove the fuse box issue?"). TUNE.fuses brings it back; a save with one just runs.
      A fuse box on a wall sparks and the lights there flicker. If it blows, everything on that power goes dark.
-   current: a strong current is coming. Tie the building down and it holds. If not, it stops working, and mending costs a little.
+   current: NO LONGER HAPPENS (Tyler, Jan 1 2027: "we should remove all the events like that").
+     TUNE.currents brings it back; what one broke in a save is whole again. A strong current is coming. Tie the building down and it holds. If not, it stops working, and mending costs a little.
      Never a solar panel (Tyler, Jan 1 2027: "lets take out the currents taking out solar panels"). One that is broken in a save is whole again. */
 const TROUBLE=(()=>{
 const TUNE={
   fuses:false,
+  currents:false,
   warn:{fuse:75,current:100}, // seconds of warning
   help:45,                            // seconds before a colonist goes
   work:2,                             // seconds to put it right
@@ -60,9 +62,9 @@ function start(kind,on){
 }
 // the clock has run out: a leak or one of these, but not the same as last time
 function turn(leak){
-  const L=['leak','fuse','current'].filter(k=>k!=last&&(k!='fuse'||TUNE.fuses)).map(k=>[R(),k]).sort((a,b)=>a[0]-b[0]);
+  const may={leak:LEAKS.TUNE.leaks,fuse:TUNE.fuses,current:TUNE.currents},L=Object.keys(may).filter(k=>k!=last&&may[k]).map(k=>[R(),k]).sort((a,b)=>a[0]-b[0]);
   for(const[,k]of L)if(k=='leak'?leak():start(k)){last=k;return true}
-  // it is the current's turn, but nothing here minds one: a quiet spell, and a leak may come after it
+  // nothing can go wrong just now: a quiet spell
   last='';
   LEAKS.rest();
   return true
@@ -288,7 +290,7 @@ function load(s,B){
   clear();
   last='';
   const r=s.tr; // an older save can hold a clogged oxygen generator (`clog`). That is gone, so it just runs again
-  if(!r||!r.i||r.k=='fuse'&&!TUNE.fuses)return;
+  if(!r||!r.i||r.k=='fuse'&&!TUNE.fuses||r.k=='current'&&!TUNE.currents)return;
   const[n,i,k,d]=r.i,o=(r.k=='fuse'?base.m:B)[n];
   if(!o||r.k=='current'&&!NAME[o.t]||!PICK[r.k])return;
   now={...(r.k=='fuse'?{...LEAKS.spot(o,i,k,d),o,y:o.y0+o.l*LV}:at(o)),kind:r.k,state:r.s?'on':'warn',held:!!r.h,t:r.t,fix:null};
