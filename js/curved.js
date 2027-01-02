@@ -4,7 +4,7 @@
    - Each piece has a few versions, one for each kind of wall (WALLS): the small dome, the dome, the large dome and round towers, the widest
      towers, and a flat wall. Only the one for the ordinary dome is in the build list. The one that fits is picked while you aim
      (js/game/curved.js), and is an item of its own in a save: `csofa` is the dome's, `csofaS` the small dome's.
-   - ITEMS[t].bend says which piece and which wall it is. ITEMS[t].arc and .pts tell the rest of the game where it stands (inRect in base.js).
+   - ITEMS[t].bend says which piece and which wall it is. ITEMS[t].arc and .pts tell the rest of the game where it stands (inRect in standing.js).
    - Never change the name, W or D of a piece here once it is live, or saved rooms end up with things inside each other. */
 const CURVEKIT=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,{hash}=MODELS,{ITEMS,leaf}=ROOMS;

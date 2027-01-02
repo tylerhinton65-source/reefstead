@@ -274,9 +274,9 @@ const cush=(k,w,h,d,x,y,z,c,ry=0,rx=0)=>{const g=new T.BoxGeometry(w,h,d,8,4,8),
 const mug=(k,x,y,z,c=COR)=>{k.cy(.04,.034,.09,x,y+.045,z,c,0,20);k.to(.026,.008,x+.045,y+.045,z,c,0,0,0,TAU,14);k.cy(.034,.034,.004,x,y+.084,z,'#4a2a18',0,16)};
 const bookRow=(k,x,y,z,w,seed)=>{let q=x;for(let i=0;q<x+w-.05;i++){const t=.028+hash(i,seed)*.035,h=.2+hash(seed,i)*.1;k.bx(t*.92,h,.17,q+t/2,y+h/2,z,[NAV,COR,MOS,YEL,LIN,PET,PNK,VIO,WAL][(hash(i*3,seed)*9)|0],0,0,0,hash(i,seed*2)>.93?.14:0,17);q+=t}};
 const trough=(k,w,d,h)=>{const s=rr(new T.Shape,0,0,w,d,.14);s.holes.push(rr(new T.Path,0,0,w-.14,d-.14,.1));k.add(new T.ExtrudeGeometry(clean(s,8),{depth:h-.04,bevelEnabled:true,bevelSize:.02,bevelThickness:.02,bevelSegments:2,curveSegments:8}).rotateX(-PI/2),WHT,0,k.m(0,.12,0),15);k.rb(w-.1,.1,d-.1,.08,0,.13,0,PET);const g=new T.PlaneGeometry(w-.13,d-.13,30,16).rotateX(-PI/2),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,.03*S(p.getX(i)*23)*C(p.getZ(i)*19)+.025*hash(p.getX(i)*9,p.getZ(i)*7));g.computeVertexNormals();k.add(g,'#4a3022',0,k.m(0,h+.04,0),20)};
-const STEPOFF=4.4,STEPON=.9; // how far round the spiral stairs the handrail runs: on below STEPON at the foot, off past STEPOFF at the top. base.js keeps you inside it
+const STEPOFF=4.4,STEPON=.9; // how far round the spiral stairs the handrail runs: on below STEPON at the foot, off past STEPOFF at the top. standing.js keeps you inside it
 /* Spiral stairs: a post, wooden steps, and a steel band along their outer ends that carries the handrail.
-   Angles start at the foot (a=0 is +z) and the steps climb one level in A. base.js walks on the same numbers (stepH, railing). */
+   Angles start at the foot (a=0 is +z) and the steps climb one level in A. standing.js walks on the same numbers (stepH, railing). */
 function spiral(k){
   const N=16,A=TAU*.88,R=1.225,TOP=LVL+.92,up=a=>a/A*LVL,at=(r,a,y)=>[S(a)*r,y,C(a)*r];
   const curve=(P,r,c,kind,seg=100)=>k.add(new T.TubeGeometry(new T.CatmullRomCurve3(P.map(p=>new T.Vector3(...p))),seg,r,10),c,0,null,kind);
