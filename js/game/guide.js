@@ -153,6 +153,10 @@ const old=()=>!G.fh; // a game from before the first hour changed: it knows its 
    yourself, a bigger tank, the ruins next door, the galleon. Then GEAR.open: a warehouse, a sand and an iron mine, a bigger base, and only after that people, and the carrier.
    Few words (Tyler, Dec 28 2026: "Main objective: Grab the supply crate"): `say` is what to do, about five words, no full stop.
    `tip` is one short line at most. `info` is a step that is only good to know. */
+// what is left in the Magpie
+const REST={done:()=>old()||TECH.opened('galleon')&&!MAGPIE.carrying()||TECH.all('galleon')&&!MAGPIE.carrying(),k:()=>TECH.seek('galleon')[1],wait:1200,
+    say:()=>far(ship())<CLOSE*1.6?seek()[0]:`Collect artifacts from the Magpie: ${found()} of ${TECH.finds('galleon').length}`+LEAKS.way(ship().x,ship().z),
+    tip:()=>far(ship())<CLOSE*1.6?seek()[1]:'The Lost Cities Society trades them for new technology'};
 const STEPS=[
   // first of all, because Tyler had it before the tutorial asked for it and was sent back up
   {id:'crate',in:0,boat:1,done:()=>!!G.kit||base.m.length>0,
@@ -298,11 +302,13 @@ const STEPS=[
     // it comes up far out at sea, on the Society's boat
     say:()=>home(140)?make(PIECES.depotS?'depotS':'depot','Build a warehouse'):'Swim home and build a warehouse'+wayHome(),
     tip:()=>hint(PIECES.depotS?'depotS':'depot',`A small one holds ${STORES.EACH.depotS} more of each resource, and stores what your mines dig up`)},
+  // whoever came home with only some of the finds gets the rest first: a mine needs power to dig, and pylons come with the Magpie's pack
+  {id:'rest',cr:1,in:8,...REST},
   {id:'mine',in:8,want:'mine',done:()=>mines().some(m=>m.pg),wait:480,
     say:()=>make('mine','Place a mine on the iron deposit'+LEAKS.way(FIRSTMINE.x,FIRSTMINE.z)),
-    tip:()=>hint('mine',TECH.no('pylon')?'It needs power':'Connect it to power, with power pylons if needed')},
+    tip:()=>hint('mine',TECH.no('pylon')?`Put ${aGen()} right beside it, it needs power`:'Connect it to power, with power pylons if needed')},
   // passes by itself when the cables reach it. PAM's word about it is in `wires`, for every mine (Tyler, Jan 2 2027)
-  {id:'wire',in:8,want:'pylon',done:()=>!loose().length||!!TECH.no('pylon'),wait:480,
+  {id:'wire',in:8,want:()=>TECH.no('pylon')?'':'pylon',done:()=>!loose().length||!!TECH.no('pylon'),wait:480,
     say:()=>make('pylon','Connect your mine to the grid'),
     tip:()=>hint('pylon','Place power pylons between the mine and your base')},
 
@@ -339,9 +345,7 @@ const STEPS=[
     say:()=>'Give your people jobs',tip:()=>coarse?'Tap the people button':'Press T'},
 
   // and out again: what is left in the galleon, then the next landmark
-  {id:'back',in:11,done:()=>old()||TECH.opened('galleon')&&!MAGPIE.carrying()||TECH.all('galleon')&&!MAGPIE.carrying(),k:()=>TECH.seek('galleon')[1],wait:1200,
-    say:()=>far(ship())<CLOSE*1.6?seek()[0]:`Collect artifacts from the Magpie: ${found()} of ${TECH.finds('galleon').length}`+LEAKS.way(ship().x,ship().z),
-    tip:()=>far(ship())<CLOSE*1.6?seek()[1]:'The Lost Cities Society trades them for new technology'},
+  {id:'back',in:11,...REST},
   // the first thing for the skyline, with what the Magpie opened. Swimming on to the carrier is fine too
   // (domes count as `sky` pieces too, so ask for the tower itself)
   {id:'tower',cr:0,in:11,want:'round',done:()=>old()||G.dev||!!TECH.no('round')||base.m.some(m=>m.t=='round')||TECH.count('wreck')>0,wait:900,
@@ -351,7 +355,7 @@ const STEPS=[
     k:()=>COLONY.L.length/TOWN.TUNE.town,wait:3600,
     say:()=>`Grow your town: ${COLONY.L.length} of ${TOWN.TUNE.town} people`,tip:()=>TOWN.grow()[0]},
   {id:'carrier',in:11,done:()=>old()||G.dev||!MAGPIE.carrying()&&TECH.target()!='wreck'||TECH.count('wreck')>0||far(carrier())<130,k:()=>1-far(carrier())/700,wait:1200,
-    say:()=>'Swim to the next beacon'+LEAKS.way(carrier().x,carrier().z),
+    say:()=>'Follow the other strange hum'+LEAKS.way(carrier().x,carrier().z),
     // it lies deep, and nobody has a sub yet: a camp beside it is air, warmth and a bed (Dec 29 2026: the scripted player blacked out four times)
     tip:()=>fleet.length?`Take your ${fleet[0].d.name}. Its cabin keeps your air full`:!G.craft?'Something very big, far out on the sand':
       CAMP.carried()?'Set up your camp beside it, for air and warmth':'Take a camp from the workshop. It has air, warmth and a bed'},
@@ -366,7 +370,7 @@ const STEPS=[
     say:()=>docked()?'Build the Tadpole at your sub dock':make('quay','Build a sub dock'),
     tip:()=>docked()?'It carries twice as much as you do':hint('quay','For the Tadpole, a small sub')},
 ];
-const AWAY=['ruins','scooter','signal','relic','home','store','mine','back','silk','carrier','deep']; // steps that also show far from home
+const AWAY=['ruins','scooter','signal','relic','home','store','rest','mine','back','silk','carrier','deep']; // steps that also show far from home
 const WAS={night:'sleep',beds:'more',cable:'spare',hello:'jobs',knife:'fins',pony:'signal',mine2:'join'}; // steps that are gone, for older saves
 const FIRST={deck:'crate',cut:'crate',tank:'room'}; // saves from before the crate came first and the tank later (no `v`)
 const EARLY=['join','beds','dock','people','jobs']; // came before the warehouse and the mines until version 3
@@ -447,6 +451,7 @@ function enter(s){
   // a step can have a line of its own in js/lines.js: goalcut, goalpower, goalmine and so on
   const other={
     move:'moveit',
+    rest:'goalback',
     sink:FIRSTTAP()=='fountain1'?'goalfountain':'goalsink',
     ruins:late()?'goalruinslate':'goalruins',
     store:'goalstore', // goalstore2 is about the second battery (`store2`)
@@ -512,7 +517,7 @@ function step(dt){
     asked=id;
     VOICE.say('goalpick')
   }
-  // not right behind the word about more mines, and Ada has only just put it on the map
+  // not right behind the word about more mines. It comes onto the map with this step (TECH.signal)
   if(id=='carrier'&&asked!=id&&shown>45){
     asked=id;
     VOICE.say('goalcarrier')
@@ -665,8 +670,8 @@ const shelf=()=>{const w=want()[0];return w?Object.keys(TABS).find(k=>TABS[k].in
 // where to go, for the heading strip and the maps
 // a deposit or the kelp silk, for the marker on the screen
 const dig=()=>id=='mine'?FIRSTMINE:id=='silk'&&!CARRY.full()?SILK.first():null;
-const signal=()=>!on()?null:bring()&&!(handAt()==podB()?D.boat:VISIT.on)?handAt():dig()?dig():id=='home'&&TECH.ready()?VISIT.on?null:VISIT.b:id=='home'&&!D.boat&&!GEAR.inBase()?podB():id=='signal'||id=='relic'||id=='back'?ship():id=='ruins'?ruins():now().boat&&!D.boat&&!GEAR.inBase()&&!TECH.target()&&podB()?podB():null;
-const sign=()=>id=='home'||on()&&bring()?TECH.ready()?'Lost Cities Society':'Your '+podWord():on()&&dig()?id=='silk'?'Kelp silk':dig().n||'Deposit':id=='ruins'?'Ruins':id=='back'?'Galleon':now()&&now().boat?'Workshop':id=='relic'?'Magpie':G.craft?'Strange hum':'Beacon';
+const signal=()=>!on()?null:bring()&&!(handAt()==podB()?D.boat:VISIT.on)?handAt():dig()?dig():id=='home'&&TECH.ready()?VISIT.on?null:VISIT.b:id=='home'&&!D.boat&&!GEAR.inBase()?podB():id=='signal'||id=='relic'||id=='back'||id=='rest'?ship():id=='ruins'?ruins():now().boat&&!D.boat&&!GEAR.inBase()&&!TECH.target()&&podB()?podB():null;
+const sign=()=>id=='home'||on()&&bring()?TECH.ready()?'Lost Cities Society':'Your '+podWord():on()&&dig()?id=='silk'?'Kelp silk':dig().n||'Deposit':id=='ruins'?'Ruins':id=='back'||id=='rest'?'Galleon':now()&&now().boat?'Workshop':id=='relic'?'Magpie':G.craft?'Strange hum':'Beacon';
 
 /* ---- saves: `gd` is only there while there are steps left ---- */
 const dumpG=()=>on()?{gd:{s:id,c:cut,v:6,...(slept?{n:1}:{})}}:{};
