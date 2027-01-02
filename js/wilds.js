@@ -458,7 +458,7 @@ function cliff(c,rn){
       if(id=='sands'&&api.dune(x,z)>.2)continue; // dunes stay clean sand
       const y=hAt(x,z),gx=(hAt(x+1.2,z)-hAt(x-1.2,z))/2.4,gz=(hAt(x,z+1.2)-hAt(x,z-1.2))/2.4,sl=Math.hypot(gx,gz)||1e-6;
       // a shelf needs wall above it, or it ends up balancing on the rim
-      if(wall&&B[kd].solid&&hAt(x+gx/sl*1.6*s,z+gz/sl*1.6*s)-y<s*.7)continue;
+      if(wall&&(B[kd].solid||kd=='shelf')&&hAt(x+gx/sl*1.6*s,z+gz/sl*1.6*s)-y<s*.7)continue;
       if(wall?sl<.8:sl>.5||hAt(x+gx/sl*5,z+gz/sl*5)-y<3.6)continue;
       if(all.some(o=>Math.hypot(o.x-x,o.z-z)<s*1.5+1.6))continue;
       left--;
