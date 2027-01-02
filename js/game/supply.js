@@ -63,6 +63,8 @@ function count(n){
   A.more=more(A,1);
   B.more=more(B,drinks());
   C.more=more(C,meals());
+  // enough is made, so whoever is thirsty is on the way to a drink: nothing for you to do, and their own page shows it
+  for(const q of[A,B,C])if(q.more>=0&&(q!=C||base.food>0))q.low=0;
   E.more=beds-you-n;
   // what is missing for n people, as pieces to build
   const gen=base.it.some(q=>q.t=='oxygen'),pipe=WATER.kind(),plot=ROUND.farm();
