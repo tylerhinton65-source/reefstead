@@ -1304,8 +1304,10 @@ Tyler, Dec 30 2026: "do the hands and gear for sure, hands are still an issue in
 - **How fingers lie** is `HOLDS` in `js/sleeves.js`. `limb(side,hold,look)`: `swim`, `bar` (the scooter) or `handle` (a tool; `HANDLE` and `REACH` say where the fist goes).
 - They use the people's effect (`CAST.paint`), so there is no new one to prepare.
 
-### Tools, tanks, wetsuits, fins and flashlight (`js/gearkit.js`, `GEARKIT`) `GEARKIT.fins` also makes the orange pair on the boat's swim platform (`js/boat.js`), with its own colours and a bigger `cell`, so fewer triangles.
+### Tools, tanks, wetsuits, fins and flashlight (`js/gearkit.js`, `GEARKIT`)
 Only shapes; costs and rules stay in `gear.js`, `needs.js` and `toolbar.js`. Kit's rounded box can't go below two centimetres, so this file has its own helpers for small things: `turn` (round, with fine bevels), `loft`, `box`, `hose`, `skin` (cloth round any solid) and `bolt`. The multitool is in parts (`PART`), and its handle is hidden on the scooter's nose. The wetsuits take their colors from `WARMKIT.SUITS`. Anything held needs a handle where these have theirs. The multitool in your hand is about 32,000 triangles, the builder 23,000, a suit on its hanger 39,000 (only in pictures).
+
+- `GEARKIT.fins` also makes the orange pair on the boat's swim platform (`js/boat.js`), with its own colours and a bigger `cell`, so fewer triangles.
 
 ## Saved games and pausing (`game/saves.js`)
 - The pause menu (`#menu` in `index.html`, `css/pause.css`; Tyler picked it on Dec 29 2026): a slim column of words on the left, no boxes, over the game itself, softly blurred. Options, Music and How to play open beside the column (on a phone, in its place). A new page is one more `<section data-n="Name">`; dev tools go in the last `.two.dev` row of Options. The blur is one small picture of the last frame (`HUSH`, `js/game/hush.js`), taken when the menu opens, so it costs nothing while you pause and is the same on every quality. Never use a live blur there.
