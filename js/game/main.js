@@ -232,7 +232,7 @@ const NIGHTLIGHT=.55;
 const sunAt=a=>ss(.14,.25,a)*(1-ss(.68,.8,a)); // how much daylight at a time of day
 function light(dt){
   if(jump!=null){let d=((jump-city.time)%1+1)%1;const s=dt*.22;if(d<s||d>1-1e-6){city.time=jump;jump=null}else city.time=(city.time+s)%1}else if(!(G.story&&(GUIDE.early||GUIDE.noon)))city.time=(city.time+dt/CRAFT.day)%1; // the first morning waits until you dive in
-  const a=city.time;
+  const a=VEIL.noon??city.time;
   day=sunAt(a);
   const dk=Math.max(0,1-Math.abs(a-.72)/.08,1-Math.abs(a-.19)/.07);
   const eve=a>.5?dk:0;
@@ -583,7 +583,7 @@ function step(dt){
   ABOARD.step(dt);
   fleetStep(dt,t);
   WAKE.step(dt);
-  SURFACE.update(dt,t,{on:D.on&&!ride&&(!D.in||D.boat||VISIT.on)&&!D.dry,above:D.boat||VISIT.on,time:city.time,day});
+  SURFACE.update(dt,t,{on:D.on&&!ride&&(!D.in||D.boat||VISIT.on)&&!D.dry,above:D.boat||VISIT.on,time:VEIL.noon??city.time,day});
   WEATHER.look();
   GULLS.step(dt,t);
   UNDER.step(dt,t);
@@ -598,7 +598,8 @@ function step(dt){
   TOOLBAR.step(dt);
   MAKING.step(dt);
   SUPPORT.step(dt);
-  if(!FILM.on){VOICE.step(dt);LORE.step(dt)}
+  if(!FILM.on||FILM.scene)VOICE.step(dt); // she may say something in a scene
+  if(!FILM.on)LORE.step(dt);
   NOISES.step(dt);
   SOUND.tick(dt,{
     swim:D.on&&!D.dry&&!D.in,

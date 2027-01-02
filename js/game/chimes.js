@@ -1,7 +1,7 @@
 /* ---------- The Listening Ring's secret ----------
    Five stone chimes stand round the ring (shapes: js/chimes.js). Look at one and use the action button to ring it, or touch the floating
    light to hear the tune. Played in the right order, the ring wakes for good and the whale comes to sing the tune back. Later the
-   same tune calls her again. A wrong note costs nothing: the last five notes count, whatever came before.
+   same tune calls her again, and once Atlantis has risen it shows that again too (veil.js). A wrong note costs nothing: the last five notes count, whatever came before.
    CHIMES.step(dt,t) every frame. CHIMES.label(), CHIMES.act(): the action button. CHIMES.ring(i): ring one, as the player would.
    CHIMES.awake: the ring is awake, saved as `ring` in the game. CHIMES.solid, .top, .columns(): for swimmers. */
 const CHIMES=(()=>{
@@ -76,7 +76,7 @@ const mLight=new T.ShaderMaterial({
 
 const swing=A.at.map(()=>({a:0,v:0,o:null}));
 let made=false,work=null,near=null,W=0,since=99,flash=0,got=[],right=0,plays=[],rest=2,told=false,through=0,sang=0;
-const api={g,A,awake:false,now:false,spare:[mLight],get made(){return made},get right(){return right},
+const api={g,A,awake:false,now:false,spare:[mLight],get made(){return made},get right(){return right},heard:()=>VEIL.soon,
   near:(x,z,r=0)=>Math.hypot(x-b.x,z-b.z)<CHIMEKIT.RAD+5+r,
   solid(x,y,z){
     if(!api.near(x,z))return false;
@@ -154,7 +154,7 @@ function wake(){
   if(first||big){
     say(big?'The whole sea went quiet. Something very big heard you':'The ring is awake. Something out there heard you');
     save()
-  }else say('Someone out there knows this one')
+  }else say(VEIL.soon?'The sea remembers':'Someone out there knows this one')
 }
 api.label=()=>near==null?'':near<5?'Ring the chime':'Hear the tune';
 api.act=()=>{

@@ -815,18 +815,18 @@ const veil=t=>{
 // Atlantis comes up out of the sea floor (js/game/veil.js): stone on stone, then a chord that keeps opening, and bells when its lamps come on
 const rise=t=>{
   const f=55*lift();
-  puff(t,15,90,.5,N.fx,210);
-  puff(t+1,13,240,.16,N.wet,520);
-  for(let i=0;i<16;i++)puff(t+.6+i*.8+rnd(0,.4),rnd(.5,1.3),rnd(110,260),rnd(.08,.2),pan(rnd(-.7,.7),N.fx),rnd(70,130));
-  [[2,.05,0],[3,.05,1.2],[4,.045,3],[5.04,.04,5],[6,.04,6.6],[8,.035,8.2],[10.08,.03,9.6],[12,.025,10.4]].forEach(([r,v,d])=>{
+  puff(t,7.5,90,.5,N.fx,210);
+  puff(t+.5,6.5,240,.16,N.wet,520);
+  for(let i=0;i<14;i++)puff(t+.3+i*.46+rnd(0,.4),rnd(.5,1.3),rnd(110,260),rnd(.08,.2),pan(rnd(-.7,.7),N.fx),rnd(70,130));
+  [[2,.05,0],[3,.05,.6],[4,.045,1.4],[5.04,.04,2.3],[6,.04,3.1],[8,.035,3.8],[10.08,.03,4.4],[12,.025,4.9]].forEach(([r,v,d])=>{
     for(const[out,k]of[[N.fx,.8],[N.wet,1]]){
-      const g=gain(0,out),o=osc('triangle',f*r,g,t+d,t+20.5);
-      osc('sine',4.4,gain(f*r*.004,o.frequency),t+d,t+20.5);
-      env(g,t+d,3.4,v*k,Math.max(.5,12-d),3.6)
+      const g=gain(0,out),o=osc('triangle',f*r,g,t+d,t+13);
+      osc('sine',4.4,gain(f*r*.004,o.frequency),t+d,t+13);
+      env(g,t+d,1.7,v*k,Math.max(.5,7-d),3.6)
     }
   });
-  STONES.forEach((q,i)=>bell(t+10.6+i*.62,q*2*lift(),.05,N.wet,[[1,1,1],[2,.3,.6]],5));
-  [[1,.1],[1.5,.07],[2,.07],[2.52,.06],[3,.05],[4,.04]].forEach(([r,v])=>soft(t+14.4,110*r*lift(),v,7,N.wet))
+  STONES.forEach((q,i)=>bell(t+4.5+i*.5,q*2*lift(),.05,N.wet,[[1,1,1],[2,.3,.6]],5));
+  [[1,.1],[1.5,.07],[2,.07],[2.52,.06],[3,.05],[4,.04]].forEach(([r,v])=>soft(t+6.2,110*r*lift(),v,7,N.wet))
 };
 // The bone yard (js/game/bones.js): a slow, soft heart. The higher voice lets small speakers beat too
 const heartbeat=(t,k=1)=>{
