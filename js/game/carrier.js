@@ -154,7 +154,7 @@ const box=(x0,x1,y0,y1,z0,z1)=>()=>{
   const[x,y,z]=here();
   return x>x0&&x<x1&&y>y0&&y<y1&&z>z0&&z<z1
 };
-const inTower=box(-19.4,-12.6,P.fly-.5,P.isle[2]+3,-9,15),upTower=box(-19.4,-12.6,P.isle[0],P.isle[2]+3,-9,15),inHull=box(-11.5,11.5,0,P.fly-1,-76,76);
+const inTower=box(-19.4,-12.6,P.fly-.5,P.isle[2]+3,-9,15),inHull=box(-11.5,11.5,0,P.fly-1,-76,76);
 const inside=()=>inTower()||inHull();
 const inCold=box(-9,9,P.low-.5,P.crew,33.5,44.5),byHole=box(-2,30,P.low-1,P.hang+2,-6,20);
 const cold=()=>LOOT.items.some(q=>q.where=='wreck'&&q.got&&q.d.name=='Warm stone');
@@ -165,8 +165,7 @@ LORE.add('wreck',[
   {say:'fleetdot',log:2,title:'PAM reads Dot\'s note'},
   {say:'fleet2',after:'fleet1',rest:2,when:()=>inTower()||inCold()},
   {say:'fleet2',after:'fleet1',rest:25,when:inside},
-  {say:'fleet3',after:'fleet2',rest:2,when:()=>upTower()||inCold()},
-  {say:'fleet3',after:'fleet2',rest:20,when:inside},
+  {say:'fleet3',after:'fleet2'}, // straight on, as one story (Tyler, Jan 1 2027: it came too late)
   {say:'fleet4',after:'fleet3',rest:2,when:inCold},
   {say:'fleet4',after:'fleet3',rest:12,when:()=>cold()&&inside()},
   {say:'fleet5',after:'fleet4',rest:4,when:()=>byHole()||!inside()},
