@@ -4,7 +4,7 @@
    - Each piece has a few versions, one for each kind of wall (WALLS): the small dome, the dome, the large dome and round towers, the widest
      towers, and a flat wall. Only the one for the ordinary dome is in the build list. The one that fits is picked while you aim
      (js/game/curved.js), and is an item of its own in a save: `csofa` is the dome's, `csofaS` the small dome's.
-   - ITEMS[t].bend says which piece and which wall it is. ITEMS[t].arc and .pts tell the rest of the game where it stands (inRect in base.js).
+   - ITEMS[t].bend says which piece and which wall it is. ITEMS[t].arc and .pts tell the rest of the game where it stands (inRect in standing.js).
    - Never change the name, W or D of a piece here once it is live, or saved rooms end up with things inside each other. */
 const CURVEKIT=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,{hash}=MODELS,{ITEMS,leaf}=ROOMS;
@@ -302,7 +302,11 @@ const PIECES={
       })
     });
     k.fine(()=>{
-      put(k,o,0,.773,zb+.46,()=>{board(k,.4,.014,.13,0,.007,0,WHITE,SATIN,.015);for(let r=0;r<4;r++)for(let i=0;i<11;i++)k.bx(.026,.006,.02,-.165+i*.033,.017,-.042+r*.028,r==1&&i==4?CLAY:OAT);k.sp(.03,.3,.01,.02,WHITE,0,.8,.55,1.25,12)});
+      put(k,o,0,.773,zb+.46,()=>{
+        board(k,.4,.014,.13,0,.007,0,WHITE,SATIN,.015);
+        for(let r=0;r<4;r++)for(let i=0;i<11;i++)k.bx(.026,.006,.02,-.165+i*.033,.017,-.042+r*.028,r==1&&i==4?CLAY:OAT);
+        k.sp(.03,.3,.01,.02,WHITE,0,.8,.55,1.25,12)
+      });
       put(k,o,-.8,.773,zb+.45,()=>{k.bx(.2,.003,.27,0,.002,0,WHITE,0,.2);mug(k,.24,0,.04,TERRA)});
       put(k,o,.85,1.013,zb+.12,()=>{pot(k,0,0,0,.065,.1,SAGE);for(let i=0;i<12;i++)leaf(k,0,.09,0,.17,.04,i*2.4,.4+hash(i,4)*.7,.5,i%3?'#4c8f4d':'#7fb45c',3)});
       put(k,o,-.9,.773,zb+.2,()=>{
@@ -471,10 +475,21 @@ const PIECES={
     for(const s of[-1,1])put(k,o,s*.62,0,.37,()=>k.la([[.24,0],[.24,.018],[.17,.035],[.05,.08],[.036,.2],[.036,.58],[.08,.68],[.16,.72]],0,0,0,INK,0,24,SATIN));
     k.fine(()=>{
       [-.72,-.25,.25,.72].forEach((x,i)=>{
-        put(k,o,x,.776,.19,()=>{k.la([[0,.0],[.085,.002],[.12,.018],[.115,.021],[.08,.009],[0,.008]],0,0,0,i%2?SAGE:CREAM,0,26,15);k.bx(.012,.006,.16,-.16,.004,0,STEEL,0,0,0,0,METAL);k.bx(.012,.006,.16,.16,.004,0,STEEL,0,0,0,0,METAL)});
+        put(k,o,x,.776,.19,()=>{
+          k.la([[0,.0],[.085,.002],[.12,.018],[.115,.021],[.08,.009],[0,.008]],0,0,0,i%2?SAGE:CREAM,0,26,15);
+          k.bx(.012,.006,.16,-.16,.004,0,STEEL,0,0,0,0,METAL);
+          k.bx(.012,.006,.16,.16,.004,0,STEEL,0,0,0,0,METAL)
+        });
         put(k,o,x+.17,.776,.36,()=>mug(k,0,0,0,[NAVY,CLAY,OCHRE,PINE][i]))
       });
-      put(k,o,0,.776,.48,()=>{k.la([[0,.0],[.055,.0],[.07,.05],[.045,.12],[.035,.16],[.042,.17],[0,.17]],0,0,0,WHITE,0,22,15);for(let i=0;i<8;i++){const a=i*2.4,h=.18+hash(i,3)*.1;k.pipe([[0,.15,0],[S(a)*.03,.15+h*.6,C(a)*.03],[S(a)*.09,.15+h,C(a)*.09]],.004,'#5b7a3a');k.sp(.03,S(a)*.09,.155+h,C(a)*.09,[OCHRE,CLAY,WHITE,BLUSH][i%4],.04,1,.75,1,10)}});
+      put(k,o,0,.776,.48,()=>{
+        k.la([[0,.0],[.055,.0],[.07,.05],[.045,.12],[.035,.16],[.042,.17],[0,.17]],0,0,0,WHITE,0,22,15);
+        for(let i=0;i<8;i++){
+          const a=i*2.4,h=.18+hash(i,3)*.1;
+          k.pipe([[0,.15,0],[S(a)*.03,.15+h*.6,C(a)*.03],[S(a)*.09,.15+h,C(a)*.09]],.004,'#5b7a3a');
+          k.sp(.03,S(a)*.09,.155+h,C(a)*.09,[OCHRE,CLAY,WHITE,BLUSH][i%4],.04,1,.75,1,10)
+        }
+      });
       put(k,o,-.42,.776,.5,()=>candle(k,0,0,0));
       put(k,o,.42,.776,.5,()=>candle(k,0,0,0))
     })

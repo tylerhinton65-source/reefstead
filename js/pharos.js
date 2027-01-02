@@ -19,7 +19,12 @@ function slim(k,f){
 function platform(k){
   blk(k,28,14,28,0,-7,0,SAND,0,0,0,.2);blk(k,26,.5,26,0,.02,0,PALE,0,0,0,.12);block(0,0,28,28,-16,.02);block(0,0,26,26,-1,.27);
   put(k,(()=>{const g=new T.PlaneGeometry(25,25);g.rotateX(-PI/2);const p=g.attributes.position,u=g.attributes.uv;for(let i=0;i<4;i++)u.setXY(i,p.getX(i),p.getZ(i));return g})(),PALE,44,0,.29,0);
-  for(const a of[-1,1])for(const b of[-1,1]){stand(k,a*11.4,.2,b*11.4,1.7,2.4);const[g]=dolphinG();k.add(g.scale(1.15,1.15,1.15),GOLD,0,k.m(a*11.4,3.32,b*11.4,0,a*b*.8+(b>0?PI:0),0),43);post(a*11.4,b*11.4,1.1,2.4,4.4)}
+  for(const a of[-1,1])for(const b of[-1,1]){
+    stand(k,a*11.4,.2,b*11.4,1.7,2.4);
+    const[g]=dolphinG();
+    k.add(g.scale(1.15,1.15,1.15),GOLD,0,k.m(a*11.4,3.32,b*11.4,0,a*b*.8+(b>0?PI:0),0),43);
+    post(a*11.4,b*11.4,1.1,2.4,4.4)
+  }
   for(const s of[-1,1])brazier(k,s*4.6,.27,12,.8,14,EMBER,1.7);
   // the ramp up from the mole
   for(let i=0;i<4;i++){blk(k,6.4,.3,.62,3,-.15-i*.27,14.2+i*.6,PALE);block(3,14.2+i*.6,6.4,.62,-2,-i*.27)}
@@ -68,13 +73,32 @@ function rooms(k){
   
   for(const z of[-6.4,-3.6])amphora(k,-7.4,.02,z,1.2,z+9);
   // oil and stores
-  let y=UP;amphorae(k,-3.4,y,-6.9,4,3,3);amphorae(k,4.4,y,-6.6,4,3,7);amphorae(k,-5.6,y,5.6,4,3,11);for(let i=0;i<4;i++)H.kit.crate(k,3.6+i%2*1.3,y+(i>1)*.95,6.6-(i>1)*.2,1.05,i*.2);lantern(k,-4,y+UP-.6,0,1.2,EMBER,13);
+  let y=UP;
+  amphorae(k,-3.4,y,-6.9,4,3,3);
+  amphorae(k,4.4,y,-6.6,4,3,7);
+  amphorae(k,-5.6,y,5.6,4,3,11);
+  for(let i=0;i<4;i++)H.kit.crate(k,3.6+i%2*1.3,y+(i>1)*.95,6.6-(i>1)*.2,1.05,i*.2);
+  lantern(k,-4,y+UP-.6,0,1.2,EMBER,13);
   // where the keeper lived
-  y=2*UP;bed(k,-6.4,y,-6,0,2.2,2.8,NAVY,true);carpet(k,-4.2,y,-1.4,2.6,3.6,WINE);table(k,4.4,y,-1,1.8,2.6,.95,WOOD);stool(k,4.4,y,1.2);plate(k,4.4,y+.95,-1);cup(k,4.7,y+.95,-1.6);cupboard(k,3,y,-8.6,0,2,2.4);
+  y=2*UP;
+  bed(k,-6.4,y,-6,0,2.2,2.8,NAVY,true);
+  carpet(k,-4.2,y,-1.4,2.6,3.6,WINE);
+  table(k,4.4,y,-1,1.8,2.6,.95,WOOD);
+  stool(k,4.4,y,1.2);
+  plate(k,4.4,y+.95,-1);
+  cup(k,4.7,y+.95,-1.6);
+  cupboard(k,3,y,-8.6,0,2,2.4);
   box(k,2,1,1.4,6.6,y+.5,-7.4,ROSE,.06);turn(k,[[.3,0],[.45,.22],[.42,.5],[.55,.56],[0,.4]],6.5,y+1,-7.3,DARK);block(6.6,-7.4,2,1.4,y,y+1.4);
   shelf(k,-3.6,y,8.6,PI,3,4);for(let i=0;i<3;i++)pot(k,3+i*1.3,y,7.8,.8,['fern','anem','frill'][i],['#7fa84a','#ff7fa6','#b98cff'][i],i);lantern(k,-4,y+UP-.6,2,1.2,EMBER,13);
   // the workshop: mirrors for the light, charts and bits of crystal. The spyglass is up on the open walk
-  y=3*UP;disc(k,0,y+2.8,-8.78,0,1.6,'#cfe8e4',46);disc(k,8.75,y+3,0,-PI/2,1.1,'#cfe8e4',46);table(k,4,y,-6,3.2,1.9,.95,WOOD);for(let i=0;i<5;i++)box(k,.5,.05,.42,2.9+i*.55,y+.98,-6+hash(i,4)*.5,'#dcc896',.01);scrolls(k,-5.4,y,7.7,PI,4);for(let i=0;i<4;i++)shard(k,-5.6+i*.7,y+.6,2.4-i*.4,.2,1.1,0,.2,i%2?AQUA:EMBER);lantern(k,-4,y+UP-.7,0,1.2,EMBER,13)
+  y=3*UP;
+  disc(k,0,y+2.8,-8.78,0,1.6,'#cfe8e4',46);
+  disc(k,8.75,y+3,0,-PI/2,1.1,'#cfe8e4',46);
+  table(k,4,y,-6,3.2,1.9,.95,WOOD);
+  for(let i=0;i<5;i++)box(k,.5,.05,.42,2.9+i*.55,y+.98,-6+hash(i,4)*.5,'#dcc896',.01);
+  scrolls(k,-5.4,y,7.7,PI,4);
+  for(let i=0;i<4;i++)shard(k,-5.6+i*.7,y+.6,2.4-i*.4,.2,1.1,0,.2,i%2?AQUA:EMBER);
+  lantern(k,-4,y+UP-.7,0,1.2,EMBER,13)
 }
 // eight walls, with a floor every UP metres
 const P8=(r,i)=>[S((i+.5)*PI/4)*r,C((i+.5)*PI/4)*r];
@@ -107,7 +131,16 @@ function winding(k,y0,h,a0){
   const s=new T.Shape,a1=a0+TAU*.86-.02,m=small?5:9,at=(r,i)=>[S(a1+i/m*.8)*r,C(a1+i/m*.8)*r];
   s.moveTo(...at(1.85,0));for(let i=0;i<=m;i++)s.lineTo(...at(3.76,i));for(let i=m;i>0;i--)s.lineTo(...at(1.85,i));s.closePath();
   const g=new T.ExtrudeGeometry(s,{depth:.3,bevelEnabled:false});g.rotateX(PI/2);put(k,g,PALE,47,0,y0+h,0);
-  note((X,Y,Z)=>{const r=Math.hypot(X,Z);if(r<1.85||r>3.77)return false;let a=(Math.atan2(X,Z)-a0)%TAU;if(a<0)a+=TAU;const t=a/(TAU*.86);if(t>1)return a<TAU*.86+.8&&Y<y0+h+.02&&Y>y0+h-.32;const y=y0+t*h;return Y<y+.1&&Y>y-.42},-3.8,3.8,-3.8,3.8);
+  note((X,Y,Z)=>{
+    const r=Math.hypot(X,Z);
+    if(r<1.85||r>3.77)return false;
+    let a=(Math.atan2(X,Z)-a0)%TAU;
+    if(a<0)a+=TAU;
+    const t=a/(TAU*.86);
+    if(t>1)return a<TAU*.86+.8&&Y<y0+h+.02&&Y>y0+h-.32;
+    const y=y0+t*h;
+    return Y<y+.1&&Y>y-.42
+  },-3.8,3.8,-3.8,3.8);
 }
 function works(k){
   // why the light still turns: bronze wheels with teeth, flat on the walls over the doors and over two windows, each on its own axle

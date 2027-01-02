@@ -9,7 +9,7 @@
    TECH.count(l)    how many of a landmark's finds you have. TECH.all(l): all of them
    TECH.seek()      [the count and a hint for the goal line, 0 to 1]
    TECH.floors()    how many floors a tower may have. TECH.low(): why it can't have more
-   Tyler's list of all packs: a Claude Doc, see docs/systems.md. Keep the two the same. */
+   Tyler's list of all packs: a Claude Doc, see docs/survival.md. Keep the two the same. */
 const TECH=(()=>{
 /* The story (Tyler, Dec 28 2026, and Jan 1 2027): the finds are ancient artifacts. Bring all of a landmark's to the boat of the Lost Cities Society,
    far out at sea, and Ada gives you blueprints for new technology (js/game/society.js). */

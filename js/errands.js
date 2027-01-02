@@ -11,7 +11,12 @@ const STEEL='#aeb8bb',DARK='#23282c',WOOD='#7b5233',BRASS='#c9a24b',CREAM='#efe6
 // the look of a real print: a soft shadow round the edge, a thin line, and light across the glass
 const gloss=(x,W,H)=>{
   let g=x.createRadialGradient(W/2,H*.45,W*.3,W/2,H/2,Math.max(W,H)*.75);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(20,10,0,.3)');x.fillStyle=g;x.fillRect(0,0,W,H);
-  g=x.createLinearGradient(0,0,W,H*.8);g.addColorStop(.1,'rgba(255,255,255,.16)');g.addColorStop(.33,'rgba(255,255,255,.04)');g.addColorStop(.335,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,W,H);
+  g=x.createLinearGradient(0,0,W,H*.8);
+  g.addColorStop(.1,'rgba(255,255,255,.16)');
+  g.addColorStop(.33,'rgba(255,255,255,.04)');
+  g.addColorStop(.335,'rgba(255,255,255,0)');
+  x.fillStyle=g;
+  x.fillRect(0,0,W,H);
   x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=W*.006;x.strokeRect(W*.025,W*.025,W*.95,H-W*.05)
 };
 const ad=(at,w,h,ry,draw,px=720)=>({at,w,h,ry,px:[px,Math.round(px*h/w)],draw:(x,W,H)=>{x.save();x.wide=W*(w>1.5?.92:.87);draw(x,W,H);x.wide=0;x.restore();gloss(x,W,H)}});
@@ -28,17 +33,49 @@ function house(x,X,Y,s,wall='#f3e6cd',roof='#b8492f'){ // X, Y: the middle of th
   x.fillStyle='#8d4a38';x.fillRect(X+s*.22,Y-s*1.02,s*.13,s*.3);
   poly(x,roof,[X-s*.62,Y-s*.53],[X,Y-s*1.05],[X+s*.62,Y-s*.53]);poly(x,'rgba(0,0,0,.18)',[X,Y-s*1.05],[X+s*.62,Y-s*.53],[X+s*.1,Y-s*.53]);
   x.fillStyle='#5a3f26';x.fillRect(X-s*.1,Y-s*.36,s*.2,s*.37);blob(x,'#e0b13c',X+s*.06,Y-s*.16,s*.018,s*.018);
-  for(const q of[-1,1]){x.fillStyle='#fff';x.fillRect(X+q*s*.32-s*.115,Y-s*.42,s*.23,s*.22);x.fillStyle=lit(x,'#8fc7dc','#d8f0f5',0,Y-s*.4,0,Y-s*.2);x.fillRect(X+q*s*.32-s*.095,Y-s*.4,s*.19,s*.18);x.fillStyle='#fff';x.fillRect(X+q*s*.32-s*.008,Y-s*.4,s*.016,s*.18)}
+  for(const q of[-1,1]){
+    x.fillStyle='#fff';
+    x.fillRect(X+q*s*.32-s*.115,Y-s*.42,s*.23,s*.22);
+    x.fillStyle=lit(x,'#8fc7dc','#d8f0f5',0,Y-s*.4,0,Y-s*.2);
+    x.fillRect(X+q*s*.32-s*.095,Y-s*.4,s*.19,s*.18);
+    x.fillStyle='#fff';
+    x.fillRect(X+q*s*.32-s*.008,Y-s*.4,s*.016,s*.18)
+  }
 }
 function face(x,X,Y,s,o={}){ // somebody who has been told to smile
   poly(x,o.suit||'#38424c',[X-s*1.25,Y+s*2.4],[X-s*1.05,Y+s*1.35],[X-s*.35,Y+s*1.05],[X+s*.35,Y+s*1.05],[X+s*1.05,Y+s*1.35],[X+s*1.25,Y+s*2.4]);
   poly(x,'#fff',[X-s*.32,Y+s*1.02],[X+s*.32,Y+s*1.02],[X,Y+s*2]);poly(x,o.tie||'#b3261e',[X-s*.1,Y+s*1.12],[X+s*.1,Y+s*1.12],[X+s*.13,Y+s*1.95],[X,Y+s*2.1],[X-s*.13,Y+s*1.95]);
   x.fillStyle='#c78f70';x.fillRect(X-s*.26,Y+s*.7,s*.52,s*.42);
   const g=x.createRadialGradient(X-s*.25,Y-s*.2,s*.1,X,Y,s*1.15);g.addColorStop(0,'#f0c3a3');g.addColorStop(1,'#c98d6b');x.fillStyle=g;x.beginPath();x.ellipse(X,Y,s*.72,s*.95,0,0,TAU);x.fill();
-  both(q=>{blob(x,'#cf9676',X+q*s*.72,Y+s*.02,s*.12,s*.2);blob(x,'#fff',X+q*s*.28,Y-s*.1,s*.15,s*.095);blob(x,'#33506b',X+q*s*.28+s*.02,Y-s*.1,s*.062,s*.075);blob(x,'#111',X+q*s*.28+s*.02,Y-s*.1,s*.03,s*.036);x.strokeStyle=o.hair||'#e9e6df';x.lineWidth=s*.075;x.lineCap='round';x.beginPath();x.moveTo(X+q*s*.14,Y-s*.3);x.lineTo(X+q*s*.42,Y-s*.33);x.stroke()});
+  both(q=>{
+    blob(x,'#cf9676',X+q*s*.72,Y+s*.02,s*.12,s*.2);
+    blob(x,'#fff',X+q*s*.28,Y-s*.1,s*.15,s*.095);
+    blob(x,'#33506b',X+q*s*.28+s*.02,Y-s*.1,s*.062,s*.075);
+    blob(x,'#111',X+q*s*.28+s*.02,Y-s*.1,s*.03,s*.036);
+    x.strokeStyle=o.hair||'#e9e6df';
+    x.lineWidth=s*.075;
+    x.lineCap='round';
+    x.beginPath();
+    x.moveTo(X+q*s*.14,Y-s*.3);
+    x.lineTo(X+q*s*.42,Y-s*.33);
+    x.stroke()
+  });
   x.strokeStyle='#b57857';x.lineWidth=s*.05;x.beginPath();x.moveTo(X,Y-s*.02);x.lineTo(X-s*.08,Y+s*.22);x.lineTo(X+s*.05,Y+s*.24);x.stroke();
-  x.fillStyle='#fff';x.beginPath();x.moveTo(X-s*.34,Y+s*.42);x.quadraticCurveTo(X,Y+s*.5,X+s*.34,Y+s*.42);x.quadraticCurveTo(X,Y+s*.86,X-s*.34,Y+s*.42);x.fill();x.strokeStyle='#a4513f';x.lineWidth=s*.03;x.stroke();
-  x.fillStyle=o.hair||'#e9e6df';x.beginPath();x.moveTo(X-s*.76,Y-s*.05);x.bezierCurveTo(X-s*.95,Y-s*1.25,X+s*.95,Y-s*1.35,X+s*.76,Y-s*.05);x.bezierCurveTo(X+s*.62,Y-s*.75,X-s*.1,Y-s*.5,X-s*.76,Y-s*.05);x.fill()
+  x.fillStyle='#fff';
+  x.beginPath();
+  x.moveTo(X-s*.34,Y+s*.42);
+  x.quadraticCurveTo(X,Y+s*.5,X+s*.34,Y+s*.42);
+  x.quadraticCurveTo(X,Y+s*.86,X-s*.34,Y+s*.42);
+  x.fill();
+  x.strokeStyle='#a4513f';
+  x.lineWidth=s*.03;
+  x.stroke();
+  x.fillStyle=o.hair||'#e9e6df';
+  x.beginPath();
+  x.moveTo(X-s*.76,Y-s*.05);
+  x.bezierCurveTo(X-s*.95,Y-s*1.25,X+s*.95,Y-s*1.35,X+s*.76,Y-s*.05);
+  x.bezierCurveTo(X+s*.62,Y-s*.75,X-s*.1,Y-s*.5,X-s*.76,Y-s*.05);
+  x.fill()
 }
 const hills=(x,W,H,y)=>{blob(x,'#8db96a',W*.2,H*(y+.2),W*.6,H*.22);blob(x,'#79a858',W*.85,H*(y+.2),W*.6,H*.19);x.fillStyle='#79a858';x.fillRect(0,H*(y+.12),W,H)};
 // your savings: bundles of notes with a paper band. The top ones have a picture on them (bills)
@@ -121,7 +158,9 @@ function rooms(k){
     k.st([s*.11,.9,FRONT-.13],[s*.11,1.5,FRONT-.13],.02,BRASS,12);rb(k,.2,2.95,.12,.02,s*1.26,0,FRONT-.05,MOLD)
   });
   rb(k,3,.2,.2,.03,0,2.8,FRONT-.08,MOLD);
-  k.cy(.62,.62,.04,0,3.62,FRONT-.02,'#d9edf2',.4,40,PI/2);k.to(.64,.06,0,3.62,FRONT-.04,WOOD,0,0);for(let i=0;i<4;i++)k.st([S(i*PI/4)*.6,3.62+C(i*PI/4)*.6,FRONT-.05],[-S(i*PI/4)*.6,3.62-C(i*PI/4)*.6,FRONT-.05],.015,WOOD,8);
+  k.cy(.62,.62,.04,0,3.62,FRONT-.02,'#d9edf2',.4,40,PI/2);
+  k.to(.64,.06,0,3.62,FRONT-.04,WOOD,0,0);
+  for(let i=0;i<4;i++)k.st([S(i*PI/4)*.6,3.62+C(i*PI/4)*.6,FRONT-.05],[-S(i*PI/4)*.6,3.62-C(i*PI/4)*.6,FRONT-.05],.015,WOOD,8);
   // the counter: wood below, a thick marble top, and glass with a gap to push money through
   rb(k,X*2-.02,H-.06,.62,.02,0,0,TILL,WOOD,0,0,29);
   for(let i=0;i<9;i++)rb(k,.94,.68,.03,.02,-4.4+i*1.1,.2,TILL+.31,'#8c6140',0,0,29);
@@ -132,12 +171,26 @@ function rooms(k){
   k.bx(X*2,.07,.07,0,H+1.06,TILL-.12,BRASS,.06,0,0,0,0);
   for(const[a,b]of[[-X,-3.52],[-3.48,-2.02],[-1.98,-.52],[.52,1.98],[2.02,3.48],[3.52,X]])k.gl(new T.PlaneGeometry(b-a,1),k.m((a+b)/2,H+.53,TILL-.12));
   // window by window: closed, closed, an app, closed
-  for(const x of[-2.75,2.75,4.25]){k.bx(1.42,.95,.01,x,H+.53,TILL-.17,'#d8c9a4',.05,0,0,0,17);for(let i=0;i<9;i++)k.bx(1.42,.006,.014,x,H+.1+i*.105,TILL-.168,'#b9a77c',0,0,0,0,17);k.cy(.03,.03,1.42,x,H+.99,TILL-.18,WOOD,0,12,0,0,PI/2)}
+  for(const x of[-2.75,2.75,4.25]){
+    k.bx(1.42,.95,.01,x,H+.53,TILL-.17,'#d8c9a4',.05,0,0,0,17);
+    for(let i=0;i<9;i++)k.bx(1.42,.006,.014,x,H+.1+i*.105,TILL-.168,'#b9a77c',0,0,0,0,17);
+    k.cy(.03,.03,1.42,x,H+.99,TILL-.18,WOOD,0,12,0,0,PI/2)
+  }
   k.at(1.45,H,TILL+.12,.1,()=>{rb(k,.44,.02,.14,.01,0,0,0,DARK);k.bx(.42,.16,.02,0,.1,0,DARK)});
   k.at(1.02,H,TILL-.3,PI+.5,()=>screen(k,0,0,0,0,.42,.27));
   // behind the counter: a machine that counts, drawers that lock, and a calculator as big as a face
-  k.at(-1.05,H,TILL-.24,.2,()=>{rb(k,.3,.24,.26,.03,0,0,0,'#d2d6d3');rb(k,.24,.03,.16,.01,0,.24,-.02,DARK,0,-.3);k.bx(.12,.045,.01,.05,.16,.132,'#142a1c');k.bx(.09,.02,.004,.05,.16,.139,'#7dff9a',1);both(s=>k.bx(.02,.09,.12,s*.1,.05,.14,STEEL))});
-  for(let i=0;i<9;i++)k.at(-4.4+i*1.1,0,BACK+.28,0,()=>{if(Math.abs(-4.4+i*1.1)<1.4)return;rb(k,1.04,1.15,.5,.015,0,0,0,'#5f7a70');for(let j=0;j<4;j++){rb(k,.94,.24,.02,.008,0,.05+j*.27,.25,'#6d8a80');k.bx(.16,.02,.03,0,.17+j*.27,.275,BRASS,0,0,0,0,2)}});
+  k.at(-1.05,H,TILL-.24,.2,()=>{
+    rb(k,.3,.24,.26,.03,0,0,0,'#d2d6d3');
+    rb(k,.24,.03,.16,.01,0,.24,-.02,DARK,0,-.3);
+    k.bx(.12,.045,.01,.05,.16,.132,'#142a1c');
+    k.bx(.09,.02,.004,.05,.16,.139,'#7dff9a',1);
+    both(s=>k.bx(.02,.09,.12,s*.1,.05,.14,STEEL))
+  });
+  for(let i=0;i<9;i++)k.at(-4.4+i*1.1,0,BACK+.28,0,()=>{
+    if(Math.abs(-4.4+i*1.1)<1.4)return;
+    rb(k,1.04,1.15,.5,.015,0,0,0,'#5f7a70');
+    for(let j=0;j<4;j++){rb(k,.94,.24,.02,.008,0,.05+j*.27,.25,'#6d8a80');k.bx(.16,.02,.03,0,.17+j*.27,.275,BRASS,0,0,0,0,2)}
+  });
   // the vault: a round steel door, open a hand's width
   k.at(0,1.5,BACK+.04,0,()=>{
     k.cy(1.12,1.18,.1,0,0,0,'#7f898c',0,56,PI/2);
@@ -167,7 +220,12 @@ function rooms(k){
     for(let i=0;i<4;i++)k.bx(.21,.008,.28,-.28+i*.018,.426+i*.0085,.02*(i%2),['#b85a4a','#4d7d8f','#d9b45a','#e8e4da'][i],0,.25*i-.3,0,0,21);
     k.la([[0,0],[.05,0],[.09,.07],[.085,.07],[.045,.01],[0,.01]],.3,.42,.03,'#e8e4da',0,24)
   });
-  k.at(-4.6,0,4.72,0,()=>{k.cy(.15,.17,.03,0,.015,0,BRASS,0,28);k.st([0,.03,0],[0,1.5,0],.014,BRASS,12);k.la([[.1,1.78],[.2,1.45],[.19,1.45],[.09,1.77]],0,0,0,'#ffe9bd',.9,32);k.sp(.045,0,1.52,0,'#fff3d0',1,1,1.2,1,14)});
+  k.at(-4.6,0,4.72,0,()=>{
+    k.cy(.15,.17,.03,0,.015,0,BRASS,0,28);
+    k.st([0,.03,0],[0,1.5,0],.014,BRASS,12);
+    k.la([[.1,1.78],[.2,1.45],[.19,1.45],[.09,1.77]],0,0,0,'#ffe9bd',.9,32);
+    k.sp(.045,0,1.52,0,'#fff3d0',1,1,1.2,1,14)
+  });
   // on the right they lend: a big chair for the bank, two very small ones for you
   k.at(3.9,0,3,-PI/2,()=>{
     rb(k,1.7,.05,.8,.02,0,.74,0,'#5d3c25',0,0,29);k.bx(1.56,.006,.64,0,.794,0,GREEN,0,0,0,0,17);both(s=>rb(k,.42,.72,.72,.015,s*.6,.02,0,WOOD,0,0,29));k.bx(.8,.5,.03,0,.48,.32,'#8c6140',0,0,0,0,29);
@@ -181,7 +239,12 @@ function rooms(k){
   k.at(X-.3,0,5.65,-PI/2,()=>{
     rb(k,.86,1.95,.6,.05,0,0,0,'#40665b',0,0,21);rb(k,.8,.34,.06,.02,0,1.56,.3,BRASS);
     rb(k,.68,.52,.05,.02,0,.98,.3,DARK);
-    k.at(0,.84,.36,0,()=>{rb(k,.7,.05,.2,.02,0,0,0,STEEL,0,.12,2);for(let i=0;i<12;i++)k.bx(.034,.014,.028,-.18+(i%3)*.045,.062-(i/3|0)*.0045,-.055+(i/3|0)*.036,i==11?'#3b8a5a':i==9?'#c0463a':PAPER,0,0,.12);k.bx(.14,.03,.012,.16,.09,-.03,DARK);k.bx(.11,.008,.016,.16,.092,-.025,'#7dff9a',1)});
+    k.at(0,.84,.36,0,()=>{
+      rb(k,.7,.05,.2,.02,0,0,0,STEEL,0,.12,2);
+      for(let i=0;i<12;i++)k.bx(.034,.014,.028,-.18+(i%3)*.045,.062-(i/3|0)*.0045,-.055+(i/3|0)*.036,i==11?'#3b8a5a':i==9?'#c0463a':PAPER,0,0,.12);
+      k.bx(.14,.03,.012,.16,.09,-.03,DARK);
+      k.bx(.11,.008,.016,.16,.092,-.025,'#7dff9a',1)
+    });
     k.bx(.34,.05,.03,0,.6,.3,DARK);rb(k,.4,.02,.1,.01,0,.56,.33,STEEL,0,0,2)
   });
   // everybody's savings, in one place: a pig, gold, on a plinth
@@ -191,7 +254,11 @@ function rooms(k){
       const G='#e0ae3e';
       k.sp(.4,0,0,0,G,.08,.92,.9,1.12,36);
       k.cy(.13,.15,.16,0,.02,.46,G,.08,28,PI/2);k.cy(.13,.13,.012,0,.02,.545,'#f0c763',.08,28,PI/2);both(s=>k.sp(.024,s*.05,.02,.552,'#7d5a18',0,.8,1.3,.5,12));
-      both(s=>{for(const z of[-.24,.22]){k.sp(.13,s*.185,-.19,z,G,.08,1,1.05,1.1,22);k.cy(.1,.078,.4,s*.19,-.36,z,G,.08,22);k.cy(.082,.084,.05,s*.19,-.535,z,'#b98a2c',.05,22)}k.sp(.028,s*.16,.14,.37,'#2a1d0a',0,1,1,1,14);k.sp(.1,s*.17,.3,.2,G,.08,.95,1.25,.45,20,.25,s*.3)});
+      both(s=>{
+        for(const z of[-.24,.22]){k.sp(.13,s*.185,-.19,z,G,.08,1,1.05,1.1,22);k.cy(.1,.078,.4,s*.19,-.36,z,G,.08,22);k.cy(.082,.084,.05,s*.19,-.535,z,'#b98a2c',.05,22)}
+        k.sp(.028,s*.16,.14,.37,'#2a1d0a',0,1,1,1,14);
+        k.sp(.1,s*.17,.3,.2,G,.08,.95,1.25,.45,20,.25,s*.3)
+      });
       k.bx(.05,.012,.2,0,.358,-.02,'#3a2708');k.pipe([[0,.05,-.44],[.05,.12,-.5],[0,.18,-.52],[-.05,.12,-.52],[.01,.08,-.55]],.02,G)
     });
     // a coin that never quite goes in
@@ -292,7 +359,13 @@ const pictures={
     x.strokeStyle='rgba(90,63,38,.12)';x.lineWidth=2;for(let i=1;i<30;i++){x.beginPath();x.moveTo(X0-s*.5+i*s/30,Y-s*.55);x.lineTo(X0-s*.5+i*s/30,Y);x.stroke()}
     poly(x,'#a88455',[X0-s*.5,Y-s*.55],[X0-s*.64,Y-s*.76],[X0-s*.1,Y-s*.7],[X0,Y-s*.55]);poly(x,'#96744a',[X0+s*.5,Y-s*.55],[X0+s*.66,Y-s*.72],[X0+s*.12,Y-s*.72],[X0,Y-s*.55]);
     x.fillStyle='rgba(235,220,180,.75)';x.fillRect(X0-s*.04,Y-s*.55,s*.08,s*.2);
-    x.fillStyle='#4a2f1a';x.fillRect(X0+s*.12,Y-s*.32,s*.17,s*.33);x.fillStyle='#fff6d8';x.fillRect(X0-s*.36,Y-s*.32,s*.2,s*.16);x.strokeStyle='#4a2f1a';x.lineWidth=s*.012;x.strokeRect(X0-s*.36,Y-s*.32,s*.2,s*.16);
+    x.fillStyle='#4a2f1a';
+    x.fillRect(X0+s*.12,Y-s*.32,s*.17,s*.33);
+    x.fillStyle='#fff6d8';
+    x.fillRect(X0-s*.36,Y-s*.32,s*.2,s*.16);
+    x.strokeStyle='#4a2f1a';
+    x.lineWidth=s*.012;
+    x.strokeRect(X0-s*.36,Y-s*.32,s*.2,s*.16);
     text(x,'THIS SIDE UP  ↑',X0-s*.2,Y-s*.06,s*.075,'#5a3f26',800);text(x,'FRAGILE',X0-s*.24,Y-s*.4,s*.075,'#b3261e',800);
     text(x,'STARTER HOMES',W*.05,H2*.19,H2*.12,'#23404f',800,'left');text(x,'from $900,000',W*.05,H2*.32,H2*.092,'#b3261e',800,'left');
     ['Cozy.','Airy.','Recyclable.'].forEach((q,i)=>text(x,q,W*.05,H2*(.45+i*.085),H2*.062,'#23404f',600,'left'));
@@ -311,18 +384,69 @@ const pictures={
     x.fillRect(0,H2*.78,W,H2*.22);
     text(x,'Priced to sell. By noon.',W/2,H2*.92,H2*.1,'#ffd27a',700)
   },900),
-  app:{at:[-2.75,H+.53,TILL-.158],w:.95,h:.6,px:[760,480],draw:(x,W,H2)=>{sky(x,W,H2,'#ffffff','#dcebf0');text(x,'THIS WINDOW',W*.62,H2*.27,H2*.13,'#23404f',800);text(x,'IS NOW AN APP!',W*.62,H2*.43,H2*.12,'#2d7f86',800);text(x,'The app is down.',W*.62,H2*.62,H2*.09,'#b3261e',600);text(x,'Please visit a window.',W*.62,H2*.75,H2*.08,'#23404f',500);x.fillStyle='#1c2226';rr(x,W*.07,H2*.14,W*.2,H2*.72,W*.03);x.fillStyle='#9fd3e0';x.fillRect(W*.085,H2*.21,W*.17,H2*.56);text(x,':(',W*.17,H2*.55,H2*.2,'#23404f',800)}},
-  vip:{at:[2.75,H+.53,TILL-.158],w:.95,h:.6,px:[760,480],draw:(x,W,H2)=>{sky(x,W,H2,'#2a2320','#120d0b');x.strokeStyle='#d8b04e';x.lineWidth=W*.012;x.strokeRect(W*.04,H2*.07,W*.92,H2*.86);text(x,'EXPRESS LANE',W/2,H2*.36,H2*.17,'#ffd98a',800);text(x,'Balances over',W/2,H2*.56,H2*.1,'#e8dcc0',500);text(x,'$10,000,000 only',W/2,H2*.72,H2*.12,'#ffd98a',700)}},
-  small:{at:[3.485,1.0,3],w:.62,h:.2,ry:-PI/2,px:[620,200],draw:(x,W,H2)=>{x.fillStyle='#2f5a4c';x.fillRect(0,0,W,H2);text(x,'LOANS',W/2,H2*.5,H2*.42,'#ffd27a',800);text(x,'Please have a (small) seat',W/2,H2*.83,H2*.2,'#f4efe2',500)}},
-  atm:{at:[X-.632,1.24,5.65],w:.62,h:.46,ry:-PI/2,px:[620,460],draw:(x,W,H2)=>{sky(x,W,H2,'#1b4a7a','#0c2440');text(x,'Take out YOUR money?',W/2,H2*.18,H2*.11,'#fff',700);[['Withdrawal fee','$7.50'],['Fee for being a fee','$3.00'],['Fee for reading this','$1.25']].forEach(([a,b],i)=>{text(x,a,W*.07,H2*(.36+i*.13),H2*.085,'#cfe3f4',500,'left');text(x,b,W*.93,H2*(.36+i*.13),H2*.09,'#ffd27a',700,'right')});x.fillStyle='#3b8a5a';rr(x,W*.06,H2*.74,W*.4,H2*.17,12);x.fillStyle='#3b8a5a';rr(x,W*.54,H2*.74,W*.4,H2*.17,12);text(x,'YES',W*.26,H2*.86,H2*.1,'#fff',800);text(x,'ALSO YES',W*.74,H2*.86,H2*.1,'#fff',800)}},
+  app:{at:[-2.75,H+.53,TILL-.158],w:.95,h:.6,px:[760,480],draw:(x,W,H2)=>{
+    sky(x,W,H2,'#ffffff','#dcebf0');
+    text(x,'THIS WINDOW',W*.62,H2*.27,H2*.13,'#23404f',800);
+    text(x,'IS NOW AN APP!',W*.62,H2*.43,H2*.12,'#2d7f86',800);
+    text(x,'The app is down.',W*.62,H2*.62,H2*.09,'#b3261e',600);
+    text(x,'Please visit a window.',W*.62,H2*.75,H2*.08,'#23404f',500);
+    x.fillStyle='#1c2226';
+    rr(x,W*.07,H2*.14,W*.2,H2*.72,W*.03);
+    x.fillStyle='#9fd3e0';
+    x.fillRect(W*.085,H2*.21,W*.17,H2*.56);
+    text(x,':(',W*.17,H2*.55,H2*.2,'#23404f',800)
+  }},
+  vip:{at:[2.75,H+.53,TILL-.158],w:.95,h:.6,px:[760,480],draw:(x,W,H2)=>{
+    sky(x,W,H2,'#2a2320','#120d0b');
+    x.strokeStyle='#d8b04e';
+    x.lineWidth=W*.012;
+    x.strokeRect(W*.04,H2*.07,W*.92,H2*.86);
+    text(x,'EXPRESS LANE',W/2,H2*.36,H2*.17,'#ffd98a',800);
+    text(x,'Balances over',W/2,H2*.56,H2*.1,'#e8dcc0',500);
+    text(x,'$10,000,000 only',W/2,H2*.72,H2*.12,'#ffd98a',700)
+  }},
+  small:{at:[3.485,1.0,3],w:.62,h:.2,ry:-PI/2,px:[620,200],draw:(x,W,H2)=>{
+    x.fillStyle='#2f5a4c';
+    x.fillRect(0,0,W,H2);
+    text(x,'LOANS',W/2,H2*.5,H2*.42,'#ffd27a',800);
+    text(x,'Please have a (small) seat',W/2,H2*.83,H2*.2,'#f4efe2',500)
+  }},
+  atm:{at:[X-.632,1.24,5.65],w:.62,h:.46,ry:-PI/2,px:[620,460],draw:(x,W,H2)=>{
+    sky(x,W,H2,'#1b4a7a','#0c2440');
+    text(x,'Take out YOUR money?',W/2,H2*.18,H2*.11,'#fff',700);
+    [['Withdrawal fee','$7.50'],['Fee for being a fee','$3.00'],['Fee for reading this','$1.25']].forEach(([a,b],i)=>{
+      text(x,a,W*.07,H2*(.36+i*.13),H2*.085,'#cfe3f4',500,'left');
+      text(x,b,W*.93,H2*(.36+i*.13),H2*.09,'#ffd27a',700,'right')
+    });
+    x.fillStyle='#3b8a5a';
+    rr(x,W*.06,H2*.74,W*.4,H2*.17,12);
+    x.fillStyle='#3b8a5a';
+    rr(x,W*.54,H2*.74,W*.4,H2*.17,12);
+    text(x,'YES',W*.26,H2*.86,H2*.1,'#fff',800);
+    text(x,'ALSO YES',W*.74,H2*.86,H2*.1,'#fff',800)
+  }},
   atmtop:{at:[X-.632,1.73,5.65],w:.74,h:.27,ry:-PI/2,px:[740,270],draw:(x,W,H2)=>{x.fillStyle='#23404f';x.fillRect(0,0,W,H2);text(x,'CASH-ISH',W/2,H2*.66,H2*.52,'#ffd27a',800)}},
-  pig:{at:[-3.5+S(.75)*.389,.44,6+C(.75)*.389],w:.48,h:.17,ry:.75,px:[480,170],draw:(x,W,H2)=>{x.fillStyle=lit(x,'#e3c06a','#b98a2c',0,0,W,H2);x.fillRect(0,0,W,H2);text(x,'Please do not feed the pig.',W/2,H2*.43,H2*.2,'#3a2708',700);text(x,'The pig is fees.',W/2,H2*.78,H2*.24,'#3a2708',800)}},
+  pig:{at:[-3.5+S(.75)*.389,.44,6+C(.75)*.389],w:.48,h:.17,ry:.75,px:[480,170],draw:(x,W,H2)=>{
+    x.fillStyle=lit(x,'#e3c06a','#b98a2c',0,0,W,H2);
+    x.fillRect(0,0,W,H2);
+    text(x,'Please do not feed the pig.',W/2,H2*.43,H2*.2,'#3a2708',700);
+    text(x,'The pig is fees.',W/2,H2*.78,H2*.24,'#3a2708',800)
+  }},
   fees:{at:[-1.34,H+.215,TILL+.128],w:.42,h:.36,ry:.12,px:[504,432],draw:(x,W,H2)=>{
     x.fillStyle='#f6f3ea';x.fillRect(0,0,W,H2);x.fillStyle='#2f5a4c';x.fillRect(0,0,W,H2*.2);
     text(x,'OUR SIMPLE FEES',W/2,H2*.145,H2*.11,'#fff',700);
-    [['Having money','$4'],['Not having money','$35'],['Asking about fees','$12'],['This sign','$2']].forEach(([a,b],i)=>{const y=H2*(.35+i*.165);text(x,a,W*.06,y,H2*.098,'#23303a',500,'left',W*.64);text(x,b,W*.94,y,H2*.108,'#b3261e',700,'right')})
+    [['Having money','$4'],['Not having money','$35'],['Asking about fees','$12'],['This sign','$2']].forEach(([a,b],i)=>{
+      const y=H2*(.35+i*.165);
+      text(x,a,W*.06,y,H2*.098,'#23303a',500,'left',W*.64);
+      text(x,b,W*.94,y,H2*.108,'#b3261e',700,'right')
+    })
   }},
-  shut:{at:[1.45,H+.1,TILL+.133],w:.4,h:.14,ry:.1,px:[400,140],draw:(x,W,H2)=>{x.fillStyle='#f2efe6';x.fillRect(0,0,W,H2);text(x,'NEXT WINDOW',W/2,H2*.45,H2*.32,'#23303a',700);text(x,'(closed since 2008)',W/2,H2*.8,H2*.24,'#6a7378',500)}},
+  shut:{at:[1.45,H+.1,TILL+.133],w:.4,h:.14,ry:.1,px:[400,140],draw:(x,W,H2)=>{
+    x.fillStyle='#f2efe6';
+    x.fillRect(0,0,W,H2);
+    text(x,'NEXT WINDOW',W/2,H2*.45,H2*.32,'#23303a',700);
+    text(x,'(closed since 2008)',W/2,H2*.8,H2*.24,'#6a7378',500)
+  }},
   ...bills('bill')
 };
 const ADS=['ad','loan','listed']; // the big ones, in a frame: only the rate and the prices, no jokes about generations (Tyler, Dec 30 2026)

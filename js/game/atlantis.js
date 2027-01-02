@@ -337,7 +337,12 @@ function fishStep(dt,t){
 }
 
 /* ---------- everything that grows there ---------- */
-const beds=[],leafG=(L,w,cu)=>{const q=new T.PlaneGeometry(w,L,2,5),p=q.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i)/L+.5,x=p.getX(i);p.setXYZ(i,x*Math.sin(Math.min(1,y*.9+.1)*PI),y*L,y*y*L*cu)}q.computeVertexNormals();return q};
+const beds=[],leafG=(L,w,cu)=>{
+  const q=new T.PlaneGeometry(w,L,2,5),p=q.attributes.position;
+  for(let i=0;i<p.count;i++){const y=p.getY(i)/L+.5,x=p.getX(i);p.setXYZ(i,x*Math.sin(Math.min(1,y*.9+.1)*PI),y*L,y*y*L*cu)}
+  q.computeVertexNormals();
+  return q
+};
 const KINDS={
   // weed that hangs over an edge
   vine:{sway:.012,see:80,mk(k){
@@ -355,8 +360,22 @@ const KINDS={
     }
   }},
   stag:{see:78,mk(k){CORALFORMS.stag(k,!coarse,2.4)}},
-  fanc:{sway:.03,see:78,mk(k){const f=(x,y,a,l,d)=>{const X=x+Math.sin(a)*l,Y=y+Math.cos(a)*l;k.st([x,y,Math.sin(x*3)*.05],[X,Y,Math.sin(X*3)*.05],.011+.012*d,'#ffffff',d>1?5:3,.1);if(d)for(const e of[-.5,0,.5])f(X,Y,a+e*(.85+hash(d,e)*.3),l*.72,d-1)};for(const a of[-.4,0,.4])f(0,0,a,.55,3)}},
-  gkelp:{sway:.0011,see:105,kind:'kelp',mk(k){for(let q=0;q<2;q++){const h=15+q*5,pt=y=>[q*.6+Math.sin(y*.35+q)*.5,y,Math.cos(y*.29+q*2)*.5];for(let i=0;i<6;i++)k.st(pt(i*h/6-.4),pt((i+1)*h/6),.055,'#8d8a45',5);const n=coarse?12:24;for(let i=0;i<n;i++){const y=1.4+(h-1.6)*i/n,b=i*2.4+q,p=pt(y);k.add(leafG(2.4-i/n,.5,.55),'#ffffff',.04,k.m(p[0]+Math.sin(b)*.12,y,p[2]+Math.cos(b)*.12,.8,b),26)}}}}
+  fanc:{sway:.03,see:78,mk(k){
+    const f=(x,y,a,l,d)=>{
+      const X=x+Math.sin(a)*l,Y=y+Math.cos(a)*l;
+      k.st([x,y,Math.sin(x*3)*.05],[X,Y,Math.sin(X*3)*.05],.011+.012*d,'#ffffff',d>1?5:3,.1);
+      if(d)for(const e of[-.5,0,.5])f(X,Y,a+e*(.85+hash(d,e)*.3),l*.72,d-1)
+    };
+    for(const a of[-.4,0,.4])f(0,0,a,.55,3)
+  }},
+  gkelp:{sway:.0011,see:105,kind:'kelp',mk(k){
+    for(let q=0;q<2;q++){
+      const h=15+q*5,pt=y=>[q*.6+Math.sin(y*.35+q)*.5,y,Math.cos(y*.29+q*2)*.5];
+      for(let i=0;i<6;i++)k.st(pt(i*h/6-.4),pt((i+1)*h/6),.055,'#8d8a45',5);
+      const n=coarse?12:24;
+      for(let i=0;i<n;i++){const y=1.4+(h-1.6)*i/n,b=i*2.4+q,p=pt(y);k.add(leafG(2.4-i/n,.5,.55),'#ffffff',.04,k.m(p[0]+Math.sin(b)*.12,y,p[2]+Math.cos(b)*.12,.8,b),26)}
+    }
+  }}
 };
 const plantM={},UP=new T.Vector3(0,1,0),leanTo=new T.Vector3,turned=new T.Quaternion;
 // where a plant stands and how it leans; i only varies the lean

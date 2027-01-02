@@ -7,7 +7,7 @@
    - The rest is made in the main menu and the pause menu, one at a time, never while you play.
    - A picture older than half a day is made again while the game is paused, so a changed piece gets its new look. Until then the old one
      shows.
-   Whatever is still missing when a page opens is made on the spot, as before (nextPic in base.js). */
+   Whatever is still missing when a page opens is made on the spot, as before (nextPic in buildlist.js). */
 const PIECEPICS=(()=>{
   const KEEP='reefstead-pics',OLD=12*36e5,old=new Set,made=new Set,dead=new Set;
   let shelf=null,timer=0;

@@ -1,0 +1,78 @@
+/* Controllers, hints with buttons in them, the Controls page and the size of the subtitles
+   (js/game/padui.js, keyhints.js, controlpage.js, subtitles.js) */
+
+/* ---- buttons of a controller ---- */
+.pk{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;position:relative;top:-.08em;box-sizing:border-box;height:1.5em;min-width:1.5em;margin:0 .12em;
+  font:700 .86em/1 Saira,sans-serif;letter-spacing:0;text-shadow:none;color:#fff;background:#0e1f27;border-radius:.45em;box-shadow:inset 0 0 0 .09em #d5e6e8,0 .1em .3em #0008}
+.pk.wide{padding:0 .42em}
+.pk.face{border-radius:50%}
+.pk svg{width:1.02em;height:1.02em;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.pk.bare{background:none;box-shadow:none}
+.pk.bare svg{width:1.7em;height:1.7em;fill:#0e1f27;stroke:#d5e6e8;stroke-width:1.5}
+.pk.pad4 svg,.pk svg.pad4{stroke-width:1.6}
+.pk .f{fill:#fff;stroke:none}
+.pk.stick{width:1.7em}
+.pk.stick .f{fill:#35535e}
+.pk.stick i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:.82em}
+.pk.stick u{position:absolute;left:50%;top:-.28em;transform:translateX(-50%);border:solid transparent;border-width:.32em .3em 0;border-top-color:#fff}
+.pk.xbox.kA{color:#9be36b}.pk.xbox.kB{color:#ff8a7c}.pk.xbox.kX{color:#7cc4ff}.pk.xbox.kY{color:#ffd667}
+.pk.ps.kA{color:#9cc3ff}.pk.ps.kB{color:#ff9a92}.pk.ps.kX{color:#f2a9d8}.pk.ps.kY{color:#7fe3bd}
+kbd.haspic{padding:0!important;background:none!important;box-shadow:none!important;min-width:0!important;font-size:15px!important}
+.keyed{display:contents}
+/* the bar with the quick slots: no numbers, but the two buttons that go along it */
+.pad #tools kbd:not(.haspic){display:none}
+.pad #tools .bag kbd{left:3px;top:3px}
+.pad :is(#version,#invN kbd){display:none!important}
+body.rekeyed :is(#bCrew,#bLog,#bMap)::before{content:attr(data-key)}body.pad :is(#bCrew,#bLog,#bMap)::before{display:none}
+.pad #tools .bag kbd .pk{font-size:13px}
+#tools .padat{box-shadow:inset 0 0 0 2px var(--gold),0 0 18px #f2cf8699!important}
+.pad,.pad *{cursor:none!important}
+
+/* ---- menus ---- */
+#padring{position:fixed;left:0;top:0;z-index:60;pointer-events:none;box-shadow:0 0 0 2.5px var(--lit),0 0 22px #5ff0dcb3,inset 0 0 14px #5ff0dc40;transition:transform .09s ease-out,width .09s,height .09s}
+#paddot{position:fixed;left:-13px;top:-13px;z-index:61;width:26px;height:26px;border-radius:50%;pointer-events:none;box-sizing:border-box;border:2.5px solid #fff;
+  background:radial-gradient(circle,#fff 0 2.5px,#5ff0dc33 3px);box-shadow:0 0 0 1.5px #04212c,0 0 16px #5ff0dc}
+#padfoot{position:fixed;left:10px;bottom:8px;z-index:59;display:flex;flex-wrap:wrap;gap:5px 15px;max-width:min(360px,30vw);padding:6px 11px;border-radius:14px;background:#04202bd9;pointer-events:none;color:#eefaf8;font-size:16px;font-weight:600;text-shadow:0 1px 6px #02141b,0 0 3px #02141b}
+#padfoot>span{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}#padfoot .pk{top:0}
+#padring[hidden],#paddot[hidden],#padfoot[hidden]{display:none}
+#padkeys{position:fixed;left:50%;bottom:54px;transform:translateX(-50%);z-index:58;display:grid;gap:7px;padding:12px;width:min(760px,94vw);box-sizing:border-box}
+#padkeys output{min-height:38px;padding:6px 14px;border-radius:10px;background:var(--well);font-size:21px;white-space:pre;overflow:hidden}
+#padkeys .r{display:flex;gap:7px;justify-content:center}
+#padkeys button{flex:1 1 0;max-width:72px;min-height:46px;padding:0;font-size:20px}
+#padkeys .r:last-child button{max-width:150px;font-size:17px}#padkeys .wide{flex:2!important;max-width:280px!important}
+
+/* ---- the Controls page ---- bare words on thin lines, like the rest of the pause menu */
+#menu:has(#mControls:not([hidden])) .side{flex-basis:860px}
+#mControls .kinds{display:flex;gap:26px;margin-bottom:10px}
+#menu #mControls .kinds button{position:relative;padding:6px 0 9px;font-size:20px;font-weight:600;color:var(--soft)}
+#menu #mControls .kinds [aria-pressed=true]{color:#fff}
+#mControls .kinds [aria-pressed=true]::after{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,var(--lit),#5ff0dc00);box-shadow:0 0 12px var(--lit)}
+#menu #mControls .told{min-height:44px}#menu #mControls .told.new{color:var(--gold)}
+#mControls [hidden]{display:none!important}
+#mControls .slide{display:grid;grid-template-columns:1.1fr 1fr 64px;align-items:center;min-height:46px;font-size:17px;border-bottom:1px solid #ffffff24}
+#mControls .slide{padding-right:38px}#mControls .slide b{text-align:right}
+#mControls .slide input{appearance:none;width:100%;min-width:0;height:44px;margin:0;background:none;cursor:pointer}
+#mControls .slide input::-webkit-slider-runnable-track{height:2px;background:linear-gradient(90deg,var(--lit),#5ff0dc59)}
+#mControls .slide input::-webkit-slider-thumb{appearance:none;width:16px;height:16px;margin-top:-7px;border-radius:50%;background:#fff;box-shadow:0 0 12px var(--lit)}
+#mControls .slide input::-moz-range-track{height:2px;background:linear-gradient(90deg,var(--lit),#5ff0dc59)}
+#mControls .slide input::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 12px var(--lit)}
+#mControls .binds{margin-top:20px;columns:2;column-gap:44px}
+#mControls .set{break-inside:avoid;margin-bottom:18px}
+#mControls .set:only-child{display:contents}
+#mControls h3{margin:0 0 4px;font-size:15px;font-weight:600;color:var(--gold)}
+#menu #mControls .bind{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:40px;font-size:16.5px;border-bottom:1px solid #ffffff1a;border-radius:0;break-inside:avoid;transition:border-color .18s}
+#menu #mControls .bind:is(:hover,:focus-visible){border-color:var(--lit)}
+#mControls kbd{min-width:30px;color:var(--ink);background:none;box-shadow:0 0 0 1px #ffffff66;text-shadow:none}
+#mControls .wait kbd{color:#04212c;background:var(--lit);box-shadow:0 0 18px #5ff0dc99;animation:padwait 1s ease-in-out infinite alternate}
+@keyframes padwait{to{opacity:.55}}
+@media(max-width:900px){#mControls .binds{columns:1}}
+@media(prefers-reduced-motion:reduce){#padring{transition:none}#mControls .wait kbd{animation:none}}
+
+/* ---- subtitles ---- */
+.sub-big #vox{font-size:22px;max-width:min(760px,calc(100vw - 24px))}.sub-big #ofSay{font-size:clamp(25px,2.7vw,32px)}.sub-big #vox b{font-size:15px}
+.sub-huge #vox{font-size:29px;max-width:min(960px,calc(100vw - 24px))}.sub-huge #ofSay{font-size:clamp(32px,3.5vw,42px);max-width:min(1050px,92vw)}.sub-huge #vox b{font-size:18px}
+.sub-off :is(#vox,#ofSay:not(.mind)){display:none}
+#help p .keyed{display:inline}#help span.pk{display:inline-flex;gap:0}#help p .pk{font-size:.86em}
+.pad #menu :focus-visible{outline:none!important}
+#menu #mControls .bind{padding-right:3px}
+body:has(#menu:not([hidden]) #mControls:not([hidden])) #version{display:none}

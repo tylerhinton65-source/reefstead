@@ -179,7 +179,10 @@ function mahi(hi,bull=true){
   },24);
   const back=edgeOf(B,1),under=edgeOf(B,-1),n=hi?34:14,m=hi?5:3;
   // from the top of the head to the tail, highest just behind the head
-  sail(k,n,m,u=>{const z=mix(.56,-.68,u);return[[0,back(z)-.02,z],[0,.82,-.58]]},u=>.05+.15*Math.pow(S(PI*Math.min(1,Math.pow(u,.6)*.88+.06)),.8)*(1-.35*u),(u,v)=>GREEN.clone().lerp(BLUE,.35+.5*v+.15*S(u*110)*(1-v)));
+  sail(k,n,m,u=>{
+    const z=mix(.56,-.68,u);
+    return[[0,back(z)-.02,z],[0,.82,-.58]]
+  },u=>.05+.15*Math.pow(S(PI*Math.min(1,Math.pow(u,.6)*.88+.06)),.8)*(1-.35*u),(u,v)=>GREEN.clone().lerp(BLUE,.35+.5*v+.15*S(u*110)*(1-v)));
   sail(k,hi?18:8,m,u=>{const z=mix(-.02,-.66,u);return[[0,under(z)+.015,z],[0,-.8,-.6]]},u=>.045+.07*Math.pow(1-u,3),(u,v)=>GOLD.clone().lerp(LIME,.5*v));
   // a deep fork of a tail
   for(const t of[-1,1])sail(k,hi?10:6,m,u=>{const z=mix(-.76,-.84,u);return[[0,t*.02,z],[0,t*(.72-.2*u),-.7-.1*u]]},u=>.46*Math.pow(1-u,.8)+.07,(u,v)=>GOLD.clone().lerp(LIME,.4*v));

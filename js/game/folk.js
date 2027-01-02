@@ -269,7 +269,9 @@ const look=w=>{
 };
 const looks={};
 const mVisor=new T.MeshStandardMaterial({color:0xcff6fb,transparent:true,opacity:.1,roughness:.03,metalness:.1,envMapIntensity:2.2,depthWrite:false});
-mVisor.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`float vf=1.-abs(dot(normalize(normal),normalize(vViewPosition)));diffuseColor.a=.03+.5*vf*vf*vf;\n#include <opaque_fragment>`)};
+mVisor.onBeforeCompile=s=>{
+  s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`float vf=1.-abs(dot(normalize(normal),normalize(vViewPosition)));diffuseColor.a=.03+.5*vf*vf*vf;\n#include <opaque_fragment>`)
+};
 // one of each look, for loading.js to prepare before the menu
 function spare(g){
   const n=g.attributes.position.count,q=g.clone();
@@ -475,7 +477,10 @@ function pose(c,dt,clock){
     r.hop=.05*Math.sin(t*1.1)*(1-go)
   }else if(p=='walk'&&go>.05){
     // one leg swings through with a bent knee while the other carries: heel first, then off the toes
-    const w=(c.stride||0)*3.9,f=Math.sin(w),g=Math.cos(w),leg=s=>{const a=w+(s>0?0:PI),x=Math.sin(a),v=Math.cos(a);return[-(.44*x+.06)*go,(.1+.74*Math.pow(Math.max(0,Math.cos(a+.45)),1.5)+.16*Math.max(0,-v)*Math.max(0,x))*go,(-.22*Math.max(0,x)*Math.max(0,x)+.3*Math.max(0,-Math.sin(a+.35))*Math.max(0,v+.55))*go]};
+    const w=(c.stride||0)*3.9,f=Math.sin(w),g=Math.cos(w),leg=s=>{
+      const a=w+(s>0?0:PI),x=Math.sin(a),v=Math.cos(a);
+      return[-(.44*x+.06)*go,(.1+.74*Math.pow(Math.max(0,Math.cos(a+.45)),1.5)+.16*Math.max(0,-v)*Math.max(0,x))*go,(-.22*Math.max(0,x)*Math.max(0,x)+.3*Math.max(0,-Math.sin(a+.35))*Math.max(0,v+.55))*go]
+    };
     [q.lL,q.kL,q.fL]=leg(1);[q.lR,q.kR,q.fR]=leg(-1);
     const m=FEEL.way(c);
     q.aL=(.38*m.swing*f+.05)*go;q.aR=(-.38*m.swing*f+.05)*go;
@@ -582,7 +587,20 @@ function pose(c,dt,clock){
   }else{
     // weight on one leg, then the other, and now and then something to do with the hands
     const m=FEEL.way(c),mate=FEEL.mate(c,clock),n=t*.09+c.i*.37,k=Math.floor(n),u=n-k,s=ss(.0,.1,u),side=mix(k%2?-1:1,k%2?1:-1,s),act=[0,1,0,2,0,3][((k+c.i*2)%6+6)%6],h=ss(.15,.24,u)*ss(.95,.86,u);
-    q.tilt=side*.05*m.sway;q.bz=-side*.085*m.sway;q.hz=side*.03;r.side=side*.022;q.bx+=m.slouch;q.hx-=m.slouch*.6;q.sL=.05+.03*side;q.sR=.05-.03*side;q.kL=.05+.13*Math.max(0,-side);q.kR=.05+.13*Math.max(0,side);q.lL=-q.kL*.55;q.lR=-q.kR*.55;q.fL=-q.kL*.45;q.fR=-q.kR*.45;
+    q.tilt=side*.05*m.sway;
+    q.bz=-side*.085*m.sway;
+    q.hz=side*.03;
+    r.side=side*.022;
+    q.bx+=m.slouch;
+    q.hx-=m.slouch*.6;
+    q.sL=.05+.03*side;
+    q.sR=.05-.03*side;
+    q.kL=.05+.13*Math.max(0,-side);
+    q.kR=.05+.13*Math.max(0,side);
+    q.lL=-q.kL*.55;
+    q.lR=-q.kR*.55;
+    q.fL=-q.kL*.45;
+    q.fR=-q.kR*.45;
     q.by=.05*side+.03*wob(t,.31);q.hy=.32*ss(-.2,.2,wob(t,.21,c.i))-.16;q.hx=.03+.04*wob(t,.27);
     q.aL+=.025*br;q.aR+=.025*br;
     const to=(o)=>{for(const m in o)q[m]=mix(q[m],o[m],h)};
@@ -608,7 +626,17 @@ function pose(c,dt,clock){
   if(near)c.hello=Math.max(c.hello||0,clock+40);
   // ready-made people have a wave of their own, in cast.js. Up and down again without a jump
   r.hi=c.wave>clock&&still?Math.min(1,(r.hi||0)+dt*2.6):Math.max(0,(r.hi||0)-dt*2.6);
-  if(c.wave>clock&&still&&!r.skin){const h=ss(0,.35,c.wave-clock);q.aR=mix(q.aR,-.35,h);q.oR=mix(q.oR,1.15,h);q.wR=mix(q.wR,-1.3,h);q.eR=mix(q.eR,-1.95,h);q.pR=0;q.gR=0;q.wR+=Math.sin(clock*9)*.3*h;q.hz+=.07*h}
+  if(c.wave>clock&&still&&!r.skin){
+    const h=ss(0,.35,c.wave-clock);
+    q.aR=mix(q.aR,-.35,h);
+    q.oR=mix(q.oR,1.15,h);
+    q.wR=mix(q.wR,-1.3,h);
+    q.eR=mix(q.eR,-1.95,h);
+    q.pR=0;
+    q.gR=0;
+    q.wR+=Math.sin(clock*9)*.3*h;
+    q.hz+=.07*h
+  }
   const a=r.a,k=a.up==null?1:Math.min(1,dt*quick);
   // the head turns to you, the eyes get there first
   if(near&&!['desk','cut','eat','run','curl','punch','wash','shop','crawl'].includes(p)&&!(p=='sit'&&(r.bowl.visible||r.mug.visible))){
@@ -644,7 +672,12 @@ function pose(c,dt,clock){
   const turn=angle(c.yaw-(r.yaw??c.yaw))/Math.max(dt,.001);
   r.yaw=c.yaw;
   r.turn=mix(r.turn||0,clamp(turn,-3,3),Math.min(1,dt*4));
-  if(r.wet)for(const e of['L','R']){const v=(a['l'+e]+a['k'+e]-(r['o'+e]??0))/Math.max(dt,.001);r['o'+e]=a['l'+e]+a['k'+e];r['f'+e]=mix(r['f'+e]||0,clamp(v*.16,-.55,.55),Math.min(1,dt*9));J['fin'+e].rotation.x=-r['f'+e]+.08}
+  if(r.wet)for(const e of['L','R']){
+    const v=(a['l'+e]+a['k'+e]-(r['o'+e]??0))/Math.max(dt,.001);
+    r['o'+e]=a['l'+e]+a['k'+e];
+    r['f'+e]=mix(r['f'+e]||0,clamp(v*.16,-.55,.55),Math.min(1,dt*9));
+    J['fin'+e].rotation.x=-r['f'+e]+.08
+  }
   J.tail.rotation.set(-a.hx*.5-(c.out?a.lean*.3:0)+.03*Math.sin(t*3.1)*(1+go),clamp(-r.turn*.12,-.3,.3)*.5,clamp(-r.turn*.1+a.by*.6,-.35,.35));
   blink(r,dt,c,at,near,clock);
   r.g.position.copy(c.p);

@@ -12,7 +12,14 @@ const use=(kit,s)=>{k=kit;small=!!s};
 const seg=n=>small?Math.max(5,Math.round(n*.55)):n;
 
 /* ---------- tools ---------- */
-const geom=(p,u,i,n)=>{const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.setIndex(i);if(n)g.setAttribute('normal',new T.Float32BufferAttribute(n,3));else g.computeVertexNormals();return g};
+const geom=(p,u,i,n)=>{
+  const g=new T.BufferGeometry;
+  g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+  g.setAttribute('uv',new T.Float32BufferAttribute(u,2));
+  g.setIndex(i);
+  if(n)g.setAttribute('normal',new T.Float32BufferAttribute(n,3));else g.computeVertexNormals();
+  return g
+};
 const tilt=(x,y,z,rx,ry,rz,f)=>{const o=k.o;k.o=o.clone().multiply(k.m(x,y,z,rx,ry,rz));f();k.o=o};
 const by=(m,f)=>{const o=k.o;k.o=o.clone().multiply(m);f();k.o=o};
 const put=(g,c,kd=54,x=0,y=0,z=0,rx=0,ry=0,rz=0,gl=0)=>k.add(g,c,gl,k.m(x,y,z,rx,ry,rz),kd);
@@ -336,7 +343,10 @@ function flyingBoat(){
     })
   }
   // a float under the good wing
-  tilt(-11.2,wy,.2,0,0,0,()=>{for(const z of[.4,-.6])pole([0,-.05,z],[.1,-1.6,z],.05,.05,FBLOW,6);loft([[1.7,.06],[1.2,.26],[.2,.36],[-1,.28],[-1.7,.05]].map(([z,q])=>Array.from({length:10},(_,i)=>{const a=i/10*TAU;return[.1+S(a)*q,-1.75+C(a)*q,z]})),skin,54)});
+  tilt(-11.2,wy,.2,0,0,0,()=>{
+    for(const z of[.4,-.6])pole([0,-.05,z],[.1,-1.6,z],.05,.05,FBLOW,6);
+    loft([[1.7,.06],[1.2,.26],[.2,.36],[-1,.28],[-1.7,.05]].map(([z,q])=>Array.from({length:10},(_,i)=>{const a=i/10*TAU;return[.1+S(a)*q,-1.75+C(a)*q,z]})),skin,54)
+  });
   // tail
   tilt(0,1.1,0,0,0,PI/2,()=>foil([[0,3.2,-8.2,.12],[1.3,2.3,-8.9,.11],[2.4,1.8,-9.3,.09],[3,.9,-9.8,.06]],FBTOP));
   for(const s of[-1,1])tilt(0,2.3,0,0,0,0,()=>foil([[s*.05,2.1,-8.7,.1],[s*3,1.6,-8.9,.09],[s*4.2,.8,-9.3,.06]],skin));
@@ -372,10 +382,18 @@ const inBoat=(x,y,z)=>{
 /* a little scout: two wings, one over the other, two open seats, and a float instead of wheels. y 0 is the middle of the body */
 function scout(o={}){
   const Y=new T.Color('#c9952f'),G=new T.Color('#8d9ba0'),tmp=new T.Color,cloth=(x,y,z)=>tmp.copy(Y).multiplyScalar(.82+.34*n3(x*1.3,3,z*1.3)),tin=(x,y,z)=>tmp.copy(G).multiplyScalar(.82+.34*n3(x*1.3,y*1.3,z*1.3)),m=small?10:18;
-  loft([[1.5,.62,.62,-.66],[.9,.64,.68,-.72],[-.4,.58,.72,-.68],[-1.8,.46,.66,-.52],[-3.2,.26,.5,-.24],[-4.4,.07,.36,.02]].map(([z,w,t,b])=>Array.from({length:m},(_,i)=>{const a=i/m*TAU,s=S(a),c=C(a);return[Math.sign(s)*Math.abs(s)**.75*w,(t+b)/2+Math.sign(c)*Math.abs(c)**.75*(t-b)/2,z]})),tin,54);
+  loft([[1.5,.62,.62,-.66],[.9,.64,.68,-.72],[-.4,.58,.72,-.68],[-1.8,.46,.66,-.52],[-3.2,.26,.5,-.24],[-4.4,.07,.36,.02]].map(([z,w,t,b])=>Array.from({length:m},(_,i)=>{
+    const a=i/m*TAU,s=S(a),c=C(a);
+    return[Math.sign(s)*Math.abs(s)**.75*w,(t+b)/2+Math.sign(c)*Math.abs(c)**.75*(t-b)/2,z]
+  })),tin,54);
   radial(1.5,.64,G,G,.62);propeller(2.7,1.35,o);
   // two seats, open to the sea
-  for(const z of[-.35,-1.55]){put(new T.CylinderGeometry(.34,.32,.08,seg(16)),DARK,47,0,.7,z);put(ring(.34,.04,18),'#6b4632',47,0,.74,z,PI/2);put(new T.PlaneGeometry(.5,.3),'#16323c',56,0,.92,z+.38,-.4);box(.4,.34,.07,0,.88,z-.33,'#6b4632',{kd:47,rx:-.15})}
+  for(const z of[-.35,-1.55]){
+    put(new T.CylinderGeometry(.34,.32,.08,seg(16)),DARK,47,0,.7,z);
+    put(ring(.34,.04,18),'#6b4632',47,0,.74,z,PI/2);
+    put(new T.PlaneGeometry(.5,.3),'#16323c',56,0,.92,z+.38,-.4);
+    box(.4,.34,.07,0,.88,z-.33,'#6b4632',{kd:47,rx:-.15})
+  }
   const up=1.55,dn=-.42,W=(s,x0)=>[[s*x0,1.5,.95,.13],[s*3.9,1.5,.95,.13],[s*4.5,1.25,.85,.11],[s*4.8,.6,.6,.07]];
   for(const s of[-1,1]){
     tilt(0,up,.35,0,0,0,()=>foil(W(s,0),cloth));
@@ -383,12 +401,19 @@ function scout(o={}){
     else for(let i=0;i<3;i++)pole([.55,dn,.6-i*.4],[1.1+hash(i,2)*.5,dn-.1*i,.5-i*.4],.04,.02,'#7a6a52',5,47);
     badge(s*3.5,up+.13,.55,-PI/2,0,0,.52);
     for(const z of[.85,-.05])pole([s*.35,.6,z-.2],[s*.6,up-.05,z+.2],.035,.035,DARK,6);
-    if(!(s>0&&o.r===0))for(const z of[.65,-.25]){pole([s*3.3,dn+.05,z],[s*3.3,up-.03,z+.35],.045,.045,'#7a6a52',7,47);wire([s*.5,dn,z],[s*3.3,up,z+.35],.012,0,DARK);wire([s*.6,up,z+.3],[s*3.3,dn,z],.012,0,DARK)}
+    if(!(s>0&&o.r===0))for(const z of[.65,-.25]){
+      pole([s*3.3,dn+.05,z],[s*3.3,up-.03,z+.35],.045,.045,'#7a6a52',7,47);
+      wire([s*.5,dn,z],[s*3.3,up,z+.35],.012,0,DARK);
+      wire([s*.6,up,z+.3],[s*3.3,dn,z],.012,0,DARK)
+    }
     foil([[s*.05,1.1,-3.3,.07],[s*1.3,.85,-3.4,.06],[s*1.6,.4,-3.6,.05]],cloth)
   }
   tilt(0,.3,0,0,0,PI/2,()=>foil([[0,1.3,-3.2,.07],[.8,1,-3.5,.06],[1.2,.5,-3.8,.05]],cloth));
   // the big float, and the struts that hold it
-  loft([[3.2,.05,-1.3,-1.4],[2.7,.3,-1.22,-1.62],[1.4,.42,-1.2,-1.85],[-.4,.4,-1.2,-1.8],[-2,.24,-1.22,-1.55],[-3,.06,-1.2,-1.32]].map(([z,w,t,b])=>Array.from({length:12},(_,i)=>{const a=i/12*TAU;return[S(a)*w,(t+b)/2+C(a)*(t-b)/2,z]})),tin,54);
+  loft([[3.2,.05,-1.3,-1.4],[2.7,.3,-1.22,-1.62],[1.4,.42,-1.2,-1.85],[-.4,.4,-1.2,-1.8],[-2,.24,-1.22,-1.55],[-3,.06,-1.2,-1.32]].map(([z,w,t,b])=>Array.from({length:12},(_,i)=>{
+    const a=i/12*TAU;
+    return[S(a)*w,(t+b)/2+C(a)*(t-b)/2,z]
+  })),tin,54);
   for(const s of[-1,1])for(const[a,b]of[[1,1.6],[-.6,-.2],[1,-.2]])pole([s*.4,-.5,a],[s*.22,-1.28,b],.035,.035,DARK,6)
 }
 const inScout=(o,x,y,z)=>z<2.9&&z>-4.3&&Math.hypot(x,y)<mix(.75,.25,ss(-.5,-4.3,z))||Math.hypot(x,(y+1.5)*1.3)<.45&&z<3.1&&z>-2.9||Math.abs(x)<4.7&&z<1.3&&z>-.75&&(Math.abs(y-1.55)<.26||Math.abs(y+.42)<.26&&!(o.r===0&&x>.6));
@@ -497,8 +522,18 @@ function tyre(x,y,z,r,w){
   })
 }
 const lantern=(x,y,z,r=.13)=>{put(lathe([[0,-.16],[r*.6,-.14],[r,-.02],[r*1.1,.04],[r*.95,.05]],18),GUN,55,x,y,z,PI/2);put(ball(r*.94,14).scale(1,1,.3),'#dfe9e6',47,x,y,z+.03,0,0,0,.12)};
-function steering(x,y,z,rx,r=.23){tilt(x,y,z,rx,0,0,()=>{pole([0,-.6,0],[0,0,0],.03,.025,GUN,8);put(ring(r,.022,24),DARK,47,0,0,0,PI/2);put(disc(.05,.04,12),BRASS,55);for(let i=0;i<3;i++){const a=i/3*TAU;pole([0,0,0],[S(a)*r,0,C(a)*r],.013,.013,PALE,5)}})}
-const cushion=(w,h,d,x,y,z,rx=0)=>tilt(x,y,z,rx,0,0,()=>{shell([[-d/2,w/2,h/2,-h/2],[0,w/2+.01,h/2+.015,-h/2],[d/2,w/2,h/2,-h/2]],'#6b4632',47,.45);if(!small)for(let i=-1;i<2;i++)box(.012,.012,d*.86,i*w/4,h/2+.012,0,'#4d3324',{kd:47})});
+function steering(x,y,z,rx,r=.23){
+  tilt(x,y,z,rx,0,0,()=>{
+    pole([0,-.6,0],[0,0,0],.03,.025,GUN,8);
+    put(ring(r,.022,24),DARK,47,0,0,0,PI/2);
+    put(disc(.05,.04,12),BRASS,55);
+    for(let i=0;i<3;i++){const a=i/3*TAU;pole([0,0,0],[S(a)*r,0,C(a)*r],.013,.013,PALE,5)}
+  })
+}
+const cushion=(w,h,d,x,y,z,rx=0)=>tilt(x,y,z,rx,0,0,()=>{
+  shell([[-d/2,w/2,h/2,-h/2],[0,w/2+.01,h/2+.015,-h/2],[d/2,w/2,h/2,-h/2]],'#6b4632',47,.45);
+  if(!small)for(let i=-1;i<2;i++)box(.012,.012,d*.86,i*w/4,h/2+.012,0,'#4d3324',{kd:47})
+});
 function tractor(){ // the little tug that pushed planes about, front along +z
   shell([[-1.42,.6,.74,.36],[0,.64,.74,.34],[1.36,.56,.74,.36]],GUN);
   // the back: a body with room for tools, and a well for your feet
@@ -536,7 +571,11 @@ function tractor(){ // the little tug that pushed planes about, front along +z
 function crane(){ // the lorry that lifted whole planes: a cab, a winch and a long lattice arm. Front along +z
   shell([[-2,.72,.98,.6],[0,.76,.98,.58],[2,.68,.98,.6]],GUN);
   shell([[-1.98,1.04,1.2,.94],[.5,1.06,1.2,.94]],YELLOW);
-  for(const s of[-1,1]){for(const z of[-1.35,1.25]){tyre(s*.98,.52,z,.52,.36);guard(s*.98,.52,z,.66,.42,YELLOW,-1.25,1.25)}box(.3,.05,1.1,s*.98,.62,-.05,GUN);for(let i=0;i<4;i++)box(.3,.02,.04,s*.98,.655,-.4+i*.24,PALE,{kd:55})}
+  for(const s of[-1,1]){
+    for(const z of[-1.35,1.25]){tyre(s*.98,.52,z,.52,.36);guard(s*.98,.52,z,.66,.42,YELLOW,-1.25,1.25)}
+    box(.3,.05,1.1,s*.98,.62,-.05,GUN);
+    for(let i=0;i<4;i++)box(.3,.02,.04,s*.98,.655,-.4+i*.24,PALE,{kd:55})
+  }
   // the bonnet, its grille, lamps and bumper
   shell([[.72,.66,1.62,.94],[1.4,.62,1.58,.94],[1.96,.52,1.44,.94]],YELLOW);
   box(.8,.4,.05,0,1.18,1.965,DARK,{kd:47});for(let i=-5;i<6;i++)box(.028,.4,.05,i*.075,1.18,1.995,PALE,{kd:55});
@@ -567,13 +606,20 @@ function crane(){ // the lorry that lifted whole planes: a cab, a winch and a lo
   for(const s of[-1,1]){pole([s*.5,1.5,-1.7],[s*.12,3.5,-1.95],.045,.04,YELLOW,7,54);pole([s*.5,2,-1.1],[s*.12,3.5,-1.95],.035,.035,YELLOW,6,54);wire([s*.1,3.5,-1.95],[s*.1,6.55,4.85],.016);}
   pole([-.18,3.5,-1.95],[.18,3.5,-1.95],.05,.05,GUN,8);put(disc(.17,.07,18),GUN,55,0,6.56,4.98,0,0,PI/2);
   wire([0,2.02,-1.3],[0,6.72,4.9],.016);for(const s of[-1,1])wire([s*.05,6.5,5.12],[s*.05,3.45,5.12],.014);
-  shell([[5.06,.09,3.5,3.12],[5.18,.09,3.5,3.12]],RED);put(disc(.13,.2,16),GUN,55,0,3.36,5.12,0,0,PI/2);pole([0,3.14,5.12],[0,2.98,5.12],.035,.035,GUN,7);put(ring(.13,.04,16,4.4),GUN,55,0,2.86,5.12,0,0,2);
+  shell([[5.06,.09,3.5,3.12],[5.18,.09,3.5,3.12]],RED);
+  put(disc(.13,.2,16),GUN,55,0,3.36,5.12,0,0,PI/2);
+  pole([0,3.14,5.12],[0,2.98,5.12],.035,.035,GUN,7);
+  put(ring(.13,.04,16,4.4),GUN,55,0,2.86,5.12,0,0,2);
 }
 function motor(){ // a spare plane engine on a stand
   for(const s of[-1,1]){pole([s*.7,0,-.6],[s*.4,1.3,0],.06,.06,YELLOW,6);pole([s*.7,0,.7],[s*.4,1.3,0],.06,.06,YELLOW,6);pole([s*.7,.08,-.6],[s*.7,.08,.7],.06,.06,YELLOW,6)}
   tilt(0,1.45,0,0,0,0,()=>{
     put(lathe([[0,.7],[.12,.68],[.14,.4],[.32,.3],[.38,-.35],[.3,-.55],[0,-.55]],16),GREY,55,0,0,0,PI/2);
-    for(let r=0;r<2;r++)for(let i=0;i<9;i++)tilt(0,0,.12-r*.32,0,0,(i+r*.5)/9*TAU,()=>{put(disc(.13,.4,9),DARK,55,0,.52,0);for(let j=0;j<(small?2:5);j++)put(disc(.175,.022,10),PALE,55,0,.38+j*.075,0);if(!small)pole([.09,.72,.05],[.06,.25,.35],.02,.02,BRASS,4)})
+    for(let r=0;r<2;r++)for(let i=0;i<9;i++)tilt(0,0,.12-r*.32,0,0,(i+r*.5)/9*TAU,()=>{
+      put(disc(.13,.4,9),DARK,55,0,.52,0);
+      for(let j=0;j<(small?2:5);j++)put(disc(.175,.022,10),PALE,55,0,.38+j*.075,0);
+      if(!small)pole([.09,.72,.05],[.06,.25,.35],.02,.02,BRASS,4)
+    })
   })
 }
 
@@ -602,7 +648,10 @@ function subShell(){
     sheet(L,[0,.5,1],(z,v,off)=>[s*(dk(z)*mix(1.05,1.12,v)-off),mix(3.12,Math.sqrt(Math.max(.1,subR(lean(z,1))**2-(dk(z)*1.12)**2))-.05,v),lean(z,v)],{t:.08,c:steel,ci:'#4c5860',uv:(z,v)=>[z,v]});
     if(!small)for(let z=a+1.5;z<b-3;z+=1.1)if(dk(z)>1.13)box(.05,.16,.6,s*dk(z)*1.09,2.92,z,DARK,{kd:47,ry:0})
   }
-  for(const s of[-1,1])loft(lines(-15,27,2.5).map(z=>{const q=Math.sqrt(Math.max(0,1-((z-6)/21.6)**2));return Array.from({length:10},(_,i)=>{const a=i/10*TAU;const x=2.35+S(a)*.95*q,y=-.75+C(a)*1.45*q,r=Math.max(1,(subR(z)-.07)/Math.hypot(x,y));return[s*x*r,y*r,z]})}),steel,54);
+  for(const s of[-1,1])loft(lines(-15,27,2.5).map(z=>{
+    const q=Math.sqrt(Math.max(0,1-((z-6)/21.6)**2));
+    return Array.from({length:10},(_,i)=>{const a=i/10*TAU;const x=2.35+S(a)*.95*q,y=-.75+C(a)*1.45*q,r=Math.max(1,(subR(z)-.07)/Math.hypot(x,y));return[s*x*r,y*r,z]})
+  }),steel,54);
   // tower
   // its wall is one skin that goes up outside, over a round rim and down inside, so it is as thick as it looks and has no gap along the top
   const tn=small?20:40,tw=(y,e=0,n=tn)=>Array.from({length:n},(_,i)=>{const a=i/n*TAU;return[S(a)*(1.05+e),y,7+C(a)*(C(a)>0?2.7:3)*(1+e*.4)]});
@@ -628,7 +677,12 @@ function subShell(){
     wire([x,Y,Z],[0,3.96,z],.025,z<0?1:.6)
   }
   // a deck gun, planes and rudders, two screws
-  tilt(0,3.12,19,0,.35,0,()=>{put(lathe([[.7,0],[.7,.15],[.34,.3],[.3,.8],[0,.8]],16),GUN,54);tilt(0,1.05,0,-.12,0,0,()=>{box(.5,.45,1.1,0,0,-.2,GUN);pole([0,.05,.2],[0,.05,3.1],.13,.08,GUN,12);pole([0,.05,3],[0,.05,3.25],.12,.12,DARK,12)});pole([-.45,1.1,-.3],[.45,1.1,-.3],.03,.03,GUN,7);for(const s of[-1,1]){put(ring(.2,.02,16),PALE,55,s*.45,1.1,-.3,0,PI/2);pole([s*.45,.91,-.3],[s*.45,1.29,-.3],.014,.014,PALE,5)}});
+  tilt(0,3.12,19,0,.35,0,()=>{
+    put(lathe([[.7,0],[.7,.15],[.34,.3],[.3,.8],[0,.8]],16),GUN,54);
+    tilt(0,1.05,0,-.12,0,0,()=>{box(.5,.45,1.1,0,0,-.2,GUN);pole([0,.05,.2],[0,.05,3.1],.13,.08,GUN,12);pole([0,.05,3],[0,.05,3.25],.12,.12,DARK,12)});
+    pole([-.45,1.1,-.3],[.45,1.1,-.3],.03,.03,GUN,7);
+    for(const s of[-1,1]){put(ring(.2,.02,16),PALE,55,s*.45,1.1,-.3,0,PI/2);pole([s*.45,.91,-.3],[s*.45,1.29,-.3],.014,.014,PALE,5)}
+  });
   for(const s of[-1,1]){
     foil([[s*.6,1.6,33.4,.2,.6],[s*3.3,1.1,33.1,.14,.6]],'#56646b',{uv:1});
     foil([[s*.4,1.8,-22.4,.2,0],[s*3,1.2,-22.8,.14,0]],'#56646b',{uv:1});
@@ -662,13 +716,38 @@ function subRooms(lamp){
   }
   // control room: the periscope with its handles, wheels, dials, a chart table and one stool
   pole([0,f,7.4],[0,2.6,7.4],.16,.16,PALE,14);
-  tilt(0,.25,7.4,0,.5,0,()=>{box(.34,.5,.36,0,0,.12,GUN);for(const s of[-1,1])pole([s*.17,-.1,.12],[s*.62,-.12,.12],.035,.04,DARK,8);for(const e of[-.085,.085]){put(lathe([[.045,0],[.07,0],[.075,.02],[.06,.09],[.085,.13],[.08,.15],[.055,.14],[.045,.06]],16),DARK,47,e,.1,.3,PI/2);put(disc(.046,.02,14),'#9fd0d8',56,e,.1,.38,PI/2)}for(const s of[-1,1])pole([s*.4,-.115,.12],[s*.62,-.12,.12],.052,.052,'#2a211c',10,47);tilt(0,-.14,.31,0,0,0,()=>WARKIT.gauge(.06,1));put(ring(.19,.035,20),BRASS,55,0,.3,0,PI/2);put(ring(.19,.035,20),BRASS,55,0,-.3,0,PI/2)});
+  tilt(0,.25,7.4,0,.5,0,()=>{
+    box(.34,.5,.36,0,0,.12,GUN);
+    for(const s of[-1,1])pole([s*.17,-.1,.12],[s*.62,-.12,.12],.035,.04,DARK,8);
+    for(const e of[-.085,.085]){
+      put(lathe([[.045,0],[.07,0],[.075,.02],[.06,.09],[.085,.13],[.08,.15],[.055,.14],[.045,.06]],16),DARK,47,e,.1,.3,PI/2);
+      put(disc(.046,.02,14),'#9fd0d8',56,e,.1,.38,PI/2)
+    }
+    for(const s of[-1,1])pole([s*.4,-.115,.12],[s*.62,-.12,.12],.052,.052,'#2a211c',10,47);
+    tilt(0,-.14,.31,0,0,0,()=>WARKIT.gauge(.06,1));
+    put(ring(.19,.035,20),BRASS,55,0,.3,0,PI/2);
+    put(ring(.19,.035,20),BRASS,55,0,-.3,0,PI/2)
+  });
   pole([.12,1.2,6.4],[.12,2.6,6.4],.12,.12,PALE,10);
   for(const s of[-1,1]){
-    for(let i=0;i<(small?3:6);i++){const z=2.6+i*1.35;tilt(s*2.02,.1+(i%2)*.5,z,0,-s*PI/2,0,()=>{pole([0,0,-.55],[0,0,0],.05,.05,GUN,7);put(lathe([[0,-.1],[.14,-.1],[.2,-.04],[.21,.02],[0,.02]],20),GUN,55,0,0,0,PI/2);WARKIT.gauge(.23,i*1.9+s)})}
-    for(let i=0;i<4;i++){const z=3.2+i*1.9;pole([s*2.5,-.5,z],[s*1.75,-.5,z],.03,.03,GUN,5);put(ring(.24,.03,16),[RED,BRASS,PALE,RED][i],55,s*1.75,-.5,z,0,PI/2);if(!small)for(let j=0;j<3;j++)tilt(s*1.75,-.5,z,j*PI/3,0,0,()=>pole([0,-.24,0],[0,.24,0],.018,.018,GUN,4))}
+    for(let i=0;i<(small?3:6);i++){
+      const z=2.6+i*1.35;
+      tilt(s*2.02,.1+(i%2)*.5,z,0,-s*PI/2,0,()=>{pole([0,0,-.55],[0,0,0],.05,.05,GUN,7);put(lathe([[0,-.1],[.14,-.1],[.2,-.04],[.21,.02],[0,.02]],20),GUN,55,0,0,0,PI/2);WARKIT.gauge(.23,i*1.9+s)})
+    }
+    for(let i=0;i<4;i++){
+      const z=3.2+i*1.9;
+      pole([s*2.5,-.5,z],[s*1.75,-.5,z],.03,.03,GUN,5);
+      put(ring(.24,.03,16),[RED,BRASS,PALE,RED][i],55,s*1.75,-.5,z,0,PI/2);
+      if(!small)for(let j=0;j<3;j++)tilt(s*1.75,-.5,z,j*PI/3,0,0,()=>pole([0,-.24,0],[0,.24,0],.018,.018,GUN,4))
+    }
   }
-  box(1,.08,1.5,1.35,-.45,4.2,'#7a6a52',{kd:47});box(.9,.7,1.3,1.4,-.9,4.2,GUN);for(let i=0;i<3;i++){box(.03,.19,1.2,.94,-.66-i*.22,4.2,'#7a6a52',{kd:47});for(const e of[-.3,.3])box(.03,.03,.14,.92,-.64-i*.22,4.2+e,BRASS,{kd:55})}pipe([[1.75,-.4,3.6],[1.75,.05,3.62],[1.6,.2,3.7],[1.45,.16,3.78]],.018,BRASS,55,6);put(lathe([[.02,0],[.05,-.02],[.11,-.1],[.1,-.1],[.03,-.02]],14),OLIVE,54,1.42,.17,3.8);tilt(1.25,-.39,4.35,0,.4,0,()=>{box(.5,.012,.035,0,.004,0,BRASS,{kd:55});pole([0,.01,.1],[.16,.012,.2],.006,.006,DARK,4)});box(.75,.01,1.1,1.3,-.4,4.2,WHITE,{kd:47,ry:.1});
+  box(1,.08,1.5,1.35,-.45,4.2,'#7a6a52',{kd:47});
+  box(.9,.7,1.3,1.4,-.9,4.2,GUN);
+  for(let i=0;i<3;i++){box(.03,.19,1.2,.94,-.66-i*.22,4.2,'#7a6a52',{kd:47});for(const e of[-.3,.3])box(.03,.03,.14,.92,-.64-i*.22,4.2+e,BRASS,{kd:55})}
+  pipe([[1.75,-.4,3.6],[1.75,.05,3.62],[1.6,.2,3.7],[1.45,.16,3.78]],.018,BRASS,55,6);
+  put(lathe([[.02,0],[.05,-.02],[.11,-.1],[.1,-.1],[.03,-.02]],14),OLIVE,54,1.42,.17,3.8);
+  tilt(1.25,-.39,4.35,0,.4,0,()=>{box(.5,.012,.035,0,.004,0,BRASS,{kd:55});pole([0,.01,.1],[.16,.012,.2],.006,.006,DARK,4)});
+  box(.75,.01,1.1,1.3,-.4,4.2,WHITE,{kd:47,ry:.1});
   for(const z of[2.9,3.9]){pole([-1.3,f,z],[-1.3,-.7,z],.05,.05,GUN,6);put(disc(.24,.08,14),RED,47,-1.3,-.68,z)}
   // forward: four tubes, spare torpedoes, bunks hung over them
   for(const s of[-1,1])for(const y of[-.55,.6]){
@@ -680,7 +759,10 @@ function subRooms(lamp){
     tilt(s*1.65,-.85,27.2,0,0,0,()=>torpedo(5,.27));
     for(const z of[25.6,28.6])box(.7,.1,.2,s*1.75,-1.14,z,GUN);
     // where bunks hung once: a second rack with a spare torpedo on one side, and shelves with tools and hoses on the other
-    if(s>0){tilt(1.72,.25,27,0,0,0,()=>torpedo(4.6,.27));for(const z of[25.6,28.4]){box(.66,.09,.16,1.78,-.06,z,GUN);pole([1.46,-.1,z],[1.46,1.75,z],.03,.03,GUN,6);put(ring(.3,.025,20),PALE,55,1.72,.25,z)}}
+    if(s>0){
+      tilt(1.72,.25,27,0,0,0,()=>torpedo(4.6,.27));
+      for(const z of[25.6,28.4]){box(.66,.09,.16,1.78,-.06,z,GUN);pole([1.46,-.1,z],[1.46,1.75,z],.03,.03,GUN,6);put(ring(.3,.025,20),PALE,55,1.72,.25,z)}
+    }
     else{
       for(const y of[-.2,.5,1.15]){const d=y>1?.42:.6,x=y>1?-1.72:-1.86;box(d,.045,3.2,x,y,26.9,PALE);box(.03,.12,3.2,x+d/2,y+.05,26.9,GUN)}
       for(const z of[25.35,28.45])pole([-1.52,-1.3,z],[-1.52,1.5,z],.03,.03,GUN,6);
@@ -708,7 +790,11 @@ function subRooms(lamp){
     if(i==1)put(ball(.09,10).scale(1.2,.45,.8),'#c9a070',47,-1.36,-.35,z);
     if(i%2)put(lathe([[0,.01],[.055,0],[.06,.13],[.05,.13],[.045,.02],[0,.02]],10),['#7fa3a8',WHITE][i>>1],47,-1.28,-.39,z+.3)
   }
-  tilt(-1.55,-.39,14.75,0,.5,0,()=>{box(.5,.02,.5,0,0,0,'#c9b98c',{kd:47});for(let i=0;i<8;i++)for(let j=0;j<8;j++)if((i+j)%2)box(.055,.026,.055,(i-3.5)*.058,.001,(j-3.5)*.058,'#6b4a30',{kd:47});for(let i=0;i<9;i++)put(disc(.022,.03,8),i%2?DARK:RED,47,(Math.floor(hash(i,3)*8)-3.5)*.058,.025,(Math.floor(hash(i,8)*8)-3.5)*.058)});
+  tilt(-1.55,-.39,14.75,0,.5,0,()=>{
+    box(.5,.02,.5,0,0,0,'#c9b98c',{kd:47});
+    for(let i=0;i<8;i++)for(let j=0;j<8;j++)if((i+j)%2)box(.055,.026,.055,(i-3.5)*.058,.001,(j-3.5)*.058,'#6b4a30',{kd:47});
+    for(let i=0;i<9;i++)put(disc(.022,.03,8),i%2?DARK:RED,47,(Math.floor(hash(i,3)*8)-3.5)*.058,.025,(Math.floor(hash(i,8)*8)-3.5)*.058)
+  });
   // stove, sink and a coffee pot that was never once empty
   box(.75,.85,3.2,1.72,-.92,14.2,PALE);box(.8,.05,3.25,1.7,-.48,14.2,GUN,{kd:55});
   for(const z of[13.1,13.7])put(ring(.17,.025,16),DARK,55,1.62,-.45,z,PI/2);
@@ -716,7 +802,11 @@ function subRooms(lamp){
   put(lathe([[0,0],[.13,0],[.14,.1],[.09,.26],[.1,.3],[.03,.34],[0,.38]],16),'#34506b',54,1.62,-.45,13.1);pole([1.5,-.3,13.1],[1.36,-.2,13.1],.03,.02,'#34506b',6,54);
   put(lathe([[0,0],[.18,0],[.19,.2],[.2,.21],[.17,.21],[.16,.03],[0,.03]],16),BRASS,55,1.62,-.45,13.7);
   box(.5,.03,.6,1.65,-.445,15,DARK,{kd:55});pipe([[1.9,-.45,15],[1.9,-.1,15],[1.7,-.06,15],[1.66,-.16,15]],.025,BRASS,55,6);
-  for(const y of[.35,.85]){box(.34,.04,3.1,2.05,y,14.2,GUN);pole([1.88,y+.12,12.7],[1.88,y+.12,15.7],.012,.012,PALE,5);for(let i=0;i<(small?6:12);i++){const q=hash(i,y);if(q>.15)put(disc(.075,.2,10),[RED,PALE,OLIVE,BRASS,'#5f7f86'][Math.floor(q*17)%5],54,2.05,y+.12,12.85+i*.25,0,q)}}
+  for(const y of[.35,.85]){
+    box(.34,.04,3.1,2.05,y,14.2,GUN);
+    pole([1.88,y+.12,12.7],[1.88,y+.12,15.7],.012,.012,PALE,5);
+    for(let i=0;i<(small?6:12);i++){const q=hash(i,y);if(q>.15)put(disc(.075,.2,10),[RED,PALE,OLIVE,BRASS,'#5f7f86'][Math.floor(q*17)%5],54,2.05,y+.12,12.85+i*.25,0,q)}
+  }
   for(let i=0;i<4;i++)tilt(1.9,1.3,13+i*.45,0,0,.15*S(i*3),()=>{pole([0,.25,0],[0,0,0],.014,.014,PALE,5);put(lathe([[0,0],[.1+.03*(i%2),0],[.11+.03*(i%2),.1],[0,.1]],12),i%2?BRASS:PALE,55,0,-.1,0)});
   // then bunks, three high on both sides, each with a curtain, and never quite enough of them
   for(const s of[-1,1])for(const z0 of[16.7,19.9])for(let j=0;j<3;j++){
@@ -735,7 +825,13 @@ function subRooms(lamp){
   // three photographs, a pair of boots, a guitar
   for(let i=0;i<3;i++)box(.012,.16,.22,-1.32,.12+i*.24,16.6,i%2?'#c9b98c':WHITE,{kd:47,rz:(i-1)*.1,ry:PI/2});
   tilt(1.06,f+.01,19.95,0,-PI/2+.25,0,WARKIT.boots);
-  tilt(1.16,f+.32,23.1,-.12,PI,.12,()=>{for(const[r,y]of[[.21,0],[.15,.27]])put(disc(r,.09,18),'#a8703a',47,0,y-.12,0,PI/2);put(disc(.06,.1,12),DARK,47,0,.02,0,PI/2);box(.05,.62,.03,0,.55,.02,'#5a3a26',{kd:47});box(.09,.14,.03,0,.9,.02,'#5a3a26',{kd:47});for(let i=0;i<4;i++)pole([-.015+i*.01,-.2,.06],[-.015+i*.01,.9,.045],.003,.003,PALE,3)});
+  tilt(1.16,f+.32,23.1,-.12,PI,.12,()=>{
+    for(const[r,y]of[[.21,0],[.15,.27]])put(disc(r,.09,18),'#a8703a',47,0,y-.12,0,PI/2);
+    put(disc(.06,.1,12),DARK,47,0,.02,0,PI/2);
+    box(.05,.62,.03,0,.55,.02,'#5a3a26',{kd:47});
+    box(.09,.14,.03,0,.9,.02,'#5a3a26',{kd:47});
+    for(let i=0;i<4;i++)pole([-.015+i*.01,-.2,.06],[-.015+i*.01,.9,.045],.003,.003,PALE,3)
+  });
   // aft: two long diesels with a walk between them
   for(const s of[-1,1]){
     // a long block with soft edges on a bed of steel, a row of round doors down its side, and a cover with two springs on every cylinder
@@ -753,7 +849,12 @@ function subRooms(lamp){
         pipe([[-s*.16,.3,0],[-s*.3,.34,0],[-s*.44,.2,0],[-s*.46,-.1,0]],.018,BRASS,55,5)
       });
       pipe([[s*1.5,.42,z],[s*1.68,.5,z],[s*1.82,.62,z],[s*1.85,.8,z]],.085,RUST,55,8);
-      tilt(s*.79,-.95,z,0,-s*PI/2,0,()=>{put(lathe([[0,.05],[.2,.05],[.23,.03],[.25,0]],20),GREY,54,0,0,0,PI/2);if(small)return;for(let j=0;j<6;j++)put(new T.CircleGeometry(.024,6),PALE,55,S(j*PI/3)*.2,C(j*PI/3)*.2,.055);box(.16,.03,.03,0,0,.07,BRASS,{kd:55})})
+      tilt(s*.79,-.95,z,0,-s*PI/2,0,()=>{
+        put(lathe([[0,.05],[.2,.05],[.23,.03],[.25,0]],20),GREY,54,0,0,0,PI/2);
+        if(small)return;
+        for(let j=0;j<6;j++)put(new T.CircleGeometry(.024,6),PALE,55,S(j*PI/3)*.2,C(j*PI/3)*.2,.055);
+        box(.16,.03,.03,0,0,.07,BRASS,{kd:55})
+      })
     }
     for(const y of[-.42,-.32])pole([s*.77,y,-17.8],[s*.77,y,-10.6],.02,.02,y<-.4?BRASS:PALE,6,55);
     tilt(s*1.32,-.1,-10.47,0,0,0,()=>{for(const e of[-.24,.24])tilt(e,.02,.03,0,0,0,()=>WARKIT.gauge(.15,e*9+s));tilt(0,-.42,.06,0,0,0,()=>doorWheel(.24))});

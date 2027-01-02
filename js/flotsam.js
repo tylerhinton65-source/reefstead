@@ -42,7 +42,10 @@ function*parts(K){
   const PINK=['#ff7fa6','#ff8a5c','#ffc04d','#b98cff','#5fd0e6','#ff5f8a'],GREEN=['#7fa84a','#5f8f4a','#a3b352'];
   const tuft=(a,h,b,i,s=1)=>{const n=Math.floor(hash(i,a)*5);sprout(['stag','frill','fanc','anem','fern'][n],a,h,b,[.6,1,.9,1,1][n]*s,n==4?GREEN[i%3]:PINK[Math.floor(hash(b,i)*6)])};
   // from a thing's own space to level space, for what is solid and what grows on it
-  const from=(q,h=0)=>{const M=new T.Matrix4().makeTranslation(q.a,bed(q.a,q.b)+h,q.b).multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(q.rx||0,q.ry||0,q.rz||0,'YXZ')));return(x,y,z)=>new T.Vector3(x,y,z).applyMatrix4(M).toArray()};
+  const from=(q,h=0)=>{
+    const M=new T.Matrix4().makeTranslation(q.a,bed(q.a,q.b)+h,q.b).multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(q.rx||0,q.ry||0,q.rz||0,'YXZ')));
+    return(x,y,z)=>new T.Vector3(x,y,z).applyMatrix4(M).toArray()
+  };
 
   /* ---- a piece of her side, torn out whole: it stands in the sand like a breaking wave, ribs inside, and you can swim under it ---- */
   yield p('wave',[41,3,14],11,190,()=>{
@@ -145,7 +148,10 @@ function*parts(K){
       for(const t of[.12,.34,.56,.78])band(on(t),.62-.24*t);
       // splinters where it broke
       const dir=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),up.clone().negate());
-      for(let i=0;i<8;i++){const a=i/8*TAU,v=new T.Vector3(S(a)*.36,.4,C(a)*.36).applyQuaternion(dir);add(new T.ConeGeometry(.15,1.2+hash(i,4)*1.3,4),PALE,0,new T.Matrix4().compose(new T.Vector3(...A).add(v),dir,new T.Vector3(1,1,1)),50)}
+      for(let i=0;i<8;i++){
+        const a=i/8*TAU,v=new T.Vector3(S(a)*.36,.4,C(a)*.36).applyQuaternion(dir);
+        add(new T.ConeGeometry(.15,1.2+hash(i,4)*1.3,4),PALE,0,new T.Matrix4().compose(new T.Vector3(...A).add(v),dir,new T.Vector3(1,1,1)),50)
+      }
       // the yard hangs askew from it
       const q=on(.5),Y=[[q[0]+1.2,q[1]-1.6,q[2]-6.8],[q[0]-.6,q[1]+1.3,q[2]+6.6]];
       pole(q,Y[0],.27,.12,OAK,9);pole(q,Y[1],.27,.12,OAK,9);
@@ -159,7 +165,10 @@ function*parts(K){
       rope(on(.1),Y[1],.05,.6);
       for(let i=1;i<4;i++){const v=mix3(Y[0],Y[1],i/4);rope(v,[v[0]+.5,v[1]-2.4-i,v[2]+.3],.04)}
     });
-    function band(q,r){const o=new T.Matrix4().compose(new T.Vector3(...q),new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),up),new T.Vector3(1,1,1));add(new T.TorusGeometry(r,.07,5,14),IRON,0,o,47)}
+    function band(q,r){
+      const o=new T.Matrix4().compose(new T.Vector3(...q),new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),up),new T.Vector3(1,1,1));
+      add(new T.TorusGeometry(r,.07,5,14),IRON,0,o,47)
+    }
     function mix3(a,b,t){return a.map((v,i)=>mix(v,b[i],t))}
     bar(A,B,.62);
     // the sail still hangs from the yard
@@ -174,7 +183,10 @@ function*parts(K){
   /* ---- the second anchor and its chain, up to the bow ---- */
   yield p('chain',[37,4,34],24,190,()=>{
     onSand(ANCHOR.a,ANCHOR.b,0,0,0,()=>tilt(0,1.05,0,-1.05,2.2,.5,()=>tilt(0,-2.3,0,0,0,0,()=>anchor())));
-    const F=new T.Matrix4().makeRotationFromEuler(new T.Euler(-1.05,2.2,.5)),y0=bed(ANCHOR.a,ANCHOR.b)+1.05,O=(x,y,z)=>{const v=new T.Vector3(x,y-2.3,z).applyMatrix4(F);return[v.x+ANCHOR.a,v.y+y0,v.z+ANCHOR.b]};
+    const F=new T.Matrix4().makeRotationFromEuler(new T.Euler(-1.05,2.2,.5)),y0=bed(ANCHOR.a,ANCHOR.b)+1.05,O=(x,y,z)=>{
+      const v=new T.Vector3(x,y-2.3,z).applyMatrix4(F);
+      return[v.x+ANCHOR.a,v.y+y0,v.z+ANCHOR.b]
+    };
     bar(O(0,.4,0),O(0,6,0),.4);
     bar(O(-2.1,1.4,0),O(2.1,1.4,0),.6);
     const ring=O(0,6.7,0),hole=level(K.hawse,1),P=[ring];
@@ -213,9 +225,14 @@ function*parts(K){
       if(rx<-1){const v=W(0,0,1.85*q);sprout('anem',v[0],v[1]-bed(v[0],v[2])-.1,v[2],.75,'#ff8fb4')}
     }
     // a carriage without its cannon
-    onSand(35.5,-16.4,0,2,0,()=>tilt(0,.15,0,.12,0,.5,()=>{for(const s of[-1,1]){wood(.2,.75,2.5,s*.46,.68,-.2,RED,{in:0});for(const e of[-1,1])add(new T.CylinderGeometry(.32,.32,.2,12),TAR,0,m(s*.68,.32,e*.8-.2,0,0,PI/2),50)}wood(.9,.2,2.2,0,.5,-.2,OAK,{in:0})}));
+    onSand(35.5,-16.4,0,2,0,()=>tilt(0,.15,0,.12,0,.5,()=>{
+      for(const s of[-1,1]){wood(.2,.75,2.5,s*.46,.68,-.2,RED,{in:0});for(const e of[-1,1])add(new T.CylinderGeometry(.32,.32,.2,12),TAR,0,m(s*.68,.32,e*.8-.2,0,0,PI/2),50)}
+      wood(.9,.2,2.2,0,.5,-.2,OAK,{in:0})
+    }));
     // balls: a small pile, and the ones that rolled off
-    for(const[x,z]of[[34.6,-10.9],[27,14.2]])onSand(x,z,0,0,0,()=>{for(const[a,b,y]of[[0,0,.12],[.44,0,.12],[.22,.38,.12],[-.22,.38,.12],[.66,.38,.12],[.22,-.38,.12],[.22,.13,.48]])add(ball(.22,10),IRON,0,m(a,y,b),47)});
+    for(const[x,z]of[[34.6,-10.9],[27,14.2]])onSand(x,z,0,0,0,()=>{
+      for(const[a,b,y]of[[0,0,.12],[.44,0,.12],[.22,.38,.12],[-.22,.38,.12],[.66,.38,.12],[.22,-.38,.12],[.22,.13,.48]])add(ball(.22,10),IRON,0,m(a,y,b),47)
+    });
     for(let i=0;i<(small?5:12);i++)onSand(33+(hash(i,1)-.4)*13,-11+(hash(i,2)-.5)*9,0,0,0,()=>add(ball(.22,10),IRON,0,m(0,.06,0),47))
   });
 
@@ -231,8 +248,18 @@ function*parts(K){
       const t=.1+hash(i,1)*.66,q=lane(t),w=(hash(i,2)+hash(i,3)-1)*(1+1.5*t),a=q[0]+(hash(i,5)-.5),b=q[1]+w;
       onSand(a,b,0,0,0,()=>add(new T.CylinderGeometry(.13,.13,.035,small?7:9),GOLD,0,m(0,.02+hash(i,6)*.02,0,(hash(i,7)-.5)*.7,0,(hash(i,8)-.5)*.7),52))
     }
-    for(const[t,o,f]of[[.2,1.2,()=>goblet(0,.05,0,.7,1.25)],[.29,-1.5,()=>crown(0,.17,0,.45,1)],[.4,1.4,()=>candle(0,-.03,0,1.5)],[.47,-1.3,()=>goblet(0,.07,0,.7,-1.3)],[.56,1.8,()=>gold(new T.TorusGeometry(.4,.06,6,20),0,.06,0,PI/2-.15)],[.64,-1.7,()=>goblet(0,-.05,0,.8,.3)]]){const q=lane(t);onSand(q[0],q[1]+o,0,0,0,f)}
-    for(let i=0;i<4;i++){const q=lane(.24+i*.13);onSand(q[0],q[1]+(i%2?-1:1)*1.05,0,i*1.3,0,()=>tilt(0,.1,0,-1.32,0,.2,()=>{gold(new T.CylinderGeometry(.42,.42,.04,18),0,0,0,PI/2);gold(new T.TorusGeometry(.42,.035,5,18));gold(ball(.14,10).scale(1,1,.4),0,0,.02)}))}
+    for(const[t,o,f]of[[.2,1.2,()=>goblet(0,.05,0,.7,1.25)],[.29,-1.5,()=>crown(0,.17,0,.45,1)],[.4,1.4,()=>candle(0,-.03,0,1.5)],[.47,-1.3,()=>goblet(0,.07,0,.7,-1.3)],[.56,1.8,()=>gold(new T.TorusGeometry(.4,.06,6,20),0,.06,0,PI/2-.15)],[.64,-1.7,()=>goblet(0,-.05,0,.8,.3)]]){
+      const q=lane(t);
+      onSand(q[0],q[1]+o,0,0,0,f)
+    }
+    for(let i=0;i<4;i++){
+      const q=lane(.24+i*.13);
+      onSand(q[0],q[1]+(i%2?-1:1)*1.05,0,i*1.3,0,()=>tilt(0,.1,0,-1.32,0,.2,()=>{
+        gold(new T.CylinderGeometry(.42,.42,.04,18),0,0,0,PI/2);
+        gold(new T.TorusGeometry(.42,.035,5,18));
+        gold(ball(.14,10).scale(1,1,.4),0,0,.02)
+      }))
+    }
     // casks and crates, sunk in as they fell. a, b, size, lean, turn
     for(const[a,b,q,x,r]of[[50.4,4.6,1.7,1.25,.4],[51.9,6.1,1.45,.35,2],[44.8,-6.6,1.5,1.4,2.4],[38.5,4.4,1.6,.5,1],[31.4,-5.2,1.5,1.3,.2],[24.6,-9.6,1.5,.2,1],[-21,4,1.6,1.2,1.4]]){
       onSand(a,b,0,0,0,()=>tilt(0,x>1?.45*q:-.3,0,x,r,0,()=>barrel(0,x>1?-.6*q:0,0,q,{in:0})));
@@ -243,7 +270,10 @@ function*parts(K){
       bar([a,bed(a,b),b],[a,bed(a,b)+.35*q,b],.62*q)
     }
     // jars
-    const jar=(a,b,q,x,r,c)=>onSand(a,b,0,0,0,()=>tilt(0,x>1?.36*q:-.2,0,x,r,0,()=>{add(lathe([[0,0],[.16,.02],[.4,.5],[.42,.85],[.2,1.2],[.16,1.45],[.24,1.55],[.18,1.55],[.12,1.4],[0,1.3]].map(([a,b])=>[a*q,b*q]),14),c,0,null,47);for(const s of[-1,1])add(new T.TorusGeometry(.2*q,.035*q,5,9,PI),c,0,m(s*.19*q,1.2*q,0,0,0,-s*PI/2),47)}));
+    const jar=(a,b,q,x,r,c)=>onSand(a,b,0,0,0,()=>tilt(0,x>1?.36*q:-.2,0,x,r,0,()=>{
+      add(lathe([[0,0],[.16,.02],[.4,.5],[.42,.85],[.2,1.2],[.16,1.45],[.24,1.55],[.18,1.55],[.12,1.4],[0,1.3]].map(([a,b])=>[a*q,b*q]),14),c,0,null,47);
+      for(const s of[-1,1])add(new T.TorusGeometry(.2*q,.035*q,5,9,PI),c,0,m(s*.19*q,1.2*q,0,0,0,-s*PI/2),47)
+    }));
     jar(47.2,3.6,1,1.4,.7,'#b5764a');jar(46.2,4.6,.9,.3,1,'#c9b182');jar(39.6,-4.8,1.1,1.45,2.6,'#7fa3a0');jar(33.9,3.4,1,.4,.2,'#b5764a');
     // a ship's wheel, half in the sand
     onSand(43.6,-3.9,0,.95,0,()=>tilt(0,.72,0,-.42,0,.3,()=>{
@@ -265,7 +295,11 @@ function*parts(K){
       onSand(a,b,0,hash(i,66)*6,0,()=>tilt(0,up?l*.2:.04,0,up?-.5-hash(i,67)*.7:(hash(i,67)-.5)*.16,0,(hash(i,68)-.5)*.4,()=>wood(.42+hash(i,69)*.3,.13,l,0,0,0,c,{in:0})))
     }
     // three ribs of the hole that fell outward stand in a row beside the lane, lower and lower
-    for(const[a,b,r,q]of[[33,8.6,PI+.15,1],[37,9.2,PI,.8],[25,-13,.2,.9]])onSand(a,b,0,r,0,()=>{const L=[];for(let i=0;i<=(small?6:10);i++){const t=i/(small?6:10);L.push([0,-.5+4.6*q*S(t*1.75),3.6*q*(1-C(t*1.75))])}belt(L,()=>[0,.4,-1],.45,.42,TAR,{taper:t=>1-.4*t})})
+    for(const[a,b,r,q]of[[33,8.6,PI+.15,1],[37,9.2,PI,.8],[25,-13,.2,.9]])onSand(a,b,0,r,0,()=>{
+      const L=[];
+      for(let i=0;i<=(small?6:10);i++){const t=i/(small?6:10);L.push([0,-.5+4.6*q*S(t*1.75),3.6*q*(1-C(t*1.75))])}
+      belt(L,()=>[0,.4,-1],.45,.42,TAR,{taper:t=>1-.4*t})
+    })
   })
 }
 return{parts,hit,near,PATH,SPOTS}

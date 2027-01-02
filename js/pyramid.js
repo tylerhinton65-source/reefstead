@@ -56,7 +56,14 @@ function stones(){
     }else slab(r*2,r*2,0,0)
   }
   // single blocks that slid down or are missing their neighbors
-  for(let i=0;i<(small?16:44);i++){const j=Math.floor(hash(i,1)*(N-3)),r=at(j),e=Math.floor(hash(i,2)*4),u=(hash(i,3)*2-1)*(r-1.2),o=k.o;if(e==0&&Math.abs(u)<4&&j<5)continue;k.o=o.clone().multiply(k.m(0,0,0,0,e*PI/2,0));const s=.7+hash(i,4)*.5;blk(k,s*1.7,s,s*1.1,u,(j+1)*stepH+s*.42,r-.62-hash(i,6)*.2,SAND,(hash(i,7)-.5)*.2,(hash(i,5)-.5)*.6,(hash(i,8)-.5)*.2,.08,BLOCK);k.o=o}
+  for(let i=0;i<(small?16:44);i++){
+    const j=Math.floor(hash(i,1)*(N-3)),r=at(j),e=Math.floor(hash(i,2)*4),u=(hash(i,3)*2-1)*(r-1.2),o=k.o;
+    if(e==0&&Math.abs(u)<4&&j<5)continue;
+    k.o=o.clone().multiply(k.m(0,0,0,0,e*PI/2,0));
+    const s=.7+hash(i,4)*.5;
+    blk(k,s*1.7,s,s*1.1,u,(j+1)*stepH+s*.42,r-.62-hash(i,6)*.2,SAND,(hash(i,7)-.5)*.2,(hash(i,5)-.5)*.6,(hash(i,8)-.5)*.2,.08,BLOCK);
+    k.o=o
+  }
   // the golden top
   const y=N*stepH,r=at(N);
   put(k,hewn(r*2+.5,.35,r*2+.5,.08),GOLD,GILT,0,y+.1,0);
@@ -88,12 +95,21 @@ function guard(x,z,ry,g){ // a cat of stone, five metres high, who has seen bett
     for(const e of[-1,1])tip(k,e*1.51,.24,0,0,e*PI/2,0,()=>{for(let i=0;i<5;i++)draw(GLYPHS[(i*3+(x>0?1:4))%8],(i-2)*.8,0,0,.62)});
     put(k,sweep([[0,0],[1.15,0],[1.22,.5],[1.1,1.5],[.86,2.5],[.62,3.2],[.5,3.6],[0,3.8]],0,TAU,small?14:28,{round:1}).scale(.95,1,1.05),PALE,SMOOTH,0,1.1,-.55);
     ball(1,0,2.1,-1,PALE,1.2,.98,1.15);
-    for(const e of[-1,1]){put(k,sweep([[0,0],[.34,0],[.3,.4],[.27,1.6],[.34,2.4],[0,2.6]],0,TAU,small?8:16,{round:1}),PALE,SMOOTH,e*.48,1.1,.72);ball(.4,e*.48,1.32,1.12,PALE,1,.62,1.5);ball(.62,e*.92,1.62,-.35,PALE,.7,.9,1.4)}
+    for(const e of[-1,1]){
+      put(k,sweep([[0,0],[.34,0],[.3,.4],[.27,1.6],[.34,2.4],[0,2.6]],0,TAU,small?8:16,{round:1}),PALE,SMOOTH,e*.48,1.1,.72);
+      ball(.4,e*.48,1.32,1.12,PALE,1,.62,1.5);
+      ball(.62,e*.92,1.62,-.35,PALE,.7,.9,1.4)
+    }
     // head, ears, a face that waits
     ball(.8,0,5.15,-.1,PALE,1.04,.94,1);ball(.4,0,4.9,.58,PALE,1.2,.78,.85);ball(.1,0,5.06,.93,RED,1.3,.8,.6);
-    for(const e of[-1,1]){if(!(x>0&&e>0))tip(k,e*.52,5.7,-.2,-.08,e*.25,-e*.2,()=>{put(k,new T.ConeGeometry(.36,1,small?8:14).scale(1,1,.5),PALE,SMOOTH,0,.34,0);put(k,new T.ConeGeometry(.2,.66,8).scale(1,1,.3),RED,SMOOTH,0,.27,.13)});
+    for(const e of[-1,1]){if(!(x>0&&e>0))tip(k,e*.52,5.7,-.2,-.08,e*.25,-e*.2,()=>{
+      put(k,new T.ConeGeometry(.36,1,small?8:14).scale(1,1,.5),PALE,SMOOTH,0,.34,0);
+      put(k,new T.ConeGeometry(.2,.66,8).scale(1,1,.3),RED,SMOOTH,0,.27,.13)
+    });
       ball(.17,e*.34,5.3,.6,GOLD,1.25,.8,.45,GILT);ball(.075,e*.35,5.3,.68,INK,.6,1.3,.5);k.pipe([[e*.12,5.32,.68],[e*.35,5.46,.62],[e*.62,5.36,.42],[e*.74,5.26,.28]],.04,INK)}
-    tip(k,0,4.25,-.25,.12,0,0,()=>{for(let i=0;i<3;i++)put(k,sweep([[.62+i*.13,-.09-i*.14],[.72+i*.13,-.08-i*.14],[.74+i*.13,.04-i*.14],[.6+i*.13,.05-i*.14]],0,TAU,small?14:26,{round:1}),i%2?GOLD:BLUE,i%2?GILT:SMOOTH)});
+    tip(k,0,4.25,-.25,.12,0,0,()=>{
+      for(let i=0;i<3;i++)put(k,sweep([[.62+i*.13,-.09-i*.14],[.72+i*.13,-.08-i*.14],[.74+i*.13,.04-i*.14],[.6+i*.13,.05-i*.14]],0,TAU,small?14:26,{round:1}),i%2?GOLD:BLUE,i%2?GILT:SMOOTH)
+    });
     k.pipe([[1,1.35,-1.5],[1.42,1.35,-.6],[1.3,1.35,.6],[.95,1.35,1.3]],.17,PALE)
   });
   K.block(x,z,3,4.6,y,y+3.4,ry);K.post(x+S(ry)*-.3,z+C(ry)*-.3,1,y+3,y+6)
@@ -106,20 +122,38 @@ function obelisk(x,z,h,cut,g,id){
     q.computeVertexNormals();q.setIndex([...Array(q.attributes.position.count).keys()]);
     put(k,q,PALE,SMOOTH,0,.7+h*t/2,0);
     if(!cut)put(k,new T.CylinderGeometry(.01,w*.68*1.414,.95,4,1).rotateY(PI/4).toNonIndexed(),GOLD,GILT,0,.7+h+.47,0);
-    for(let f=0;f<(small?2:4);f++)tip(k,0,0,0,0,f*PI/2,0,()=>{for(let i=0;i<Math.floor(h*t/.95);i++){const Y=.95+i*.92,r=w*(1-.32*(Y-.2)/h);draw(GLYPHS[Math.floor(hash(i+f*9,id)*8)],0,Y,r+.045,.62*(r/w))}})
+    for(let f=0;f<(small?2:4);f++)tip(k,0,0,0,0,f*PI/2,0,()=>{
+      for(let i=0;i<Math.floor(h*t/.95);i++){const Y=.95+i*.92,r=w*(1-.32*(Y-.2)/h);draw(GLYPHS[Math.floor(hash(i+f*9,id)*8)],0,Y,r+.045,.62*(r/w))}
+    })
   });
   K.block(x,z,1.5,1.5,y,y+h*(cut||1)+.6)
 }
 function grounds(g){
   for(const s of[-1,1]){guard(s*5.6,W+4.2,-s*.16,g);obelisk(s*4.6,W+10.5,8,0,g,s+2);obelisk(s*4.8,W+15.6,8,s>0?.42:0,g,s+5)}
   // the top of the broken one lies beside it
-  tip(k,8.6,g(8.6,W+14)+.3,W+14,PI/2-.06,.9,0,()=>{const q=new T.CylinderGeometry(.46*1.414,.6*1.414,3.6,4,1).rotateY(PI/4).toNonIndexed();put(k,q,PALE,SMOOTH);put(k,new T.CylinderGeometry(.01,.46*1.414,.95,4,1).rotateY(PI/4).toNonIndexed(),GOLD,GILT,0,2.27,0)});
+  tip(k,8.6,g(8.6,W+14)+.3,W+14,PI/2-.06,.9,0,()=>{
+    const q=new T.CylinderGeometry(.46*1.414,.6*1.414,3.6,4,1).rotateY(PI/4).toNonIndexed();
+    put(k,q,PALE,SMOOTH);
+    put(k,new T.CylinderGeometry(.01,.46*1.414,.95,4,1).rotateY(PI/4).toNonIndexed(),GOLD,GILT,0,2.27,0)
+  });
   // slabs of the old road, half under the sand
-  for(let i=0;i<(small?10:26);i++){const x=(i%3-1)*1.75+(hash(i,1)-.5)*.2,z=W+4.4+Math.floor(i/3)*1.55;if(hash(i,5)<.18)continue;blk(k,1.65,.3,1.45,x,g(x,z)-.06+hash(i,2)*.05,z,SAND,(hash(i,3)-.5)*.08,(hash(i,4)-.5)*.08,0,.05,SMOOTH)}
+  for(let i=0;i<(small?10:26);i++){
+    const x=(i%3-1)*1.75+(hash(i,1)-.5)*.2,z=W+4.4+Math.floor(i/3)*1.55;
+    if(hash(i,5)<.18)continue;
+    blk(k,1.65,.3,1.45,x,g(x,z)-.06+hash(i,2)*.05,z,SAND,(hash(i,3)-.5)*.08,(hash(i,4)-.5)*.08,0,.05,SMOOTH)
+  }
   for(const s of[-1,1])brazier(k,s*3,g(s*3,W+7.4)-.1,W+7.4,.9,15,EMBER);
   rubble(k,-13,W+1.5,8,2,1.2,g(-13,W+1.5));rubble(k,W+1.4,-6,9,2.4,1.3,g(W+1.4,-6));rubble(k,-W-1.2,6,7,2,1.1,g(-W-1.2,6));
-  for(let i=0;i<(small?16:54);i++){const a=i*2.399,r=W*1.12+hash(i,31)*5,m=1/Math.max(Math.abs(S(a)),Math.abs(C(a))),x=S(a)*Math.min(r*m,r+5),z=C(a)*Math.min(r*m,r+5);if(Math.abs(x)<8&&z>0)continue;sprig(x,g(x,z)-.06,z,hash(i,33),hash(i,34),1.1)}
-  for(let i=0;i<(small?5:22);i++){const j=1+Math.floor(hash(i,41)*8),r=at(j)+.45,e=Math.floor(hash(i,42)*4),u=(hash(i,43)*2-1)*r,[x,z]=e%2?[(e-2)*r,u]:[u,(e-1)*r];if(z>r-1&&Math.abs(x)<4)continue;sprig(x,j*stepH,z,hash(i,44)*.8,hash(i,45),.8)}
+  for(let i=0;i<(small?16:54);i++){
+    const a=i*2.399,r=W*1.12+hash(i,31)*5,m=1/Math.max(Math.abs(S(a)),Math.abs(C(a))),x=S(a)*Math.min(r*m,r+5),z=C(a)*Math.min(r*m,r+5);
+    if(Math.abs(x)<8&&z>0)continue;
+    sprig(x,g(x,z)-.06,z,hash(i,33),hash(i,34),1.1)
+  }
+  for(let i=0;i<(small?5:22);i++){
+    const j=1+Math.floor(hash(i,41)*8),r=at(j)+.45,e=Math.floor(hash(i,42)*4),u=(hash(i,43)*2-1)*r,[x,z]=e%2?[(e-2)*r,u]:[u,(e-1)*r];
+    if(z>r-1&&Math.abs(x)<4)continue;
+    sprig(x,j*stepH,z,hash(i,44)*.8,hash(i,45),.8)
+  }
 }
 
 /* ---------- the room ---------- */
@@ -141,9 +175,17 @@ function room(){
     });
     wall(0,-R,0);wall(-R,0,PI/2);wall(R,0,-PI/2);wall(0,R,PI,1);
     // cats, one behind the other, all on the way to the fish
-    for(const s of[-1,1])k.at(s*(R-.12),FLOOR,0,-s*PI/2,()=>{for(let i=0;i<4;i++)draw(cat(i%2?INK:'#5a3a24',i%2?GOLD:BLUE),s*(-3+i*1.9)*-1,.85,0,2.5-.0*i,s);for(let i=0;i<3;i++)draw(GLYPHS[5],s*(-2.1+i*1.9)*-1,3.45,0,.75,-s)});
-    for(const s of[-1,1]){k.at(0,FLOOR,-R+.12,0,()=>{column1(s*4.45,4.15,0,.62,5,s*3+8);column1(s*3.7,4.15,0,.62,5,s*5+9)});k.at(0,FLOOR,R-.12,PI,()=>{column1(s*2,4.1,0,.62,5,s+15);column1(s*2.8,4.1,0,.62,5,s+19)})}
-    for(const s of[-1,1])k.at(s*(WAY+.02),FLOOR,(W+R)/2,-s*PI/2,()=>{for(let j=0;j<3;j++)for(let i=0;i<(small?6:11);i++)draw(GLYPHS[Math.floor(hash(i+j*20,s+30)*8)],(i-5)*.95,.8+j*.85,0,.64,hash(i,j)<.5?1:-1)});
+    for(const s of[-1,1])k.at(s*(R-.12),FLOOR,0,-s*PI/2,()=>{
+      for(let i=0;i<4;i++)draw(cat(i%2?INK:'#5a3a24',i%2?GOLD:BLUE),s*(-3+i*1.9)*-1,.85,0,2.5-.0*i,s);
+      for(let i=0;i<3;i++)draw(GLYPHS[5],s*(-2.1+i*1.9)*-1,3.45,0,.75,-s)
+    });
+    for(const s of[-1,1]){
+      k.at(0,FLOOR,-R+.12,0,()=>{column1(s*4.45,4.15,0,.62,5,s*3+8);column1(s*3.7,4.15,0,.62,5,s*5+9)});
+      k.at(0,FLOOR,R-.12,PI,()=>{column1(s*2,4.1,0,.62,5,s+15);column1(s*2.8,4.1,0,.62,5,s+19)})
+    }
+    for(const s of[-1,1])k.at(s*(WAY+.02),FLOOR,(W+R)/2,-s*PI/2,()=>{
+      for(let j=0;j<3;j++)for(let i=0;i<(small?6:11);i++)draw(GLYPHS[Math.floor(hash(i+j*20,s+30)*8)],(i-5)*.95,.8+j*.85,0,.64,hash(i,j)<.5?1:-1)
+    });
     // the ceiling: deep blue, with a hole for the sun
     for(const[w,d,x,z]of[[R*2,R-SKY[2]-.6,0,(R+SKY[2]+.6)/2],[R*2,R+SKY[2]-.6,0,(SKY[2]-.6-R)/2],[R+SKY[0]-.6,1.2,(SKY[0]-.6-R)/2,SKY[2]],[R-SKY[0]-.6,1.2,(R+SKY[0]+.6)/2,SKY[2]]])put(k,hewn(w,.2,d,.01),'#173f66',SMOOTH,x,TALL+.1,z);
     for(let i=0;i<4;i++){const o=k.o;k.o=o.clone().multiply(k.m(SKY[0],TALL+1.205,SKY[2],0,i*PI/2,0));put(k,hewn(1.5,2.4,.2,.01),SAND,BLOCK,0,0,-.705);k.o=o}
@@ -151,7 +193,10 @@ function room(){
     for(const a of[-1,1])for(const b of[-1,1])column(k,a*4.15,FLOOR,b*4.15,.42,TALL-FLOOR,{});
     // the sun on the wall, with hands at the ends of its rays
     tip(k,SUN[0],SUN[1],SUN[2]-.14,PI/2,0,0,()=>turn(k,[[.95,0],[.98,.06],[.86,.1],[.8,.2],[.45,.3],[0,.33]],0,0,0,GOLD,GILT,36));
-    for(let i=0;i<16;i++){const a=i/16*TAU,l=i%2?.75:1.05;tip(k,SUN[0]+S(a)*(1.1+l/2),SUN[1]+C(a)*(1.1+l/2),SUN[2]-.1,0,0,-a,()=>{box(k,.1,l,.06,0,0,0,GOLD,.02,GILT);ball(.1,0,l/2,.02,GOLD,1,1,.5,GILT,8)})}
+    for(let i=0;i<16;i++){
+      const a=i/16*TAU,l=i%2?.75:1.05;
+      tip(k,SUN[0]+S(a)*(1.1+l/2),SUN[1]+C(a)*(1.1+l/2),SUN[2]-.1,0,0,-a,()=>{box(k,.1,l,.06,0,0,0,GOLD,.02,GILT);ball(.1,0,l/2,.02,GOLD,1,1,.5,GILT,8)})
+    }
     // the box. It is a rather small one
     const[x,y,z]=BOX;
     blk(k,3.4,.35,2.1,x,y+.17,z,SAND,0,0,0,.06,BLOCK);
@@ -176,14 +221,33 @@ const mirror=q=>{ // its face looks along +z
   tip(k,0,0,-.03,-PI/2,0,0,()=>turn(k,[[.42,0],[.36,.05],[.16,.07],[.1,.12],[0,.13]],0,0,0,GOLD,GILT,20));
   shiny(k)
 };
-const lid=q=>{k=q;box(k,1.9,.16,1.24,0,.08,0,GOLD,.05,GILT);box(k,1.5,.1,.86,0,.2,0,BLUE,.04);ball(.2,0,.38,.1,GOLD,1.1,.8,1,GILT);for(const s of[-1,1])put(k,new T.ConeGeometry(.08,.24,8),GOLD,GILT,s*.12,.56,.04);shiny(k)};
+const lid=q=>{
+  k=q;
+  box(k,1.9,.16,1.24,0,.08,0,GOLD,.05,GILT);
+  box(k,1.5,.1,.86,0,.2,0,BLUE,.04);
+  ball(.2,0,.38,.1,GOLD,1.1,.8,1,GILT);
+  for(const s of[-1,1])put(k,new T.ConeGeometry(.08,.24,8),GOLD,GILT,s*.12,.56,.04);
+  shiny(k)
+};
 const glow=q=>{ // lines of light up the four edges, and a flame on the golden top
   k=q;
-  const y0=N*stepH,line=(a,b,r)=>{const g=new T.CylinderGeometry(r,r,1,6),A=new T.Vector3(...a),B=new T.Vector3(...b),d=B.clone().sub(A),l=d.length(),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getY(i)*l,1);k.add(g,'#ffc45a',1,new T.Matrix4().compose(A.add(B).multiplyScalar(.5),new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize()),new T.Vector3(1,l,1)),LINE)};
-  for(const a of[-1,1])for(const b of[-1,1])for(let i=0;i<N;i++){const r=at(i)+.03,r1=at(i+1)+.03;line([a*r,i*stepH,b*r],[a*r,(i+1)*stepH,b*r],.13);line([a*r,(i+1)*stepH,b*r],[a*r1,(i+1)*stepH,b*r1],.13)}
+  const y0=N*stepH,line=(a,b,r)=>{
+    const g=new T.CylinderGeometry(r,r,1,6),A=new T.Vector3(...a),B=new T.Vector3(...b),d=B.clone().sub(A),l=d.length(),u=g.attributes.uv;
+    for(let i=0;i<u.count;i++)u.setXY(i,u.getY(i)*l,1);
+    k.add(g,'#ffc45a',1,new T.Matrix4().compose(A.add(B).multiplyScalar(.5),new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize()),new T.Vector3(1,l,1)),LINE)
+  };
+  for(const a of[-1,1])for(const b of[-1,1])for(let i=0;i<N;i++){
+    const r=at(i)+.03,r1=at(i+1)+.03;
+    line([a*r,i*stepH,b*r],[a*r,(i+1)*stepH,b*r],.13);
+    line([a*r,(i+1)*stepH,b*r],[a*r1,(i+1)*stepH,b*r1],.13)
+  }
   K.shard(k,0,y0+3,0,.55,2,0,0,'#ffd27a');
   // stars on the ceiling
-  for(let i=0;i<60;i++){const x=(hash(i,71)-.5)*9.2,z=(hash(i,72)-.5)*9.2;if(Math.hypot(x-SKY[0],z-SKY[2])<1.1)continue;put(k,new T.SphereGeometry(.035+.035*hash(i,73),6,4),'#ffe9a8',GLASS,x,TALL-.02,z,0,0,0,1)}
+  for(let i=0;i<60;i++){
+    const x=(hash(i,71)-.5)*9.2,z=(hash(i,72)-.5)*9.2;
+    if(Math.hypot(x-SKY[0],z-SKY[2])<1.1)continue;
+    put(k,new T.SphereGeometry(.035+.035*hash(i,73),6,4),'#ffe9a8',GLASS,x,TALL-.02,z,0,0,0,1)
+  }
   put(k,sweep([[.98,0],[1.04,.02],[1.04,.06],[.98,.08]],0,TAU,36),'#ffd27a',GLASS,SUN[0],SUN[1],SUN[2]-.1,PI/2,0,0,1)
 };
 const site=NOOKKIT.add({id:'pyramid',name:'The Sunken Pyramid',sub:'Something inside is waiting for the sun.',

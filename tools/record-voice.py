@@ -284,7 +284,7 @@ def radio(x):
 
 def main():
     lists,office=json.loads(subprocess.check_output(['node','-e',
-        'const s=require("fs").readFileSync(process.argv[1],"utf8");console.log(JSON.stringify(new Function(s+";return[LINES,OFFICETALK]")()))',
+        'const s=require("fs").readFileSync(process.argv[1],"utf8");console.log(JSON.stringify(new Function(s+";return[{...LINES,keyless:Object.values(KEYLESS)},OFFICETALK]")()))',
         os.path.join(ROOT,'js/lines.js')]))
     by={t:p for p,L in office.items() for t in L.values()}
     lines=[t for L in lists.values() for t in L]+list(by)

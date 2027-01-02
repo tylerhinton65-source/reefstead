@@ -111,12 +111,24 @@ function dome(k,R,H,y,o={}){
   put(k,g,GOLD,43);
   inside(k,()=>{
     put(k,ragged(sweep(Q.map(p=>[p[0]*.97,y+(p[1]-y)*.97]).reverse(),0,TAU,seg*fine,{round:1,skip:flip}),.97),NAVY,47);
-    for(let i=0;i<(small?30:90);i++){const a=hash(i,R)*TAU,q=(.08+hash(i,H)*.8)*top,[r,h]=f(q);if(o.gone&&o.gone(a,q/top))continue;k.sp(.07+.1*hash(i,5),S(a)*r*.967,y+(h-y)*.967,C(a)*r*.967,'#ffd27a',.6,1,1,1,5)}
+    for(let i=0;i<(small?30:90);i++){
+      const a=hash(i,R)*TAU,q=(.08+hash(i,H)*.8)*top,[r,h]=f(q);
+      if(o.gone&&o.gone(a,q/top))continue;
+      k.sp(.07+.1*hash(i,5),S(a)*r*.967,y+(h-y)*.967,C(a)*r*.967,'#ffd27a',.6,1,1,1,5)
+    }
   },.25);
-  for(let i=0;i<16;i++){const a=i/16*TAU,L=[];for(let j=0;j<=7;j++){const[r,h]=f(j/7*top);L.push(new T.Vector3(S(a)*r*1.012,h,C(a)*r*1.012))}k.add(new T.TubeGeometry(new T.CatmullRomCurve3(L),small?7:12,R*.013,5),GOLD,0,null,43)}
+  for(let i=0;i<16;i++){
+    const a=i/16*TAU,L=[];
+    for(let j=0;j<=7;j++){const[r,h]=f(j/7*top);L.push(new T.Vector3(S(a)*r*1.012,h,C(a)*r*1.012))}
+    k.add(new T.TubeGeometry(new T.CatmullRomCurve3(L),small?7:12,R*.013,5),GOLD,0,null,43)
+  }
   if(o.eye)k.add(new T.TorusGeometry(o.eye*1.04,R*.03,6,seg),GOLD,0,k.m(0,f(top)[1],0,PI/2),43);
   else spike(k,0,y+H,0,R*.11);
-  note((X,Y,Z)=>{if(Y<y)return false;const r=Math.hypot(X,Z)/R,h=(Y-y)/H,q=Math.hypot(r,h),e=Math.atan2(h,r)/top;return Math.abs(q-1)<.055&&e<1&&!(o.gone&&o.gone(Math.atan2(X,Z),e))},-R*1.1,R*1.1,-R*1.1,R*1.1)
+  note((X,Y,Z)=>{
+    if(Y<y)return false;
+    const r=Math.hypot(X,Z)/R,h=(Y-y)/H,q=Math.hypot(r,h),e=Math.atan2(h,r)/top;
+    return Math.abs(q-1)<.055&&e<1&&!(o.gone&&o.gone(Math.atan2(X,Z),e))
+  },-R*1.1,R*1.1,-R*1.1,R*1.1)
 }
 // the golden point on top of a roof
 const spike=(k,x,y,z,s)=>put(k,sweep([[.5,-.3],[.55,0],[.2,.5],[.16,1.1],[.42,1.6],[.36,2],[.12,2.5],[0,5]].map(p=>[p[0]*s,p[1]*s]),0,TAU,small?6:10,{round:1}),GOLD,43,x,y,z);
@@ -134,7 +146,11 @@ function rail(k,[x0,z0],[x1,z1],y,o={}){
 function roundRail(k,R,y,n,skip){
   for(let i=0;i<n;i++){
     const a=(i+.5)/n*TAU,w=TAU*R/n;if(skip&&skip(a))continue;
-    k.at(S(a)*R,y,C(a)*R,a,()=>{blk(k,w+.03,.18,.42,0,1.08,0,PALE,0,0,0,.05,47);blk(k,.32,1,.32,-w/2,.5,0,GOLD,0,0,0,.04,43);for(const j of[-.17,.17])put(k,sweep([[.08,0],[.16,.33],[.08,.68],[.13,1]],0,TAU,small?4:6,{round:1}),PALE,47,j*w,0,0)})
+    k.at(S(a)*R,y,C(a)*R,a,()=>{
+      blk(k,w+.03,.18,.42,0,1.08,0,PALE,0,0,0,.05,47);
+      blk(k,.32,1,.32,-w/2,.5,0,GOLD,0,0,0,.04,43);
+      for(const j of[-.17,.17])put(k,sweep([[.08,0],[.16,.33],[.08,.68],[.13,1]],0,TAU,small?4:6,{round:1}),PALE,47,j*w,0,0)
+    })
   }
   note((X,Y,Z)=>Y>y&&Y<y+1.15&&Math.abs(Math.hypot(X,Z)-R)<.25&&!(skip&&skip(Math.atan2(X,Z))),-R-1,R+1,-R-1,R+1)
 }
@@ -204,7 +220,12 @@ function volumes(k,w,n,seed){
       if(k0<.2&&left>.7){const m=3+(R()>.5),r=.094;for(let a=0;a<3;a++)for(let b=0;b<m-a;b++)if(a<1||R()>.12)scroll(x+r+b*r*2.04+a*r*1.02,y+r+a*r*1.75,r*.98,.36+R()*.1);x+=m*r*2.04+.05}
       else if(k0<.31&&left>.62){let Y=y;for(let a=0;a<2+R()*3;a++){const t=.075+R()*.05,l=.4+R()*.14,c=COVERS[Math.floor(R()*12)],X=x+R()*.05;
         // lying down: a book turned on its side
-        quad([[X,Y,.4],[X+l,Y,.4],[X+l,Y+t,.4],[X,Y+t,.4]],[0,0,1],[[0,0],[0,1],[1,1],[1,0]],c);quad([[X,Y+t,.4],[X+l,Y+t,.4],[X+l,Y+t,0],[X,Y+t,0]],[0,1,0],flat,c);quad([[X+l,Y,.4],[X+l,Y,0],[X+l,Y+t,0],[X+l,Y+t,.4]],[1,0,0],flat,LEAF);quad([[X,Y,0],[X,Y,.4],[X,Y+t,.4],[X,Y+t,0]],[-1,0,0],flat,LEAF);Y+=t+.004}x+=.62}
+        quad([[X,Y,.4],[X+l,Y,.4],[X+l,Y+t,.4],[X,Y+t,.4]],[0,0,1],[[0,0],[0,1],[1,1],[1,0]],c);
+        quad([[X,Y+t,.4],[X+l,Y+t,.4],[X+l,Y+t,0],[X,Y+t,0]],[0,1,0],flat,c);
+        quad([[X+l,Y,.4],[X+l,Y,0],[X+l,Y+t,0],[X+l,Y+t,.4]],[1,0,0],flat,LEAF);
+        quad([[X,Y,0],[X,Y,.4],[X,Y+t,.4],[X,Y+t,0]],[-1,0,0],flat,LEAF);
+        Y+=t+.004}
+        x+=.62}
       else if(k0<.37)x+=.1+R()*.2;
       else{
         const m=4+Math.floor(R()*7),set=R()<.35?Math.floor(R()*12):-1,H=.5+R()*.18;
@@ -264,9 +285,15 @@ const carpet=(k,x,y,z,w,d,c=WINE,ry=0)=>k.at(x,y,z,ry,()=>{box(k,w,.05,d,0,.03,0
 function banner(k,x,y,z,ry,w,h,c=TEAL){
   k.at(x,y,z,ry,()=>{
     k.add(new T.CylinderGeometry(.07,.07,w+.5,6),GOLD,0,k.m(0,0,.14,0,0,PI/2),43);for(const s of[-1,1])k.st([s*(w/2+.1),0,.14],[s*(w/2+.1),0,-.14],.05,GOLD,5);
-    const g=new T.PlaneGeometry(w,h,6,8),p=g.attributes.position;for(let i=0;i<p.count;i++){const X=p.getX(i),Y=p.getY(i);p.setZ(i,.12+.09*S(X*5.5+Y*.8)*(.5-Y/h));if(Y<-h*.49)p.setY(i,Y-(1-Math.abs(X)/w*2)*w*.35)}g.computeVertexNormals();
+    const g=new T.PlaneGeometry(w,h,6,8),p=g.attributes.position;
+    for(let i=0;i<p.count;i++){const X=p.getX(i),Y=p.getY(i);p.setZ(i,.12+.09*S(X*5.5+Y*.8)*(.5-Y/h));if(Y<-h*.49)p.setY(i,Y-(1-Math.abs(X)/w*2)*w*.35)}
+    g.computeVertexNormals();
     // its back, so that it never vanishes from behind
-    const b=g.clone(),q=b.index.array,N=b.attributes.normal.array;for(let i=0;i<q.length;i+=3)[q[i],q[i+1]]=[q[i+1],q[i]];for(let i=0;i<N.length;i++)N[i]=-N[i];put(k,g,c,47,0,-h/2,0);put(k,b,c,47,0,-h/2,-.02);
+    const b=g.clone(),q=b.index.array,N=b.attributes.normal.array;
+    for(let i=0;i<q.length;i+=3)[q[i],q[i+1]]=[q[i+1],q[i]];
+    for(let i=0;i<N.length;i++)N[i]=-N[i];
+    put(k,g,c,47,0,-h/2,0);
+    put(k,b,c,47,0,-h/2,-.02);
     const m=(a,b,W,H)=>box(k,W,H,.16,a,b,.2,GOLD,.01,43);m(0,-h*.52,.09,h*.5);m(0,-h*.4,w*.5,.09);for(const s of[-1,1])m(s*w*.25,-h*.33,.09,h*.16)
   })
 }
@@ -274,23 +301,49 @@ function bed(k,x,y,z,ry,w,l,c=NAVY,canopy=true){
   k.at(x,y,z,ry,()=>{
     box(k,w,.6,l,0,.27,0,WOOD,.08);box(k,w-.2,.3,l-.2,0,.66,0,'#efe8d6',.12);
     // the blanket: on top, and tucked in down the sides and at the foot
-    box(k,w-.07,.1,l*.62,0,.83,l*.18,c,.04);for(const s of[-1,1])box(k,.07,.34,l*.62,s*(w/2-.085),.7,l*.18,c,.02);box(k,w-.1,.34,.07,0,.7,l*.49-.02,c,.02);box(k,w-.06,.13,.34,0,.84,-l*.1,'#efe8d6',.04);
+    box(k,w-.07,.1,l*.62,0,.83,l*.18,c,.04);
+    for(const s of[-1,1])box(k,.07,.34,l*.62,s*(w/2-.085),.7,l*.18,c,.02);
+    box(k,w-.1,.34,.07,0,.7,l*.49-.02,c,.02);
+    box(k,w-.06,.13,.34,0,.84,-l*.1,'#efe8d6',.04);
     for(const s of w>1.6?[-1,1]:[0])box(k,Math.min(w*.4,.9),.24,.55,s*w*.24,.88,-l*.36,'#efe8d6',.1);
     for(let i=0;i<7;i++){const a=(i-3)*.3;turnAt(k,0,.5,-l/2+.02,-a,w*.62-.1*Math.abs(i-3),i%2?PALE:GOLD)}
-    if(canopy){for(const a of[-1,1])for(const b of[-1,1])turn(k,[[.14,0],[.08,.3],[.07,2.7],[.16,2.95],[0,3.2]],a*w*.5,0,b*l*.5,GOLD,43,8);box(k,w+.3,.12,l+.3,0,2.95,0,c,.04);for(const s of[-1,1]){box(k,.06,2.2,.7,s*w*.52,1.8,-l*.36,c,.02);box(k,.06,.36,l+.2,s*(w*.5+.12),2.74,0,GOLD,.02,43)}}
+    if(canopy){
+      for(const a of[-1,1])for(const b of[-1,1])turn(k,[[.14,0],[.08,.3],[.07,2.7],[.16,2.95],[0,3.2]],a*w*.5,0,b*l*.5,GOLD,43,8);
+      box(k,w+.3,.12,l+.3,0,2.95,0,c,.04);
+      for(const s of[-1,1]){box(k,.06,2.2,.7,s*w*.52,1.8,-l*.36,c,.02);box(k,.06,.36,l+.2,s*(w*.5+.12),2.74,0,GOLD,.02,43)}
+    }
   });
   block(x,z,w,l,y,y+1,ry)
 }
 // one rib of a shell, for the backs of beds and chairs
 const turnAt=(k,x,y,z,rz,L,c)=>put(k,sweep([[.08,0],[.17,L*.5],[.24,L*.86],[.16,L],[0,L+.06]],0,TAU,small?5:8,{round:1}).scale(1,1,.5),c,c==GOLD?43:47,x,y,z,0,0,rz);
 function chair(k,x,y,z,ry,s=1,c=WINE){
-  k.at(x,y,z,ry,()=>{box(k,.9*s,.6*s,.8*s,0,.27*s,0,PALE,.06);box(k,.8*s,.14*s,.7*s,0,.6*s,.02,c,.05);for(let i=0;i<5;i++)turnAt(k,0,.45*s,-.36*s,-(i-2)*.32,(1.25-.1*Math.abs(i-2))*s,i%2?GOLD:PALE)});
+  k.at(x,y,z,ry,()=>{
+    box(k,.9*s,.6*s,.8*s,0,.27*s,0,PALE,.06);
+    box(k,.8*s,.14*s,.7*s,0,.6*s,.02,c,.05);
+    for(let i=0;i<5;i++)turnAt(k,0,.45*s,-.36*s,-(i-2)*.32,(1.25-.1*Math.abs(i-2))*s,i%2?GOLD:PALE)
+  });
   post(x,z,.5*s,y,y+1.4*s)
 }
 // a wooden cupboard with two golden doors
-const cupboard=(k,x,y,z,ry,w,h)=>{k.at(x,y,z,ry,()=>{box(k,w,h,.8,0,h/2,.4,WOOD,.06);for(const s of[-1,1]){box(k,w*.44,h*.8,.06,s*w*.235,h*.48,.82,'#8f6c48',.02);k.sp(.07,s*w*.06,h*.5,.88,GOLD,0,1,1,1,6);box(k,w*.3,.06,.05,s*w*.235,h*.75,.86,GOLD,.01,43);box(k,w*.3,.06,.05,s*w*.235,h*.22,.86,GOLD,.01,43)}box(k,w+.3,.18,1,0,h+.05,.42,GOLD,.05,43)});block(x+S(ry)*.4,z+C(ry)*.4,w,.85,y,y+h,ry)};
+const cupboard=(k,x,y,z,ry,w,h)=>{
+  k.at(x,y,z,ry,()=>{
+    box(k,w,h,.8,0,h/2,.4,WOOD,.06);
+    for(const s of[-1,1]){
+      box(k,w*.44,h*.8,.06,s*w*.235,h*.48,.82,'#8f6c48',.02);
+      k.sp(.07,s*w*.06,h*.5,.88,GOLD,0,1,1,1,6);
+      box(k,w*.3,.06,.05,s*w*.235,h*.75,.86,GOLD,.01,43);
+      box(k,w*.3,.06,.05,s*w*.235,h*.22,.86,GOLD,.01,43)
+    }
+    box(k,w+.3,.18,1,0,h+.05,.42,GOLD,.05,43)
+  });
+  block(x+S(ry)*.4,z+C(ry)*.4,w,.85,y,y+h,ry)
+};
 // a round mirror or a window of light in a golden frame, facing +z
-const disc=(k,x,y,z,ry,R,c='#3fa8a8',kd=46)=>{const g=new T.CircleGeometry(R,small?16:32);k.at(x,y,z,ry,()=>{put(k,g,c,kd,0,0,.08);k.add(new T.TorusGeometry(R,.13,6,small?16:32),GOLD,0,k.m(0,0,.06),43)})};
+const disc=(k,x,y,z,ry,R,c='#3fa8a8',kd=46)=>{
+  const g=new T.CircleGeometry(R,small?16:32);
+  k.at(x,y,z,ry,()=>{put(k,g,c,kd,0,0,.08);k.add(new T.TorusGeometry(R,.13,6,small?16:32),GOLD,0,k.m(0,0,.06),43)})
+};
 // still water, glowing from below
 const pool=(k,g,x,y,z)=>put(k,g,'#1f9c9c',46,x,y,z,0,0,0,.1);
 // a painted strip along the top of the walls of a room, h high, with a golden key pattern under it. y1: the ceiling.

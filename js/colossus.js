@@ -44,7 +44,13 @@ function bodyD(x,y,z){ // all of what fell, as if it were solid
     {const q=Math.hypot(x/.72,z/.54)-1,h=y-4.36+x*.22+.05*S(w*3);d=smin(d,Math.hypot(q*.6,h)-.13+.025*S(w*24+h*16),.05)}
   }
   // the arm that held up the light. It broke off below the hand, and the other one at the elbow
-  if(x<-.6){let f=lim(x,y,z,[-1.06,6.34,0],[-1.42,7.3,.1],.27,.21);f=smin(f,ell(x,y,z,-1.22,6.8,.14,.18,.34,.17),.1);f=smin(f,lim(x,y,z,[-1.42,7.3,.1],[-1.2,8.3,.3],.21,.14),.07);f=smax(f,y-8.12-.1*S(x*11)-.1*S(z*13),.02);d=smin(d,f,.1)}
+  if(x<-.6){
+    let f=lim(x,y,z,[-1.06,6.34,0],[-1.42,7.3,.1],.27,.21);
+    f=smin(f,ell(x,y,z,-1.22,6.8,.14,.18,.34,.17),.1);
+    f=smin(f,lim(x,y,z,[-1.42,7.3,.1],[-1.2,8.3,.3],.21,.14),.07);
+    f=smax(f,y-8.12-.1*S(x*11)-.1*S(z*13),.02);
+    d=smin(d,f,.1)
+  }
   if(x>.8){let f=lim(x,y,z,[1.02,6.25,0],[1.36,5.1,.14],.27,.2);f=smax(f,4.98+.1*S(x*13)+.08*S(z*17)-y,.02);d=smin(d,f,.1)}
   d=smax(d,2.32+.13*S(x*7+1)+.1*S(z*9+x*4)-y,.02);
   if(y>6.6)d=smin(d,headAt(x,y,z)[0],.06);
@@ -85,7 +91,12 @@ HARBOR.more.push(function*(o){
   const low=o.small;let k;
   // the block he stood on
   k=o.open('giant feet',[GX,14,GZ],22);
-  {blk(k,16,20,16,GX,-3,GZ,SAND,0,0,0,.2);blk(k,17.2,1,17.2,GX,6.8,GZ,PALE,0,0,0,.15);blk(k,14.4,3.4,14.4,GX,8.9,GZ,STONE,0,0,0,.15);blk(k,15.4,.7,15.4,GX,TOP-.35,GZ,PALE,0,0,0,.15);block(GX,GZ,17.2,17.2,-14,7.3);block(GX,GZ,15.4,15.4,6,TOP);
+  {blk(k,16,20,16,GX,-3,GZ,SAND,0,0,0,.2);
+  blk(k,17.2,1,17.2,GX,6.8,GZ,PALE,0,0,0,.15);
+  blk(k,14.4,3.4,14.4,GX,8.9,GZ,STONE,0,0,0,.15);
+  blk(k,15.4,.7,15.4,GX,TOP-.35,GZ,PALE,0,0,0,.15);
+  block(GX,GZ,17.2,17.2,-14,7.3);
+  block(GX,GZ,15.4,15.4,6,TOP);
     const g=yield*skinOf(feetD,[-.85,-.03,-.55],[.85,2.45,.95],low?.07:.042);k.add(g,BRONZE,0,k.m(GX,TOP-.12,GZ,0,0,0,SIZE,SIZE,SIZE),52);
     note((x,y,z)=>y>TOP&&y<TOP+16&&feetD((x-GX)/SIZE,(y-TOP)/SIZE,(z-GZ)/SIZE)<0,GX-6,GX+6,GZ-5,GZ+7)}
   yield o.part();
@@ -94,7 +105,8 @@ HARBOR.more.push(function*(o){
   {const st=low?.075:.04,g=yield*skinOf(shell,[-1.75,2.05,-1.05],[1.75,8.5,1.12],st),p=g.attributes.position,L=[];
     for(let i=0;i<p.count;i++)L.push(room(p.getX(i),p.getY(i),p.getZ(i))<.03?-.3:0);
     const v0=k.cur.m.length;place(k,g,LIE.clone(),BRONZE);L.forEach((d,i)=>{if(d)k.cur.m[v0+i*3]=d});
-    const lo=[1e9,1e9],hi=[-1e9,-1e9];for(const x of[-1.75,1.75])for(const y of[2,8.5])for(const z of[-1.1,1.1]){const q=at(x,y,z);[0,2].forEach((j,i)=>{lo[i]=Math.min(lo[i],q[j]);hi[i]=Math.max(hi[i],q[j])})}
+    const lo=[1e9,1e9],hi=[-1e9,-1e9];
+    for(const x of[-1.75,1.75])for(const y of[2,8.5])for(const z of[-1.1,1.1]){const q=at(x,y,z);[0,2].forEach((j,i)=>{lo[i]=Math.min(lo[i],q[j]);hi[i]=Math.max(hi[i],q[j])})}
     note((x,y,z)=>{v.set(x,y,z).applyMatrix4(BACK);return Math.abs(v.x)<1.8&&v.y>2&&v.y<8.5&&Math.abs(v.z)<1.2&&shell(v.x,v.y,v.z)<0},lo[0],hi[0],lo[1],hi[1])}
   yield o.part();
   // a wreath of laurel instead of a crown, open over the brow. Then the iron frame inside him, and the lights
@@ -124,11 +136,22 @@ HARBOR.more.push(function*(o){
     const M=m4(x,y+1.2,z,-.35,.5,-.18).multiply(new T.Matrix4().makeScale(s,s,s)),I=M.clone().invert(),q=new T.Vector3;place(k,g,M,BRONZE);
     note((X,Y,Z)=>{q.set(X,Y,Z).applyMatrix4(I);return handD(q.x,q.y,q.z)<0},x-10,x+10,z-10,z+10);
     const A=[-2,y+1,112],B=[7.4,y+2.2,110.6];k.st(A,B,.42,BRONZE,low?8:14);bar(A,B,.5);
-    const o2=k.o;k.o=o2.clone().multiply(k.m(B[0],B[1],B[2],0,-.15,-PI/2+.13));put(k,sweep([[.5,-.3],[.6,0],[1,.8],[1.7,1.9],[1.8,2.2],[1.55,2.1],[.9,1],[0,.8]],0,TAU,low?14:28,{round:1}),GOLD,43);for(let i=0;i<5;i++){const a=i*1.26;shard(k,S(a)*.6,2.4,C(a)*.6,.34,2+hash(i,3),C(a)*.3,-S(a)*.3,EMBER)}k.o=o2;
+    const o2=k.o;
+    k.o=o2.clone().multiply(k.m(B[0],B[1],B[2],0,-.15,-PI/2+.13));
+    put(k,sweep([[.5,-.3],[.6,0],[1,.8],[1.7,1.9],[1.8,2.2],[1.55,2.1],[.9,1],[0,.8]],0,TAU,low?14:28,{round:1}),GOLD,43);
+    for(let i=0;i<5;i++){const a=i*1.26;shard(k,S(a)*.6,2.4,C(a)*.6,.34,2+hash(i,3),C(a)*.3,-S(a)*.3,EMBER)}
+    k.o=o2;
     post(B[0]+1.6,B[2],1.6,y-1,y+4);lamp(B[0]+2.6,y+3,B[2]+.3,9,17,EMBER,4)}
   yield o.part();
   // corals have moved in along his side, thickest at the cracks
-  for(let i=0;i<(low?20:60);i++){const y=2.6+hash(i,1)*3.9,z=(hash(i,2)-.5)*.8;let x=-1.4;while(x<0&&whole(x,y,z)>0)x+=.03;if(x>=0||holes(x,y,z)<.1)continue;const q=at(x+.02,y,z);sprig(q[0],q[1],q[2],hash(i,3)*.7,hash(i,4),.8)}
+  for(let i=0;i<(low?20:60);i++){
+    const y=2.6+hash(i,1)*3.9,z=(hash(i,2)-.5)*.8;
+    let x=-1.4;
+    while(x<0&&whole(x,y,z)>0)x+=.03;
+    if(x>=0||holes(x,y,z)<.1)continue;
+    const q=at(x+.02,y,z);
+    sprig(q[0],q[1],q[2],hash(i,3)*.7,hash(i,4),.8)
+  }
   for(let i=0;i<(low?12:34);i++){const a=(hash(i,5)-.5)*40,s=i%2?1:-1,x=-2+a,z=89+s*(5.5+hash(i,6)*4);if(x<-21)continue;sprig(x,H.kit.bed0(x,z)-.05,z,hash(i,7),hash(i,8),1.1)}
 });
 return{LIE,at,shell,SIZE}
