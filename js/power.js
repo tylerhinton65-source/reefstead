@@ -133,7 +133,7 @@ const HOT='#ff8a3c',COP='#c8773a',GR=6.1;
 TYPES.geo={name:'Geothermal plant',r:7.4,h:14,vent:1,txt:'Stands over a hot vent and turns its heat into power, day and night.',mk(k){
   // the ring, with a glowing seam and a deck
   k.la([[5.1,1.62],[5.02,1.4],[5.1,1.15],[5.4,.95],[6.7,.95],[7.05,1.15],[7.15,1.4],[7.05,1.62]],0,0,0,HUL,0,96);
-  k.la([[5.1,1.62],[5.14,1.7],[7.01,1.7],[7.05,1.62]],0,0,0,PET,0,96);
+  k.la([[7.05,1.62],[7.01,1.7],[5.14,1.7],[5.1,1.62]],0,0,0,PET,0,96);
   k.to(7.12,.045,0,1.4,0,HOT,1,PI/2,0,TAU,96);
   k.to(5.04,.045,0,1.4,0,HOT,1,PI/2,0,TAU,80);
   k.to(7.04,.05,0,1.68,0,COR,0,PI/2,0,TAU,96);

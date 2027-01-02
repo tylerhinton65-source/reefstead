@@ -206,7 +206,7 @@ function bar(k,o){
     run(k,o,c0-.006,c1+.006,0,.12,f-.46,f-.09,INK,WALL,0);
     slats(k,o,c0,c1,.13,.99,f-.06,pine);
     strip(k,o,c0-.04,c1+.02,[[f+.1,1.045],[f+.112,1.062],[f+.1,1.085],[f+.08,1.092],[f-.55,1.092],[f-.56,1.08],[f-.56,1.03],[f+.08,1.03]],walnut,GLOSS);
-    run(k,o,c0,c1,.995,1.03,f-.52,f+.02,BRASS,METAL,.008);
+    run(k,o,c0+.003,c1-.003,.995,1.03,f-.52,f+.02,BRASS,METAL,.008);
     line(k,o,c0+.02,c1-.02,.99,f+.012,GLOW,.012);
     run(k,o,c0,c1,.2,.232,f+.09,f+.122,BRASS,METAL,.011);
     k.fine(()=>{for(let i=0,m=Math.round((c1-c0)/.8);i<=m;i++)run(k,o,c0+.05+(c1-c0-.13)*i/m,c0+.08+(c1-c0-.13)*i/m,.2,.23,f-.05,f+.1,BRASS,METAL,0)});
@@ -341,7 +341,7 @@ function store(k,o,K){
     crown(k,o,-W/2,W/2,z0,D/2,'',K.sky);
     // a floor of its own, let in with a strip of brass
     run(k,o,-W/2+.12,W/2-.12,0,.012,zb,zf-.03,'#b3a58c',WALL,0);
-    run(k,o,-W/2+.12,W/2-.12,0,.016,zf-.06,zf-.03,BRASS,METAL,0);
+    run(k,o,-W/2+.12,W/2-.12,0,.016,zf-.06,zf-.028,BRASS,METAL,0);
     run(k,o,-W/2+.03,W/2-.03,0,TOP-.008,z0+.004,y+.06,PEARL,WALL,0);
     if(o.R)outside(k,o,-W/2+.05,W/2-.05,z0,K.wood);
     // the back wall: tall oak bays, each lit from above
@@ -528,7 +528,7 @@ function bookshop(k,o){
           soft(k,.26,.24,.1,-w*.24,.67,.15,CLAY,{r:.04,puff:.02,n:2,ry:.2});
           k.at(w*.22,.565,.24,.4,()=>pile(k,2,5));
           k.st([0,2.42,.2],[0,2.24,.2],.006,BRASS,6);
-          k.la([[.03,.12],[.05,.11],[.12,0],[.112,0],[.04,.1]],0,2.12,.2,BRASS,0,20,METAL);
+          k.la([[.04,.1],[.112,0],[.12,0],[.05,.11],[.03,.12]],0,2.12,.2,BRASS,0,20,METAL);
           k.sp(.045,0,2.14,.2,'#ffeac0',.95,1,1,1,12)
         })
       })
@@ -827,7 +827,7 @@ function canteen(k,o){
     put(k,o,o.trays+.4,.94,f-.2,()=>{k.la([[.05,0],[.05,.01],[.044,.03],[.02,.045],[0,.047]],0,0,0,BRASS,0,18,METAL);k.sp(.01,0,.055,0,BRASS,0,1,1,1,8)});
     for(const x of o.lamps)put(k,o,x,0,f-.25,()=>{
       k.st([0,2.62,0],[0,2.2,0],.006,BRASS,6);
-      k.la([[.03,.14],[.05,.13],[.14,0],[.132,0],[.04,.12]],0,2.08,0,RED,0,22,GLOSS);
+      k.la([[.04,.12],[.132,0],[.14,0],[.05,.13],[.03,.14]],0,2.08,0,RED,0,22,GLOSS);
       k.sp(.05,0,2.1,0,'#ffeac0',.95,1,1,1,12)
     })
   })
