@@ -526,10 +526,10 @@ function suit(k,q,thick){
 }
 for(const id of['suit1','suit2'])ITEMS['g'+id].mk=k=>suit(k,WARMKIT.SUITS[id],id=='suit2');
 
-/* ---- swim fins: a soft shoe on a springy blade ---- */
-function fins(k){
+/* ---- swim fins: a soft shoe on a springy blade. The pair on the boat has its own colours, and a bigger `cell` for fewer triangles ---- */
+function fins(k,{blade=TEAL,deep='#1d6f7d',trim=CORAL,cell=.0072}={}){
   for(const s of[-1,1])k.at(s*.165,.03,.02,s*.13,()=>{
-    const teal=worn(TEAL,.25),dark=new T.Color('#1d6f7d'),A=new T.Color;
+    const paint=worn(blade,.25),dark=new T.Color(deep),A=new T.Color;
     // the blade: thin, a little bent, with two soft channels, rails and a cut in the tip
     const rows=18,cols=20,p=[],ix=[],W=t=>.074+.056*ss(0,.75,t)-.012*ss(.85,1,t),tip=x=>.43+.035*Math.cos(x*PI*1.5)-.02,
       h=(x,t,top)=>{const a=Math.abs(x),rib=.016*ss(.86,.93,a)*(1-t*.55),mid=.008*ss(.16,.08,a)*(1-t*.8);return(top?1:-1)*(.0045*(1-t*.5)+rib+mid)+.03+.03*t*t};
@@ -548,7 +548,7 @@ function fins(k){
     g.setIndex(ix);
     g.computeVertexNormals();
     g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(p.length/3*2),2));
-    k.add(g,(x,y,z)=>{const t=(z+.05)/.46,a=Math.abs(x)/W(t);return a>.88?A.set(INK):a<.13?A.set(INK):a>.4&&a<.6&&t>.25&&t<.93?A.copy(dark):teal(x,y,z)},0,undefined,GLOSS);
+    k.add(g,(x,y,z)=>{const t=(z+.05)/.46,a=Math.abs(x)/W(t);return a>.88?A.set(INK):a<.13?A.set(INK):a>.4&&a<.6&&t>.25&&t<.93?A.copy(dark):paint(x,y,z)},0,undefined,GLOSS);
     // the shoe, open at the heel and at the toes
     const shoe=(x,y,z)=>{
       let d=limb(x*.86,y,z,[0,.058,-.2],[0,.05,.02],.052,.05,1);
@@ -557,10 +557,10 @@ function fins(k){
       // the heel is cut away on top
       return Math.max(d,(y-.075)-(z+.2)*.42)
     };
-    skin(k,shoe,[-.085,0,-.28],[.085,.13,.15],.0072,(x,y,z)=>A.set(RUBBER).multiplyScalar(y<.02?.75:.95+.14*noise(x*160,y*160,z*160)),{k:GLOSS});
-    for(let i=0;i<4;i++)hose(k,[-1,-.6,0,.6,1].map(u=>{const z=-.02+i*.024;let y=.14;const x=u*.036;for(let q=0;q<40;q++){const d=shoe(x,y,z);y-=Math.max(d*.8,.0003);if(d<.0005)break}return[x,y+.0008,z]}),.0032,i==1?CORAL:INK,{n:6});
+    skin(k,shoe,[-.085,0,-.28],[.085,.13,.15],cell,(x,y,z)=>A.set(RUBBER).multiplyScalar(y<.02?.75:.95+.14*noise(x*160,y*160,z*160)),{k:GLOSS});
+    for(let i=0;i<4;i++)hose(k,[-1,-.6,0,.6,1].map(u=>{const z=-.02+i*.024;let y=.14;const x=u*.036;for(let q=0;q<40;q++){const d=shoe(x,y,z);y-=Math.max(d*.8,.0003);if(d<.0005)break}return[x,y+.0008,z]}),.0032,i==1?trim:INK,{n:6});
     // the strap round the heel, with a buckle on each side
-    hose(k,[[-.058,.05,-.17],[-.062,.064,-.24],[-.036,.074,-.3],[0,.078,-.318],[.036,.074,-.3],[.062,.064,-.24],[.058,.05,-.17]],.0085,CORAL,{n:8,l:44});
+    hose(k,[[-.058,.05,-.17],[-.062,.064,-.24],[-.036,.074,-.3],[0,.078,-.318],[.036,.074,-.3],[.062,.064,-.24],[.058,.05,-.17]],.0085,trim,{n:8,l:44});
     for(const q of[-1,1]){
       box(k,.012,.034,.044,.005,q*.0645,.054,-.18,INK);
       box(k,.007,.02,.026,.003,q*.0705,.055,-.18,STEEL,{k:METAL})

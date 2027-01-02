@@ -187,8 +187,8 @@ function platform(k){
     both(s=>k.pipe([[.93+s*.2,.12,BACK-.55],[.93+s*.2,.72,BACK-.62],[.93+s*.2,.72,BACK-.86],[.93+s*.2,.1,BACK-.93],[.93+s*.2,-1.15,BACK-1.02]],.022,CHROME));
     for(let i=0;i<5;i++)rb(k,.4,.03,.09,.015,.93,-.08-i*.25,BACK-.945-i*.018,TEAK,0,0,29);
     rb(k,3.72,.05,.03,.01,0,.075,BACK-.87,SNOW);
-    // fins and a mask left ready
-    for(const x of[-.55,-.3])tip(k,x,.14,BACK-.45,-PI/2+.04,x*.6,()=>{k.add(new T.CylinderGeometry(.13,.07,.42,4,1),COR,0,k.m(0,.06,0,0,PI/4,0,1,1,.16),18);cap(k,.055,.14,0,-.22,.04,DARK)});
+    // fins left ready, the blades toward the sea: the same ones you wear, in the boat's orange
+    k.at(-.45,.088,BACK-.375,PI+.22,()=>GEARKIT.fins(k,{blade:'#ee6a3c',deep:'#b9432a',trim:'#f0b429',cell:.0085}));
   })
 }
 
