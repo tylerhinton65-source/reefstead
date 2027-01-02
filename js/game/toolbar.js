@@ -2,8 +2,8 @@
    Eight slots along the bottom, keys 1 to 8. What is in them comes from js/game/inventory.js: the multitool and the builder
    to begin with. A tool stays in your hand; a drink or a bite is used at once. B is always the builder.
    Taking the builder out opens the build list; pick a piece, aim, click to place. The builder stays out until you go back to the
-   multitool, and cutting ore does that by itself. The dive scooter has the multitool on its nose, so it can stay out
-   while you cut; its key puts it away again. Seeds need no tool: the base holds them (seeds.js).
+   multitool, and cutting ore does that by itself. The dive scooter can't cut until it has its mining head from the workshop
+   (GEAR.digs), after the carrier; then it can stay out while you do. Its key puts it away again. Seeds need no tool: the base holds them (seeds.js).
    TOOLBAR.held says what is out: 'multi', 'build', 'scoot', or 'none' for empty hands; 'seeds' only for the film camera.
    The sandbox has no inventory, so its bar shows only the builder.
    A crate in the pod (KIT) is a head start on the first room and the turbine that powers it; the rest is gathered. It opens once, saved as `kit`. */
