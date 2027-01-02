@@ -1,6 +1,6 @@
 /* ---------- "Music" on the main menu, and "All songs and my votes" in the pause menu ----------
    Opens the music page (music/index.html: every song, with a thumb up and a thumb down) over the menu. The menu's own music is
-   silent meanwhile. To take it away, see docs/systems.md, The music page. */
+   silent meanwhile. To take it away, see docs/screen.md, The music page. */
 const MUSICPAGE=(()=>{
 const b=document.createElement('button');
 b.id='bMusic';

@@ -8,5 +8,5 @@ It saves in your browser by itself. There is a Windows app too: see `desktop/REA
 
 Working on it?
 - `CLAUDE.md`: where the game is going, the rules, and which file does what
-- `docs/systems.md`: how each part works, one section per system
+- `docs/`: how each part works, one file per area (`docs/systems.md` is the list)
 - `tests/smoke.js`: plays the game by itself and reports anything broken

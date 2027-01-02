@@ -3,7 +3,7 @@
    very sharp pictures of it, at sunset and at night, and a third that says how far away every dot is. So it costs next to nothing to
    draw, and still the camera can drift, light beams stop at the towers, and what moves (the train, turbines, a sub, the whale,
    dolphins, fish and jellyfish, the game's own models) goes behind and in front of the buildings where it should.
-   The pictures are art/menu-*.js, taken in the game before its final image steps (docs/systems.md, The living menu).
+   The pictures are art/menu-*.js, taken in the game before its final image steps (docs/screen.md, The living menu).
    LOBBY.load() fetches them once the menu is up, so loading never waits for them. LOBBY.frame(dt) draws the menu and returns true,
    or false when the ordinary picture should stay: still loading, no main menu on the screen, or a computer that finds this too much. */
 const LOBBY=(()=>{

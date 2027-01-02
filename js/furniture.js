@@ -1,6 +1,6 @@
 /* Furniture, kitchen pieces, plants and wall art. Adds to ROOMS.ITEMS, and replaces the first versions of the older pieces.
    Every piece keeps its save name and its floor size (w, d), so furniture in saved bases stays exactly where it is.
-   Backs are at -z, fronts at +z. Small detail goes in k.fine. Rules are in docs/systems.md, "Furniture". */
+   Backs are at -z, fronts at +z. Small detail goes in k.fine. Rules are in docs/building.md, "Furniture". */
 const FURNITURE=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,{hash,fishShape,coral,blade}=MODELS,{ITEMS,CROPS,leaf,bits:{ring,pill,rr}}=ROOMS;
 // one calm set of colours for the whole house
@@ -1151,7 +1151,7 @@ ITEMS.auto={n:'Fill this room',w:2.4,d:2,h:1.5,mk(k){
   k.at(-1.05,.03,0,0,()=>{ITEMS.snake.mk(k);ROOMS.both(k,()=>ITEMS.snake.pl(k))})
 }};
 
-/* what shows where in the build list (js/game/base.js), and what each costs in iron, sand and copper */
+/* what shows where in the build list (js/game/buildlist.js), and what each costs in iron, sand and copper */
 const TABS={
   home:['Living room','auto','sofa','sofa2','sofal','armch','coffee','table','tv','tank','shelf','lampf'],
   sleep:['Bedroom','twin','bunk','bunks','nights','locker','desk','lampf'],
