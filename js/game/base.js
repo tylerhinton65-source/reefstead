@@ -156,7 +156,7 @@ const edge=(m,i,k,d)=>{
   if(n&&!n.todo&&Math.abs(n.y0-m.y0)<.05)return'door';
   return m.w[i+','+k+','+d]||plain(m.t)
 };
-// a corridor's shape where it stands, and the sides of a piece that have a real wall
+// a corridor's shape where it stands. Its `ends` are the sides that have a real wall
 const shapeAt=(m,i,k)=>hallShape([0,1,2,3].map(d=>edge(m,i,k,d)),m.r,m.t=='turn');
 // how far a hatch is from the middle of its square: where you stand inside, and where you come out
 const hatchOff=(m,i,k)=>m.t=='quay'?[1.35,14.4]:RAMP(m.t)?[1.2,4.1]:HALL(m.t)?shapeAt(m,i,k).k=='hub'?[.3,3.3]:[1.2,4.1]:ROUND.soft(m)?ROUND.hatchAt(m):[1.35,4.1];

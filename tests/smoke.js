@@ -37,7 +37,7 @@ async function play(file,url){
     await p.waitForFunction('window.FATHOM&&FATHOM.ready',null,{timeout:300000,polling:200}).catch(()=>{lost=true;bad.push(tag+': the game never started for '+file)});
     if(lost)return;
     // every surface kind on a model must be one its effect knows, or it shows as plain paint (KINDS in js/game/graphics.js)
-    const watch=()=>p.evaluate(`(()=>{const seen=new WeakSet,bad=new Set,draw=gl.renderBufferDirect;window.kindsLost=()=>{scene.traverse(o=>o.isMesh&&look(o.geometry,o.material));return[...bad]};
+    await p.evaluate(`(()=>{const seen=new WeakSet,bad=new Set,draw=gl.renderBufferDirect;window.kindsLost=()=>{scene.traverse(o=>o.isMesh&&look(o.geometry,o.material));return[...bad]};
       const look=(g,m)=>{const L=KINDS[m.userData&&m.userData.kinds],a=g.attributes.mk;if(!L||!a||seen.has(g))return;seen.add(g);let was;for(let i=0;i<a.count;i++){const k=Math.round(a.getY(i));if(k===was)continue;was=k;if(k<40&&!L.includes(k))bad.add(m.userData.kinds+' lacks '+k)}};
       gl.renderBufferDirect=(c,s,g,m,o,r)=>{look(g,m);return draw.call(gl,c,s,g,m,o,r)}})()`);
     // before: runs first, and then the page gets a moment to lay itself out, for what follows the size of something (like --bar)
@@ -50,7 +50,10 @@ async function play(file,url){
         console.log(tag,name,JSON.stringify(v)??'',Date.now()-t+'ms');
         if(v&&v.fail)bad.push(tag+': '+name+': '+v.fail);
         if(OUT)await p.screenshot({path:path.join(OUT,tag+'-'+name.replace(/\W+/g,'-')+'.png')})
-      }catch(e){bad.push(tag+': '+name+': '+e.message.slice(0,400))}
+      }catch(e){
+        console.log(tag,name,'FAILED:',e.message.slice(0,200));
+        bad.push(tag+': '+name+': '+e.message.slice(0,400))
+      }
     };
     // into the sandbox town, where most steps play
     const start=async()=>{
