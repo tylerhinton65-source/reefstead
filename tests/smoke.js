@@ -2212,10 +2212,16 @@ want(!INV.slots.includes('seeds')&&!INV.THINGS.seeds,'seeds are still carried: '
       const A=d.im.instanceMatrix.array;let all=0;for(let i=0;i<d.L.length;i++)if(A[i*16+5]||A[i*16+4]||A[i*16+6])all++;n0[l]=d.plain?d.hi.count+'+'+d.plain.count+'/'+all:'none';if(!d.plain||d.im.visible||d.hi.count+d.plain.count!=all)wrong.push('level '+l+': '+n0[l])}
     if(QW.length!=LEVELS.length||STEPS.some(l=>!LEVELS[l]))wrong.push('the picture settings do not match');setQuality(was);return{n0,fail:wrong.join(', ')}`);
   // many-at-a-time things that share a shape keep their own layout: hardly anything is sent twice, and it is forgotten with the shape
-  await run('thrift',`const c=gl.getContext(),f=c.vertexAttribPointer;let n=0;const count=()=>{n=0;c.vertexAttribPointer=(...a)=>{n++;return f.apply(c,a)};F.draw();delete c.vertexAttribPointer;return n};
+  await run('thrift',`BUNDLE.on=false;const c=gl.getContext(),f=c.vertexAttribPointer;let n=0;const count=()=>{n=0;c.vertexAttribPointer=(...a)=>{n++;return f.apply(c,a)};F.draw();delete c.vertexAttribPointer;return n};
     F.draw();F.draw();const on=count();THRIFT.on=false;F.draw();const off=count();THRIFT.on=true;const g=new THREE.BoxGeometry(),m=[0,1].map(()=>{const m=new THREE.InstancedMesh(g,mHull,1);m.frustumCulled=false;scene.add(m);return m});
     for(const k of['color','mk'])g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(72),3));F.draw();const was=gl.info.memory.geometries;for(const q of m){scene.remove(q);q.dispose()}g.dispose();const left=was-gl.info.memory.geometries,e=c.getError();
-    return{on,off,left,fail:e?'gl error '+e:on>off*.5?'layouts are sent again':left!=1?'shapes counted wrong':0}`);
+    BUNDLE.on=true;return{on,off,left,fail:e?'gl error '+e:on>off*.5?'layouts are sent again':left!=1?'shapes counted wrong':0}`);
+  // tiles of plants and stones drawn as one: the same number of triangles, far fewer drawings, and every tile is back afterwards
+  await run('bundle',`const I=gl.info,was=I.autoReset;I.autoReset=false;const all=()=>scene.children.map(o=>o.visible+'.'+o.layers.mask).join();
+    const draw=on=>{BUNDLE.on=on;gl.shadowMap.needsUpdate=false;I.reset();F.draw();return[I.render.calls,I.render.triangles]};draw(true);
+    const before=all(),on=draw(true),same=all()==before,off=draw(false),e=gl.getContext().getError();BUNDLE.on=true;I.autoReset=was;
+    const more=on[1]/off[1];return{off:off[0],on:on[0],more:+more.toFixed(3),n:BUNDLE.n,fail:e?'gl error '+e:!same?'a tile stayed hidden':on[0]>off[0]-20?'nothing is joined':
+    more<.999?'something is missing':more>1.12?'too much that is off the screen':0}`);
   // the dock and the drive show a copy of your boat from close by: never its plain version for far off
   await run('boat copy',`const m=SHIP.model,L=m.children.filter(o=>o.isMesh&&o.geometry.index&&o.geometry.index.count>9000),was=L.map(o=>o.geometry),tiny=new THREE.BoxGeometry();for(const o of L){o.userData.full=o.geometry;o.geometry=tiny}
     const c=FARAWAY.copy(m),real=c.children.filter(o=>was.includes(o.geometry)).length,back=L.every(o=>o.geometry==tiny&&was.includes(o.userData.full));L.forEach((o,i)=>o.geometry=was[i]);return{n:L.length,fail:!L.length?'no boat':real!=L.length?'the copy is the plain boat':!back?'the boat itself changed':0}`);
