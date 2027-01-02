@@ -3,7 +3,7 @@
    Nothing private goes in a line: no names of saves, no numbers. The pause menu turns it off, and that is remembered on this device.
    ID is the game's Application ID from discord.com/developers/applications. It is public, not a password. Empty means the whole thing is off. */
 const DISCORD=(()=>{
-const ID='';
+const ID='1588742110440587277';
 const KEY='reefstead-discord';
 const can=!!(window.desktop&&desktop.discord&&ID);
 let on=true,sent=null;
