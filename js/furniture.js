@@ -643,7 +643,6 @@ function holedTop(k,X,w,d,z,c){
   s.holes.push(new T.Path(P));
   slabOf(k,s,.04,X,.88,z,c,SATIN,{rx:-PI/2,e:.004,n:5})
 }
-function ring2(k,x,y,z,w,d){const o=k.o;k.o=o.clone().multiply(k.m(x,y,z,-PI/2));ring(k,0,0,0,w,d,.04,.016,.008,STEEL,METAL);k.o=o}
 /* wall cupboards. y is their middle */
 function upper(k,w,n,y,z){
   board(k,w-.004,.6,.33,0,y,z,WHITE,SATIN,.01);

@@ -158,7 +158,6 @@ const edge=(m,i,k,d)=>{
 };
 // a corridor's shape where it stands, and the sides of a piece that have a real wall
 const shapeAt=(m,i,k)=>hallShape([0,1,2,3].map(d=>edge(m,i,k,d)),m.r,m.t=='turn');
-const facesOf=(m,i,k)=>HALL(m.t)?shapeAt(m,i,k).ends:[0,1,2,3];
 // how far a hatch is from the middle of its square: where you stand inside, and where you come out
 const hatchOff=(m,i,k)=>m.t=='quay'?[1.35,14.4]:RAMP(m.t)?[1.2,4.1]:HALL(m.t)?shapeAt(m,i,k).k=='hub'?[.3,3.3]:[1.2,4.1]:ROUND.soft(m)?ROUND.hatchAt(m):[1.35,4.1];
 const linkAt=(i,k,l,y0)=>SPOTS.links.find(q=>(q.t=='stairs'||q.t=='ladder')&&q.i==i&&q.k==k&&q.l==l&&Math.abs(q.y0-y0)<.05)||SKY.liftAt(i,k,l,y0);

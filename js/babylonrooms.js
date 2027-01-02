@@ -48,9 +48,6 @@ const tablet=(x,y,z,ry,s=1,c=CLAY)=>{
   if(!small)for(let i=0;i<4;i++)k.at(x,y,z,ry,()=>box(k,.46*s,.012,.05*s,0,.052*s,(-.26+i*.17)*s,'#8a5232',.004,47))
 };
 const cushion=(x,y,z,c,s=1,ry=0)=>k.add(new T.SphereGeometry(.5*s,small?8:14,small?5:8).scale(1,.36,1),c,0,k.m(x,y+.17*s,z,0,ry),47);
-const vineCeil=(x0,x1,z0,z1,y,n,seed,s=.5)=>{
-  for(let i=0;i<n;i++){const x=mix(x0,x1,hash(i,seed)),z=mix(z0,z1,hash(seed,i));plant('drape',x,y,z,s*(.7+hash(i,seed+2)*.7),G[i%5],'',hash(i,seed+5)*TAU)}
-};
 const lampBowl=(x,y,z,y1,c=EMBER,reach=13,p=1.7)=>{
   y1=roof(x,y,z,y1);
   rope([x,y+.3,z],[x,y1,z],.03,GOLD);
