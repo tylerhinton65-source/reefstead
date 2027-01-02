@@ -726,6 +726,8 @@ Object.assign(OFFICE_FX,{
   warm:t=>{[[0,57],[.16,61],[.32,64],[.5,69]].forEach(([d,m])=>soft(t+d,nt(m),.05,1.3,N.fx));swell(t,45,.05,2)},
   dusk:t=>{swell(t,38,.045,6);swell(t+.5,45,.03,5.5);swell(t+1.1,53,.021,5);swell(t+1.8,64,.013,4.5);soft(t+2.2,nt(69),.03,2.4,N.fx);soft(t+3.3,nt(65),.026,2.8,N.fx)},
   grump:t=>{for(const[d,f,f2,len,v]of[[0,78,58,.75,.24],[.95,92,52,.5,.28]]){const w=gain(.6,filt('lowpass',420,1.2,N.fx));osc('sine',17,gain(.4,w.gain),t+d,t+d+len+.2);slide(t+d,'sawtooth',f,f2,v,len,w);slide(t+d,'triangle',f*2.01,f2*2,v*.5,len,w)}for(let i=0;i<5;i++)bub(t+1.35+i*.08,rnd(160,320),.05*(1-i/7),rnd(-.4,.4))},
+  // a jellyfish sting: a quick crackle that fizzles out, and a small start
+  sting:t=>{for(let i=0;i<7;i++){const d=i*.028+rnd(0,.012),v=1-i/8;puff(t+d,.018,rnd(2600,4200),.2*v,N.fx,1500);slide(t+d,'sawtooth',rnd(700,1100),240,.045*v,.03)}slide(t,'triangle',620,170,.12,.22);puff(t+.18,.3,2400,.05,N.fx,900);for(let i=0;i<5;i++)bub(t+.1+i*.06,rnd(300,700),.05*(1-i/6),rnd(-.5,.5))},
   // a shark's bite: a rush of water, the jaws clap shut (two hard clacks, close together), a low thud, bubbles
   chomp:t=>{puff(t,.1,300,.3,N.fx,1400);for(const[d,v]of[[.085,1],[.115,.55]]){slide(t+d,'square',520,130,.1*v,.05);slide(t+d,'triangle',1500,420,.16*v,.035);puff(t+d,.03,2300,.4*v,N.fx,900)}slide(t+.09,'sine',120,38,.42,.34);puff(t+.1,.2,190,.34,N.fx,70);for(let i=0;i<14;i++)bub(t+.16+i*.05,rnd(200,620),.07*(1-i/16),rnd(-.7,.7))},
   bump:t=>{slide(t,'sine',150,44,.24,.3);puff(t,.12,210,.26,N.fx,80);for(let i=0;i<12;i++)bub(t+.08+i*.05,rnd(200,560),.07*(1-i/14),rnd(-.7,.7))},

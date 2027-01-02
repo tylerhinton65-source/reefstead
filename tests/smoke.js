@@ -500,6 +500,15 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const home=o.on;F.load(was);
     if(bad||gape<.4||went<1.5||!home||far<5)throw Error('groupers: '+JSON.stringify({bad,gape,went,home,far}));
     return{gape,went,far}`);
+  await run('jellyfish sting',`const was=F.dump(),craft=F.G.craft,dev=F.G.dev,bad=[],out={};F.G.dev=false;const J=F.jelly.userData.L,put=(p,v)=>{D.on=true;D.in=D.boat=D.deck=D.dry=false;D.p.copy(p);D.v.copy(v);D.pit=0;F.G.air=99};
+    F.go(true);F.podOut&&F.podOut();F.G.craft=1;const X=130,Z=60,V=(x,y,z)=>new THREE.Vector3(x,y,z),base=V(X,F.H(X,Z)+12,Z);for(let i=0;i<5;i++){put(base,V(0,0,0));F.step(1/30)}
+    const j=J[0],set=()=>{for(const o of J)if(o!=j)o.p.y=o.y=55;j.x=X+6;j.z=Z;j.y=base.y;j.p.set(X+6,base.y,Z);j.v.set(0,0,0);if(j.off)j.off.set(0,0,0);JELLIES.rested();WARM.S.h=1};
+    const ram=(v,ask)=>{set();const n=JELLIES.stung;for(let i=0;i<20&&JELLIES.stung==n;i++){j.p.set(X+6,base.y,Z);put(V(X+6-j.s-.2+(ask||0),base.y,Z),V(v,0,0));F.step(1/60)}return JELLIES.stung-n};
+    out.s=J.map(j=>+j.s.toFixed(1)).join(' ');if(!ram(4))bad.push('no sting');out.h=+WARM.S.h.toFixed(2);if(out.h>.92||out.h<.88)bad.push('health '+out.h);if(!(WARM.red()>.4))bad.push('no flash');
+    if(ram(0))bad.push('it stings a diver who keeps still');if(ram(-4))bad.push('it stings when you swim away');if(ram(4,-2.5))bad.push('it stings from afar');
+    F.G.craft=0;if(ram(4))bad.push('it stings in an older game');F.G.craft=1;
+    const B=podB(),b=B&&(B.x!=null?B:B.g.position);if(!b)bad.push('no home');else{j.x=b.x+5;j.z=b.z;j.y=18;j.p.set(j.x,b.y+14,j.z);const by=V(b.x+20,F.H(b.x+20,b.z+20)+9,b.z+20);put(by,V(0,0,0));F.step(1/30);for(let i=0;i<5400;i++)JELLIES.step(1/30,i/30);out.home=[j.x-b.x,j.z-b.z,j.p.x-b.x,j.p.z-b.z].map(Math.round).join(' ');if(Math.hypot(j.x-b.x,j.z-b.z)<40||Math.hypot(j.p.x-b.x,j.p.z-b.z)<24)bad.push('one lives at home')}
+    F.G.craft=craft;F.G.dev=dev;F.load(was);return{...out,fail:bad.join(', ')||0}`);
   await run('jellyfish swim',`const was=F.dump(),J=F.jelly.userData.L.slice(0,F.jelly.userData.most),keep=()=>{D.on=true;D.in=false;D.p.set(18,F.H(18,22)+3,22);D.v.set(0,0,0);F.G.air=99};
     let bad=0,lions=0;keep();F.step(1/30);const from=J.map(j=>j.p.clone());J[0].x=GALLEON.PLAN.at[0];J[0].z=GALLEON.PLAN.at[1];
     for(let i=0;i<600;i++){keep();F.step(1/30);for(const j of J)if(!isFinite(j.p.x+j.q.x+j.dx)||GALLEON.near(j.p.x,j.p.z,0))bad++;lions=Math.max(lions,SHY.lions.filter(l=>l.on).length)}
