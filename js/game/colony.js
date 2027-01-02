@@ -396,6 +396,7 @@ function hatchLeg(c,g,dt){
 }
 // out of bed or off a chair, to the free spot beside it
 function offLeg(c,g,dt){
+  if(BODIES.rise(c,dt)||BODIES.up(c,g.to,dt))return false; // out of a bed the way they got in, and up from a chair first
   const dx=g.to.x-c.p.x,dz=g.to.z-c.p.z,d=Math.hypot(dx,dz),s=Math.min(d,TUNE.walk*dt);
   c.pose='walk';
   if(d>.01){
@@ -431,6 +432,7 @@ function travel(c,to,out){
     if(c.p.distanceTo(c.back)<4)G1.push({k:'off',to:c.back.clone()});else c.p.copy(c.back);
     c.back=null
   }
+  if(!G1.length)c.bed=c.sat=null;
   if(!c.out&&!out)G1.push({k:'walk',to});
   else if(c.out&&out)G1.push({k:'swim',to});
   else{
@@ -583,7 +585,7 @@ function goHome(c,sleep){
   if(sleep){
     // a free place in any bed; a bunk bed has two (`beds` in furniture.js)
     for(const q of nearest(c,base.it.filter(q=>!q.out&&ITEMS[q.t].beds))){
-      const b=ITEMS[q.t].beds.findIndex((_,i)=>!L.some(o=>o!=c&&o.spot&&o.spot.q==q&&o.spot.b==i)),p=b>=0&&standBy(q.x,q.z,q.y,.9,q.r);
+      const b=ITEMS[q.t].beds.findIndex((_,i)=>!L.some(o=>o!=c&&o.spot&&o.spot.q==q&&o.spot.b==i)),p=b>=0&&(BODIES.side(q,b)||standBy(q.x,q.z,q.y,.9,q.r));
       if(p){c.spot={q,b,pose:'sleep'};return travel(c,p,false)}
     }
   }
@@ -609,14 +611,9 @@ function settle(c,dt){
     c.speed=.6
   }
   if(s.q&&base.it.includes(s.q)){
-    const q=s.q,l=.93,[x,y,z,ry=0]=ITEMS[q.t].beds[s.b],co=Math.cos(q.r),si=Math.sin(q.r);
     // where they get up again, whatever calls them
     if(!c.back)c.back=c.p.clone();
-    v0.set(q.x+x*co+z*si,q.y+y,q.z-x*si+z*co);
-    if(c.p.distanceTo(v0)>3)c.p.copy(v0);
-    c.p.lerp(v0,Math.min(1,dt*6));
-    turnTo(c,q.r+ry,dt,8); // ry: in a bed along the wall they lie across the piece
-    c.lying=l
+    BODIES.lie(c,s.q,s.b,dt)
   }else if(s.q){
     c.spot={pose:'floor'};
     if(c.back)c.p.copy(c.back);
@@ -774,7 +771,7 @@ function step(dt,t){
       steps(c,x,z,yaw,t)
     }
     if(!c.r)continue;
-    const show=c.show&&!c.hide;
+    const show=c.show&&!c.hide&&!BODIES.inside(c);
     c.r.g.visible=show;
     if(c.near&&!c.hide){
       wear(c.r,c.out);

@@ -108,11 +108,12 @@ function use(c,q,i,o,secs,done){
     if(!base.it.includes(q)||where!=q.x+','+q.y+','+q.z+','+q.r){
       // it was taken away or moved while they sat on it
       if(c.back)c.p.copy(c.back);
-      c.back=null;
+      c.back=c.sat=null;
       return true
     }
     c.back=p; // where they get off, also if something calls them away
     const end=c.t>secs;
+    c.over=0;
     if(ITEMS[q.t].does=='wash')rain(q,!end);
     if(hop){
       // over the rim, round and round if they swim, and out again
@@ -126,8 +127,20 @@ function use(c,q,i,o,secs,done){
     }else{
       // they walk up to it, and away again. Only the last bit, sitting down, is not a step
       const g=end?p:to,dx=g.x-c.p.x,dz=g.z-c.p.z,d=Math.hypot(dx,dz);
-      if(!end&&d<.3)this.on=true;
-      if(end||!this.on){
+      // a seat: they stop in front of it, turn round and sit down. Anything else they step onto
+      const sits=u[4]=='sit',near=sits?.5:.3;
+      if(!end&&d<near&&!this.on){
+        this.turn=(this.turn||0)+dt;
+        this.from=this.from||Math.max(d,.05);
+        this.on=!sits||this.turn>.1+Math.abs(angle(yaw-c.yaw))*.16
+      }
+      if(!end&&!this.on&&this.turn){
+        c.pose='stand';
+        this.yaw=yaw
+      }else if(end&&BODIES.up(c,p,dt)){
+        this.yaw=yaw;
+        return false
+      }else if(end||!this.on){
         const s=Math.min(d,COLONY.TUNE.walk*dt);
         if(d>.01){
           c.p.x+=dx/d*s;
@@ -139,10 +152,15 @@ function use(c,q,i,o,secs,done){
         if(end&&d>.02&&c.t<secs+4)return false
       }else{
         this.yaw=yaw;
-        c.p.lerp(to,Math.min(1,dt*4.5))
+        // onto a bench from behind or from the end: the legs go over it, not through it
+        const s=Math.sin(yaw),k=Math.cos(yaw),front=((p.x-to.x)*s+(p.z-to.z)*k)>.2;
+        c.sat={p:to,front};
+        c.over=front||u[4]!='sit'?0:Math.sin(Math.min(1,d/this.from)*Math.PI);
+        c.p.lerp(to,Math.min(1,dt*(front?4.5:3)))
       }
     }
     if(c.t<secs+(hop?1.1:.3))return false;
+    c.sat=null;
     c.p.copy(p);
     c.back=null;
     done();

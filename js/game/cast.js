@@ -9,7 +9,7 @@
    CAST.rig(id) gives a body, CAST.pose(c,dt,clock) moves it by the same c.pose, c.says, c.mood, c.you and c.wave as FOLK.pose.
    The pictures are inside the .js files because the Windows app opens the game from disk, where a picture file can't go on a model. */
 const CAST=(()=>{
-const VERSION=12,SEX={jerry:'m',nora:'f'}; // raise VERSION whenever a file in people/ changes, or browsers keep the old one
+const VERSION=13,SEX={jerry:'m',nora:'f'}; // raise VERSION whenever a file in people/ changes, or browsers keep the old one
 const all={};
 let clips=null,names=null;
 
@@ -18,6 +18,7 @@ let clips=null,names=null;
 KINDS.cast=[];
 // u: whose colours the suit gets, and whether they are indoors (shared by everything one person is made of)
 const plain=()=>({uSuit:{value:new T.Color},uTrim:{value:new T.Color},uSkin:{value:new T.Color},uDry:{value:1},uDome:{value:new T.Vector4(0,9,0,9)}});
+// dye: 1 for clothes, which get their wearer's colors. Below 0 for a head on them, and how high up its neck ends
 function paint(map,normalMap,u=plain(),dye=0){
   // one effect for all of it: a flat bump picture and a cut-out edge cost nothing, a second effect costs loading time
   const m=wet(std({map,normalMap,side:T.DoubleSide,alphaTest:.35,envMapIntensity:.45}),{kinds:'cast'}),base=m.onBeforeCompile;
@@ -28,16 +29,19 @@ function paint(map,normalMap,u=plain(),dye=0){
     s.vertexShader='uniform float uDry;uniform vec4 uDome;\n'+s.vertexShader
       .replace('#include <skinning_vertex>','if(uDry<.5&&abs(mk.y-60.)>.5&&transformed.y>uDome.y-.13){vec3 dm=transformed-uDome.xyz;transformed=uDome.xyz+dm*min(1.,uDome.w/length(dm));}\n#include <skinning_vertex>')
       .replace('vU=uv;vO=position;','vMk.z=uDry>.5?-1.:0.;vU=uv;vO=position;');
-    s.fragmentShader='uniform float uDye;uniform vec3 uSuit,uTrim,uSkin;\n'+s.fragmentShader
+    s.fragmentShader='uniform float uDye;uniform vec3 uSuit,uTrim,uSkin;float gBare;\n'+s.fragmentShader
       // how solid a dot on the suit's picture is says what it is: 1 as painted, .85 the suit, .7 the trim, .55 skin
-      .replace('#include <alphatest_fragment>',`{float dA=diffuseColor.a,dw=fwidth(dA)*.6+.004;if(uDye>.5){float dg=diffuseColor.g/.343;vec3 q=uSkin*dg*.95;
+      .replace('#include <alphatest_fragment>',`{gBare=0.;float dA=diffuseColor.a,dw=fwidth(dA)*.6+.004;
+        // the head's neck ends somewhere on the neck the clothes bring: towards there it takes the same tone, or you see a ragged edge
+        if(abs(vMk.y-61.)<.5&&uDye<-.5)diffuseColor.rgb=mix(diffuseColor.rgb,uSkin*1.07,smoothstep(.515,.455,vO.y+uDye));
+        if(uDye>.5){gBare=1.-smoothstep(.6,.65,dA);float dg=diffuseColor.g/.343;vec3 q=uSkin*dg*.95;
           q=mix(q,uTrim*dg,smoothstep(.625-dw,.625+dw,dA));q=mix(q,uSuit*dg,smoothstep(.775-dw,.775+dw,dA));diffuseColor.rgb=mix(q,diffuseColor.rgb,smoothstep(.925-dw,.925+dw,dA));diffuseColor.a=1.;if(abs(vMk.y-65.)<.5)diffuseColor.rgb=vColor.rgb;}}
         #include <alphatest_fragment>`)
       .replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
         roughnessFactor=kd(60.)?.86:kd(61.)?.62:kd(62.)?.12:kd(64.)?.55:.9;`.replace(/kd\((\d+)\.\)/g,'(abs(vMk.y-$1.)<.5)'))
       .replace('float rm=1.-abs(dot(normal,normalize(vViewPosition)));',`float rm=1.-abs(dot(normal,normalize(vViewPosition)));
         {float K=vMk.y;vec3 Lk=normalize((viewMatrix*vec4(.35,.8,.45,0.)).xyz);float wr=dot(normal,Lk);
-          if(abs(K-61.)<.5)outgoingLight+=diffuseColor.rgb*vec3(1.,.42,.3)*smoothstep(.06,.2,diffuseColor.r)*(.11*smoothstep(-.6,.2,wr)*smoothstep(.8,.1,wr)+.12*rm*rm);
+          if(abs(K-61.)<.5||gBare>.5)outgoingLight+=diffuseColor.rgb*vec3(1.,.42,.3)*smoothstep(.06,.2,diffuseColor.r)*(.11*smoothstep(-.6,.2,wr)*smoothstep(.8,.1,wr)+.12*rm*rm);
           else if(abs(K-62.)<.5){vec3 h=normalize(normalize(vViewPosition)+normalize((viewMatrix*vec4(.3,.8,.25,0.)).xyz+vec3(0.,0.,.9)));outgoingLight=outgoingLight*.82+vec3(.8)*smoothstep(.986,.994,dot(normal,h));}
           else if(abs(K-63.)<.5)outgoingLight=diffuseColor.rgb*.42;                       // no lamp reaches in there
           else if(abs(K-64.)<.5)outgoingLight+=diffuseColor.rgb*.35*rm*rm;
@@ -77,7 +81,7 @@ function get(id){
     a.head=a.geo;
     a.geo=dressed(n,'suit',a.head,b.geo,a.H,b.H,!!own);
     const u=a.u=plain();
-    a.mats=[paint(a.pics[0],a.pics[1],u),paint(p.pics[2],p.pics[3],u,1),paint(a.pics[4],flat,u)];
+    a.mats=[paint(a.pics[0],a.pics[1],u,a.sex=='m'?-1.04:-1),paint(p.pics[2],p.pics[3],u,1),paint(a.pics[4],flat,u)];
     a.fits={suit:{geo:a.geo,mats:a.mats}}
   }
   return 1
@@ -810,6 +814,6 @@ function away(){for(const id in all){const a=all[id];if(a.ready&&!a.H.suit&&SEX[
 return{SUITED,gone,
   // is a file, or a picture in one, still on its way?
   get busy(){return Object.keys(src).some(n=>!src[n].bad&&(n=='moves'?!clips:!(all[n]&&(all[n].ready||all[n].bad))))},
-  paint,picture,bytes,
+  paint,picture,bytes,sex:id=>all[id].sex,
   dome:id=>DOME[all[id].sex],get,rig,pose,got,moves,spare,away,place,depth,dress,wear,follow}
 })();

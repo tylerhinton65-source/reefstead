@@ -72,7 +72,28 @@ function arms(r,c,dt,u){
   if(!food)return;
   const M=mouth(r),mx=g.worldToLocal(M);
   const x1=-.15,y1=y+.15,z1=z-.1,x2=mx.x-.15,y2=mx.y-.08,z2=mx.z+.1;
-  reach(r,'R',put(mix(x1,x2,u),mix(y1,y2,u)+.03*Math.sin(u*PI),mix(z1,z2,u)),.75,s)
+  reach(r,'R',put(mix(x1,x2,u),mix(y1,y2,u)+.03*Math.sin(u*PI),mix(z1,z2,u)),.75,s);
+  // the hand turns so the spoon between thumb and finger points at the food, and then at the mouth
+  const h=J.handR;
+  spot(r,c,u,bite);
+  h.updateWorldMatrix(true,false);
+  at.copy(PINCH).addScaledVector(ALONG,.09).transformDirection(h.matrixWorld);
+  bite.sub(a.setFromMatrixPosition(h.matrixWorld)).normalize();
+  const w=at.angleTo(bite);
+  q1.setFromUnitVectors(at,bite);
+  if(w>1.25)q1.slerp(q2.identity(),1-1.25/w);
+  h.parent.getWorldQuaternion(q2);
+  h.quaternion.premultiply(q2).premultiply(q1).premultiply(q2.invert())
+}
+// seen from the right wrist: where thumb and first finger meet, and how a spoon lies between them
+const PINCH=new T.Vector3(.06,-.1,.03),ALONG=new T.Vector3(.042,-.05,-.015).normalize(),bite=new T.Vector3;
+// where the tip of the spoon goes, in the world: into the bowl, then to the lips
+function spot(r,c,u,v){
+  const n=r.g.scale.x;
+  if(r.dine&&r.top)v.set(0,(c.p.y+r.top.y-r.g.position.y)/n+.05,(r.top.z+.11)/n).applyMatrix4(r.g.matrixWorld);
+  else{v.copy(r.bowl.position);r.j.handL.localToWorld(v);v.y+=.04}
+  a.copy(mouth(r));
+  return v.lerp(a,ss(.25,.85,u))
 }
 
 // the mug stands on the table, or wherever the hand has it, and goes all the way to the lips: bend the arm, see how far off the mug is,
@@ -103,7 +124,7 @@ function spoon(r){
   if(!geo){
     const k=new Kit;
     k.indoor=true;
-    k.cap(.0042,.1,0,0,.045,'#c9d2d4',0,PI/2);
+    k.cap(.0042,.15,0,0,.022,'#c9d2d4',0,PI/2);
     k.sp(.017,0,0,.125,'#c9d2d4',0,.8,.3,1.25,14);
     geo=k.geo()
   }
@@ -127,11 +148,13 @@ function dishes(r,c,u){
   const m=r.spoon||spoon(r);
   m.visible=true;
   // from between the fingers towards the food, then towards the mouth
-  m.position.set(-.01,-.085,.022);
-  hl.localToWorld(tip.copy(r.bowl.position));
-  tip.y+=.05;
-  tip.lerp(mouth(r),ss(.25,.85,u));
-  hr.worldToLocal(tip).sub(m.position).normalize();
+  m.position.copy(PINCH);
+  hr.worldToLocal(spot(r,c,u,tip)).sub(m.position).normalize();
+  // it turns only a little in the fingers
+  grip.copy(ALONG);
+  const w=grip.angleTo(tip);
+  if(w>.5)tip.lerp(grip,1-.5/w).normalize();
+  m.position.addScaledVector(tip,-.035);
   m.quaternion.setFromUnitVectors(grip.set(0,0,1),tip);
   // no further in than the lips
   grip.copy(mouth(r));
