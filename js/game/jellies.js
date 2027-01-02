@@ -84,7 +84,8 @@ function choose(j,t){
 }
 function start(j){
   // never begin inside a landmark
-  for(let n=0;n<12&&shut(w.set(j.x,j.y,j.z),j.s+4);n++){
+  const inStone=()=>solidAt(j.x,Math.max(j.y,H(j.x,j.z)+4),j.z);
+  for(let n=0;n<12&&(shut(w.set(j.x,j.y,j.z),j.s+4)||inStone());n++){
     const a=R()*2*PI;
     j.x+=Math.sin(a)*(20+n*6);
     j.z+=Math.cos(a)*(20+n*6)
@@ -92,6 +93,7 @@ function start(j){
   j.p.set(j.x,Math.max(j.y,H(j.x,j.z)+4),j.z);
   j.v.set(0,0,0)
 }
+const before=new T.Vector3;
 function swimOn(j,dt,t){
   const p=j.p;
   if(Math.hypot(p.x-j.x,p.z-j.z)>45)start(j); // wilds.js moved it to where the player is now
@@ -99,7 +101,14 @@ function swimOn(j,dt,t){
     j.look=.3+R()*.1;
     choose(j,t)
   }
-  stroke(j,dt,t)
+  before.copy(p);
+  stroke(j,dt,t);
+  // never through a wall: it stays on its side and turns away
+  if(solidAt(p.x,p.y,p.z)&&!solidAt(before.x,before.y,before.z)){
+    p.copy(before);
+    j.v.multiplyScalar(-.4);
+    j.head+=dt*3
+  }
 }
 // the swimming itself. ease: below 1 for the calm little ones in the cave
 function stroke(j,dt,t,ease=1){
