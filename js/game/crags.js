@@ -109,9 +109,18 @@ const KELP=[
 ];
 const UP=new T.Vector3(0,1,0),no=new T.Vector3,at=new T.Vector3,q1=new T.Quaternion,q2=new T.Quaternion,sc=new T.Vector3;
 const LAWN=['#a8d64e','#b4d85a','#93c94a','#c2dc5e']; // on a hill it looks like the grass around it
+// how much ground a coral covers: all of it where it opens wide and low, and only the foot where it branches high up
+const beneath=new Map,spread=g=>{
+  if(!beneath.has(g)){
+    g.computeBoundingBox();
+    const b=g.boundingBox,w=(b.max.x-b.min.x+b.max.z-b.min.z)/4;
+    beneath.set(g,w*(g==CORALKIT.rose.g||g==CORALKIT.brain.g||g==CORALKIT.pillars.g?.9:g==CORALKIT.table.g?.7:.4))
+  }
+  return beneath.get(g)
+};
 // f gets each thing: (which of L, matrix in the space of the shape, colour)
 function grow(id,L,size,f){
-  const m=net(id)[0],o=CRAGS.L[id],n=m.p.length/3,area=m.i.length/3*Math.pow(!coarse&&o.fine||NET[0]*(o.r<14?.7:1),2)*.55*size*size/1000,E=o.hollow;
+  const m=net(id)[0],o=CRAGS.L[id],n=m.p.length/3,area=m.i.length/3*Math.pow(!coarse&&o.fine||NET[0]*(o.r<14?.7:1),2)*.55*size*size/1000,E=o.hollow,beds=[];
   L.forEach(([K,many,a,b,ok,up,cols],k)=>{
     let left=Math.round(many*area*(coarse?.4:1)*(K.g==tuft?o.grass||1:o.lush??.4)*(E&&E[3]<6&&(ok==IN||ok==ROOF)?2.5:1));
     for(let t=0;t<left*14&&left>0;t++){
@@ -124,6 +133,11 @@ function grow(id,L,size,f){
       // on a sharp edge its foot would hang in the water
       const w=.45*s/size;
       if(o.f(x-no.x*w*.4+no.z*w,y-no.y*w*.4,z-no.z*w*.4-no.x*w)>.12||o.f(x-no.x*w*.4-no.z*w,y-no.y*w*.4,z-no.z*w*.4+no.x*w)>.12)continue;
+      // no grass up through a coral (Tyler, Jan 2 2027). On the rocks near home apart.js sees to it, once it is
+      // known which corals stay
+      if(K.g==tuft){
+        if(beds.some(q=>Math.hypot(q[0]-x,q[1]-y,q[2]-z)<q[3]+.2*s/size))continue
+      }else if(L==KELP&&up>=0)beds.push([x,y,z,spread(K.g)*s/size]);
       if(up==2)q1.identity();
       else if(up<0)q1.setFromAxisAngle(UP,Math.atan2(no.x,no.z)); // grows out of a wall
       else q1.setFromUnitVectors(UP,no.lerp(UP,up).normalize());
@@ -402,5 +416,5 @@ const lane=(x,z)=>{
   return!L.some(q=>[2,6,10,14].some(h=>far(q,x,g+h,z)<3))
 };
 const through=f=>{blind=true;try{return f()}finally{blind=false}};
-return{spare:[mRay],HOME,solid,push,step,forest,far,fit,posts,top,lane,through,all,get blind(){return blind}}
+return{tuft,spread,spare:[mRay],HOME,solid,push,step,forest,far,fit,posts,top,lane,through,all,get blind(){return blind}}
 })();
