@@ -235,6 +235,7 @@ function urgent(t){
   say(t);
   msgHold=performance.now()+MSG
 }
+const holdSay=urgent; // the same, for files with an urgent() of their own
 function say(t,undo,word='Undo'){
   if(performance.now()<msgHold){msgNext=[t,undo,word];return}
   $('msgB').textContent=word;

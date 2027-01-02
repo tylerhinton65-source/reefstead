@@ -53,7 +53,7 @@ function pace(){
   // with the survival rules the fridge is where food is kept, and it takes a little power (Tyler, Dec 31 2026)
   for(const t in ITEMS)if(ITEMS[t].fridge&&!ITEMS[t].cook)USE[t]=G.craft?1:0
 }
-let grids=[],bases=[],sig='',feetWas=null,wait=0,cables=null,told=null,ends=[]; // ends: where hanging cables were tied, for the tests
+let grids=[],bases=[],sig='',feetWas=null,wait=0,count=0,cables=null,told=null,ends=[]; // ends: where hanging cables were tied, for the tests
 
 /* ---- how much ---- */
 const HEAD=.8; // the way every turbine faces: into the one current that runs through this sea
@@ -333,8 +333,10 @@ function step(dt,t){
   }else if(hold&&SUN[hold.t])SOLAR.hold(hold);
   if(!G.story){if(cables)draw([]);grids=[];bases=[];sig='';panel.hidden=true;edge.visible=false;return}
   mDark.envMapIntensity=mHull.envMapIntensity*.45;
-  if((wait-=dt)<0){
+  // something new is wired up at once: for half a second the goal line said that it had no power (tests/live.js, Jan 2 2027)
+  if((wait-=dt)<0||feetL!=feetWas||city.b.length!=count){
     wait=.4;
+    count=city.b.length;
     const s=city.b.map(b=>b.id).join()+'|'+city.l.map(l=>l.a.id+'-'+l.b.id).join();
     if(s!=sig||feetL!=feetWas){sig=s;feetWas=feetL;wire();for(const g of grids)flowOf(g,0)}
     show()

@@ -393,8 +393,8 @@ function sleep(end,q){
     S.w=warm?1:woken?Math.min(S.w,.6):.3;
     G.air=Math.max(G.air,airMax());
     // a good night needs no word (Tyler, Jan 2 2027)
-    if(woken)say(`It's ${CLOCK.text(then)}. The power ran out, and that woke you up. More batteries would help.`);
-    else if(!warm)say(h&&h.own.some(q=>isHeat(q.t))?'The heater had no power, so it was a cold night and you slept badly. More batteries would help.':
+    if(woken)holdSay(`It's ${CLOCK.text(then)}. The power ran out, and that woke you up. More batteries would help.`);
+    else if(!warm)holdSay(h&&h.own.some(q=>isHeat(q.t))?'The heater had no power, so it was a cold night and you slept badly. More batteries would help.':
       'It was a cold night, so you slept badly. A heater would help.');
     GUIDE.note('slept');
     show();
