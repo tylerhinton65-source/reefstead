@@ -297,10 +297,14 @@ const STEPS=[
   {id:'store',in:8,want:()=>PIECES.depotS?['depotS','depot']:'depot',done:()=>DEPOT.all().length>0,wait:480,
     // it comes up far out at sea, on the Society's boat
     say:()=>home(140)?make(PIECES.depotS?'depotS':'depot','Build a warehouse'):'Swim home and build a warehouse'+wayHome(),
-    tip:()=>hint(PIECES.depotS?'depotS':'depot','More room for materials, and it keeps your seeds')},
-  {id:'mine',in:8,want:'mine',done:()=>mines().length>0,wait:480,
+    tip:()=>hint(PIECES.depotS?'depotS':'depot',`A small one holds ${STORES.EACH.depotS} more of each resource, and stores what your mines dig up`)},
+  {id:'mine',in:8,want:'mine',done:()=>mines().some(m=>m.pg),wait:480,
     say:()=>make('mine','Place a mine on the iron deposit'+LEAKS.way(FIRSTMINE.x,FIRSTMINE.z)),
     tip:()=>hint('mine',TECH.no('pylon')?'It needs power':'Connect it to power, with power pylons if needed')},
+  // passes by itself when the cables reach it. PAM's word about it is in `wires`, for every mine (Tyler, Jan 2 2027)
+  {id:'wire',in:8,want:'pylon',done:()=>!loose().length||!!TECH.no('pylon'),wait:480,
+    say:()=>make('pylon','Connect your mine to the grid'),
+    tip:()=>hint('pylon','Place power pylons between the mine and your base')},
 
   // then a bigger base, still on your own (Tyler, Dec 28 2026: "build mines, build base more, get colonists, get onto the carrier").
   // Only things that are open without any pack
@@ -407,7 +411,18 @@ function company(){
   if(!GUESTS.larder()&&f<food)return[`Store food for your first colonists: ${f} of ${food}`,FOOD.carried()>0?'Put the food you carry in a fridge or food crate':'Pick what is ripe, then put it in a fridge or food crate',f/food];
   return[add,TOWN.vacant()<1?'Each of them needs a bed of their own':!GUESTS.larder()?'Word is getting around, give it a minute':COLONY.ready()||n?'Somebody will ask to come soon':'Your base needs power, air and water',k]
 }
-let co=null,docks=0,bedless=0;
+/* Mines no cable reaches: nothing beside them makes power, and they are not on the grid of your rooms. `pg` is theirs once power.js has looked.
+   PAM explains pylons for each one you place, also long after the tutorial (Tyler, Jan 2 2027: "make sure PAM tells me about pylons") */
+const loose=()=>mines().filter(m=>m.pg&&!m.pg.rooms&&!MINES.fed(m));
+let wired=new WeakSet,apart=0;
+function wires(dt){
+  const L=G.dev||TECH.no('pylon')?[]:loose().filter(m=>!wired.has(m));
+  apart=L.length?apart+dt:0;
+  if(apart<4||!VOICE.quiet())return;
+  L.forEach(m=>wired.add(m));
+  VOICE.say('minewire')
+}
+let co=null;
 // what PAM says about it: once each in a game
 function talk(dt){
   if(!G.craft||G.dev||!D.on||!G.story)return;
@@ -457,8 +472,10 @@ function next(){
   // the second dome stands: the word about windows comes before the next step
   if(id=='roomy'&&G.craft&&lived().length>1)VOICE.say('windows');
   // one mine is the lesson. The rest is up to you (Tyler, Dec 31 2026: no more holding hands this far into the game)
-  if(id=='mine'&&mines().length==1)VOICE.say('minesalso');
-  const i=STEPS.findIndex(s=>s.id==id),s=STEPS.slice(i+1).find(fits);
+  if(['mine','wire'].includes(id)&&mines().length==1&&!loose().length)VOICE.say('minesalso');
+  // what is done already is passed over in silence: PAM sent Tyler back to an empty galleon (Jan 2 2027)
+  shown=0;
+  const i=STEPS.findIndex(s=>s.id==id),s=STEPS.slice(i+1).find(s=>fits(s)&&!s.done());
   if(!s){
     id='';
     setTimeout(()=>on()||!G.story||LOOT.toast('That is all you need to know','You have a home, good company and a first strange find. There are more places out there. Go and look, or stay in and build.'),13000);
@@ -472,6 +489,7 @@ function step(dt){
   if(!MONO.hinted&&!menuUp&&D.on&&!box.hidden&&/to ride$/.test($('goalT').textContent)&&(ride1+=dt)>40)MONO.hinted=1;
   if(!menuUp&&D.on&&!G.out){
     talk(dt);
+    wires(dt);
     if(G.craft&&!G.dev&&COLONY.here&&!G.said.jobs&&VOICE.quiet()){G.said.jobs=1;if(COLONY.L.length<=FIRST3)VOICE.say(coarse&&LINES.goaljobstouch?'goaljobstouch':'goaljobs')}
   }
   // with the steps behind you only the ones about people are left, and nothing else refreshes those
