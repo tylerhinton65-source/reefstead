@@ -64,7 +64,7 @@ function moveHold(x,z,no){
   h.no=no;
   const d=TYPES[h.t];
   if(d.vent){const v=VENTS.find(v=>Math.hypot(v.x-x,v.z-z)<9);if(v){x=v.x;z=v.z}}
-  if(d.node){const v=(d.node==2?CARGO:MINES).snapTo(x,z,h.from);if(v){x=v.x;z=v.z;h.r=v.r??h.r}}
+  if(d.node){const v=MINES.snapTo(x,z,h.from);if(v){x=v.x;z=v.z;h.r=v.r??h.r}}
   h.x=Math.round(x);
   h.z=Math.round(z);
   h.bad=why(h.t,h.x,h.z,h.from)||(no?'Aim at some open sand':'')||(h.from?'':short(h.t));
@@ -169,7 +169,6 @@ function select(b){
 }
 function dropCity(b){
   const{t,x,z,r,p,lv}=b,d=TYPES[t],mates=city.l.filter(q=>q.a==b||q.b==b).map(q=>q.a==b?q.b:q.a);
-  CARGO.lose(b);
   GLASS.lose(b);
   dropB(b);
   pay(t,-1);
@@ -206,18 +205,17 @@ function selCard(){
     A.push([b.t=='aqua'?'Take the tour':b.t=='yard'?'Ride the hauler':'Ride a sub',()=>{const s=b.subs.find(s=>s.cv)||b.subs[0];if(!s.cv)sendSub(s);startRide(s,'sub')},'go']);
   if(b.t=='dock')A.push(['Sub yard',()=>subYard(b),'go']);
   if(b.t=='mine'&&G.story)A.push(...MINES.buttons(b));
-  if(b.t=='silker')A.push(...CARGO.buttons(b));
   if(b.t=='pod')A.push(['Go inside',podIn,'go']);
   A.push(['Move',()=>begin(b.t,b)]);
   if(!d.one)A.push(['Take apart',()=>dropCity(b),'bad']);
-  if((b.t=='mine'||b.t=='silker')&&D.on)A.push(['Close',()=>{select(null);lock()}]);
+  if(b.t=='mine'&&D.on)A.push(['Close',()=>{select(null);lock()}]);
   card(d.name,p,A)
 }
 function card(t,p,btns){
   const c=$('card'),old=[...c.querySelectorAll('button')];
   if(!c.hidden&&c.firstChild&&c.firstChild.textContent==t&&old.length==btns.length&&btns.every((b,i)=>old[i].textContent==b[0])){c.children[1].textContent=p;btns.forEach((b,i)=>{old[i].onclick=b[1];old[i].disabled=!!b[3]});return}
   c.replaceChildren();
-  c.classList.remove('elevator','fill','look');
+  c.classList.remove('elevator','styler');
   const h=document.createElement('h2'),q=document.createElement('p'),r=document.createElement('div');
   h.textContent=t;
   q.textContent=p;

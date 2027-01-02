@@ -63,7 +63,7 @@ start:[
 air60:[
   'One minute of oxygen remaining. Head to the surface, or somewhere with oxygen.'
 ],
-air:[ // clear, not alarmed (Tyler, Jan 1 2027: "the 30 second alarm doesnt have to be too alarmed"), and no jokes about work
+air:[ // her everyday voice: alarmed was too much and very relaxed too little (Tyler, Jan 1 2027); only the last warning may sound alarmed. No jokes about work
   'Thirty seconds of oxygen. Up is a lovely direction.',
   'Thirty seconds of oxygen. Whatever you\'re looking at, it\'ll wait.',
   'Thirty seconds of oxygen. Let\'s head up.',
@@ -98,10 +98,7 @@ fuse:[
   'The fuse blew, so it\'s a bit dark. Reset the fuse box, and we\'ll be fine.'
 ],
 currentwarn:[
-  'A strong current is on its way. Don\'t worry, it will pass, and we\'ll tidy up together afterwards.'
-],
-current:[
-  'That was quite a current. Everyone is fine. One thing needs mending when you\'re ready.'
+  'A strong current is on its way. Come inside, or hide behind something big. It pushes harder than you can swim.'
 ],
 stormwarn:[
   'The pressure is dropping, and the fish have all left. That means a storm. Let\'s get you home.',
@@ -167,7 +164,7 @@ nofood:[
 ],
 /* things that happen */
 colonists:[
-  'Our first neighbors are here. I\'m so excited, I polished a wall.'
+  'Congratulations! Our first colonists have arrived.'
 ],
 join:[
   'Somebody new has moved in. They picked us. I\'m very flattered.'
@@ -192,6 +189,9 @@ ripe:[
 ],
 sub:[
   'Your new submarine is ready. She\'s a beauty. Have fun out there.'
+],
+subdeep:[ // once for each kind of sub with a limit (js/game/subs.js)
+  'Careful, this sub can\'t go much deeper. It won\'t break, but it will float back up if you push it.'
 ],
 /* the first goals (js/game/guide.js). Tyler picked or wrote these: goal and the step's name */
 moveit:[
@@ -422,6 +422,12 @@ minewire:[ // a mine no cable reaches, each time you place one
 ],
 minesalso:[ // once the first one stands
   'You can also place mines on copper and sand nodes.'
+],
+movein:[ // the first time somebody asks to live here: where to look (Tyler, Jan 2 2027)
+  'Somebody would like to live here. Press T to meet them, or open your inventory and choose People. I\'ve made the button at the top right glow. I\'m not subtle.'
+],
+moveintouch:[
+  'Somebody would like to live here. Tap the glowing people button at the top right to meet them. I\'m not subtle.'
 ],
 goaljobs:[
   'Your first people have moved in. Press T to choose who does what. Congratulations, you\'re management now. Be better than Jerry.'
@@ -666,6 +672,13 @@ ada:{
   nextharbor:'Everyone who moved to Atlantis sailed from the same harbor. I\'ve put it on your map.',
   nextbabylon:'Here\'s an odd one. An old bill, for two hundred palm trees, shipped to a garden on a mountain. It\'s on your map.',
   nextend:'That was the last lost city we know of. So the next one is all yours to find.'
+},
+/* Barnaby washes what came up this morning on the same boat, and looks after Mudlark, the robot. One line each time you talk. One of Ada's two professors */
+barnaby:{
+  hey:'I\'m Barnaby. Ada finds out what things are. I find out what\'s under the barnacles.',
+  mudlark:'The yellow robot is Mudlark. I send him down for treasure. He brings me boots.',
+  anchor:'See that anchor? It came up this morning. So somewhere out there is a ship that never learned to stop.',
+  vase:'Two professors stopped speaking over a vase. I was one of them. Lovely vase, though.'
 },
 dealer:{
   hey:'Hey there! Let me guess. You just quit your job.',

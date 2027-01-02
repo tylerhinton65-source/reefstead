@@ -364,14 +364,20 @@ let seen=null;
 function hide(){
   if(!seen)return;
   scene.remove(seen.g);
-  seen=null
+  seen=null;
+  document.body.classList.remove('styling')
 }
-// what there is, in words: "Bunk bed x2, Floor lamp"
-const named=L=>{
+// what there is: [piece, how many of it, can you pay for all of them]
+function counted(L,can){
   const n=new Map;
-  for(const q of L)n.set(ITEMS[q.t].n,(n.get(ITEMS[q.t].n)||0)+1);
-  return[...n].map(([t,c])=>c>1?`${t} ×${c}`:t).join(', ')
-};
+  L.forEach((q,i)=>{
+    const k=ITEMS[q.t].n,o=n.get(k)||[q.t,0,true];
+    o[1]++;
+    o[2]=o[2]&&can[i];
+    n.set(k,o)
+  });
+  return[...n.values()]
+}
 // how many of L you can pay for, in that order
 function afford(L){
   const left=RK.map(k=>G.res[k]);
@@ -382,10 +388,32 @@ function afford(L){
     return ok
   })
 }
-/* o: n its name, L the pieces, note one more sentence, build, again and other what the buttons do */
+/* The row of styles (Tyler, Jan 2 2027: "can we make this menu cooler? it deserves it"). No window in the way: portholes along the bottom, one for
+   each style, and the room itself is the picture. Left and right arrow go through them, R is another look, Enter builds. How it looks: css/styler.css.
+   o: n the name, L the pieces, note one more sentence, build and again what the buttons do,
+   styles [[name, a piece for its picture, what choosing it does]] and at which of them this is */
+let keys=null;
+const pics=[]; // pictures still to be made, one at a time
+function picture1(t){
+  const i=new Image;
+  i.alt='';
+  if(thumb[t])i.src=thumb[t];
+  else if(ITEMS[t]){
+    if(!pics.length)setTimeout(next1,60);
+    pics.push([i,t])
+  }
+  return i
+}
+function next1(){
+  const q=pics.shift();
+  if(!q)return;
+  if(q[0].isConnected)try{q[0].src=thumb[q[1]]||(thumb[q[1]]=partThumb(q[1]))}catch(e){}
+  if(pics.length)setTimeout(next1,q[0].isConnected?40:0)
+}
+const make=(t,c,...x)=>{const e=document.createElement(t);if(c)e.className=c;e.append(...x);return e};
 function show(o){
   hide();
-  const L=o.L,can=afford(L),g=new T.Group,lack=can.filter(q=>!q).length;
+  const L=o.L,can=afford(L),g=new T.Group,lack=can.filter(q=>!q).length,at=o.at;
   L.forEach((q,i)=>{
     const p=can[i]?itemG(q.t):ghostOf(q.t).clone();
     p.position.set(q.x,q.y,q.z);
@@ -397,32 +425,72 @@ function show(o){
   diveUI();
   unlock();
   const kw=L.reduce((n,q)=>n+POWER.uses(q.t),0),beds=L.reduce((n,q)=>n+(ITEMS[q.t].beds||[]).length,0);
-  let p=L.length?`Just a look, nothing is paid yet. ${named(L)}.`:'There\'s no space left for more.';
+  let p=L.length?'Just a look, nothing is paid yet.':'There\'s no space left for more.';
   if(beds)p+=` Beds for ${beds}.`;
   if(G.story&&kw)p+=` Uses ${POWER.kw(kw)} kW.`;
   if(o.note&&L.length)p+=' '+o.note;
   if(lack)p+=lack==L.length?' There aren\'t enough materials for it yet.':` There isn't enough for the ${lack} see-through ${lack>1?'pieces':'piece'}.`;
-  const end=()=>{hide();closeCard();lock()};
+  const end=()=>{hide();closeCard();lock()},some1=L.length>0&&lack<L.length,turn=d=>o.styles[(at+d+o.styles.length)%o.styles.length][2]();
+  const build=()=>{
+    // you would stand in the middle of it
+    const q=D.dry&&L.find(q=>!ITEMS[q.t].flat&&!ITEMS[q.t].wall&&Math.abs(q.y-D.feet)<1&&inRect(q,D.p.x,D.p.z,.25));
+    if(q)return say(`Step aside first: the ${ITEMS[q.t].n.toLowerCase()} goes where you stand`);
+    end();
+    o.build()
+  };
   D.card={look:1};
   card(o.n,p,[
-    ...(L.length&&lack<L.length?[['Build it',()=>{
-      // you would stand in the middle of it
-      const q=D.dry&&L.find(q=>!ITEMS[q.t].flat&&!ITEMS[q.t].wall&&Math.abs(q.y-D.feet)<1&&inRect(q,D.p.x,D.p.z,.25));
-      if(q)return say(`Step aside first: the ${ITEMS[q.t].n.toLowerCase()} goes where you stand`);
-      end();
-      o.build()
-    },'go']]:[]),
+    ...(L.length?[['Build it',build,'go',!some1]]:[]),
     ...(o.again&&L.length?[['Another look',o.again]]:[]),
-    ['Another style',o.other],
     ['Close',end]
   ]);
-  $('card').classList.add('fill','look');
-  if(L.length&&lack<L.length)tag('Build it',L);
+  const c=$('card'),[h,q,row]=c.children,B=[...row.children];
+  c.classList.add('styler');
+  if(L.length)tag('Build it',L);
+  if(o.again&&L.length)B[B.length-2].dataset.key='R';
+  B[B.length-1].dataset.key='Esc';
+  const ports=make('div','styles',...o.styles.map(([n,t,f],i)=>{
+    const b=make('button',i==at?'on':'',make('i','hole',picture1(t)),n);
+    b.setAttribute('aria-pressed',i==at);
+    b.onclick=f;
+    return b
+  }));
+  if(o.styles.length>1)for(const d of[-1,1]){
+    const b=make('button','step');
+    b.setAttribute('aria-label',d<0?'The style before':'The next style');
+    b.onclick=()=>turn(d);
+    d<0?ports.prepend(b):ports.append(b)
+  }
+  const things=make('div','things',...counted(L,can).map(([t,n,ok],i)=>{
+    const e=make('span',ok?'':'no',picture1(t),ITEMS[t].n);
+    if(n>1)e.append(make('em','','×'+n));
+    e.style.animationDelay=i*25+'ms';
+    return e
+  }));
+  c.replaceChildren(ports,make('div','',h,q),things,row);
+  document.body.classList.add('styling');
+  document.body.style.setProperty('--styler',c.offsetHeight-44+'px');
+  keys={ArrowLeft:()=>turn(-1),ArrowRight:()=>turn(1),KeyR:()=>o.again&&L.length&&o.again(),Enter:()=>some1&&build()};
   seen={g,card:D.card,L}
 }
+addEventListener('keydown',e=>{
+  const f=seen&&D.card==seen.card&&!menuUp&&$('menu').hidden&&!/INPUT|TEXTAREA/.test(e.target.tagName)&&keys[e.code];
+  if(!f)return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  if(!e.repeat)f()
+},true);
+// the piece on the porthole of each style
+const FACE={bed:'bunk',cook:'kstove',live:'sofa',dorm:'bunks',study:'desk',green:'ftree',home:'kfrid',gaps:'monst'};
 function preview(m,id){
-  const L=plan(m,id,seed);
-  show({n:STYLES[id].n,L,build:()=>fill(m,id,false,L),again:()=>{seed++;preview(m,id)},other:()=>{hide();open(m)}})
+  const L=plan(m,id,seed),ids=stylesFor(m);
+  show({n:STYLES[id].n,L,at:ids.indexOf(id),styles:ids.map(k=>[STYLES[k].n,FACE[k],()=>preview(m,k)]),
+    build:()=>fill(m,id,false,L),again:()=>{seed++;preview(m,id)}})
+}
+function stylesFor(m){
+  const n=cellsOf(m).length,ids=Object.keys(STYLES).filter(id=>n>=(STYLES[id].min||1));
+  if(PIECES[m.t].bare)ids.unshift(...ids.splice(ids.indexOf('dorm'),1)); // what it is for comes first
+  return ids
 }
 // a new window with something tall in front of it: say so, or you wonder why it is dark
 function hides(q,t){
@@ -437,28 +505,8 @@ function open(m){
   m=m||D.dry&&cellAt(D.p.x,D.p.y-.6,D.p.z)?.m;
   if(!m)return say('Go inside the room you want to fill');
   if(!fits(m))return say('This works in rooms, not in corridors or farms');
-  D.menu=false;
-  diveUI();
-  unlock();
-  D.card={m};
   seed=1+Math.floor(Math.random()*9999);
-  const n=cellsOf(m).length;
-  const ids=Object.keys(STYLES).filter(id=>n>=(STYLES[id].min||1));
-  hide();
-  if(PIECES[m.t].bare)ids.unshift(...ids.splice(ids.indexOf('dorm'),1)); // what it is for comes first
-  card('Fill this room','Pick a style to see it in the room before you pay. What is here now stays.',[
-    ...ids.map(id=>[STYLES[id].n,()=>{closeCard();preview(m,id)},'go']),
-    ['Close',()=>{closeCard();lock()}]
-  ]);
-  $('card').classList.add('fill');
-  // one price at a time, so the card is there at once
-  const mine=D.card,next=()=>{
-    const id=ids.shift();
-    if(!id||D.card!=mine||$('card').hidden)return;
-    tag(STYLES[id].n,plan(m,id,seed));
-    setTimeout(next)
-  };
-  next()
+  preview(m,stylesFor(m)[0])
 }
 
 /* ---- with the builder in your hand: a word about it in an empty room, and F to open it in any room (Tyler, Jan 1 2027) ---- */
