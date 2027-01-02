@@ -441,7 +441,7 @@ R in the film camera opens eight batches, 106 short shots for TikTok, Shorts and
 - Every shot sends the big animals away after `set()`, so one that wants them calls them in `each(0)` (`bigfish`).
 - A new clip is one `add(id, name, {...})`, explained at the top of the file. `film(id, name, shot, {...})` uses a shot for the promo video, upright: it goes by the shot's name, so rename both together.
 - Words go on later, between 120 and 960 across and 260 and 1260 down. Everything else can be under an app's buttons, so keep what matters in the middle.
-- **The squid** (`js/game/squidshot.js`; Tyler, Jan 1 2027) is one shot used twice: 0 films it wide with the trailer's new shots, batch 8 films it upright. It hides in the sand, the camera comes up to its gold eye, it flares red and swims off, suckers first. `SHY.octo.cue` holds it still and sets its colour, only while `SHOTS.on`. It finds its own place: open sand before a coral garden, with nothing drawn in the way (`blocked`).
+- **The squid** (`js/game/squidshot.js`; Tyler, Jan 1 2027) is one shot used twice: 0 films it wide with the trailer's new shots, batch 8 films it upright. It hides in the sand, the camera comes up to its gold eye, it flares red and swims off, suckers first. `SHY.octo.cue` holds it still and sets its colour, only while `SHOTS.on`. It finds its own place: open sand before a coral garden, with nothing in the way of the camera, the animal or its way out. For that it looks at every coral that stands around it (`around`, `blocked`), because a few lines of sight slipped through between the branches.
 - Never in a clip (Tyler): the lake under the Lantern Cave, its waterfall and camp, and Noodle.
 
 ### The night check (`js/game/night.js`, `NIGHT`)
