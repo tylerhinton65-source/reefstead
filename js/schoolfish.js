@@ -62,13 +62,27 @@ const SMALL=[
   // fairy wrasse
   {tall:.29,c:'#f055b8',back:'#c52f9a',belly:'#fff0dd',up:.15,low:.11,fork:.1,tail:.36,long:1,fin:'#ffb02e',edge:'#7a3cff',marks:[[(x,y,z)=>Math.min(y-.1+.1*z,z+.6,.35-z),'#ff9a2e']]}
 ];
+/* splitfin flashlight fish (Ember Ridge, js/game/flashfish.js): black, a breath of blue on the edges of its fins, big dark eyes, and a
+   bean full of glowing bacteria under each eye. lamps() are those two beans by themselves, in the same place, so a school can blink */
+const FLASH={tall:.33,c:'#171c24',back:'#10141b',belly:'#232b36',up:.17,low:.13,fork:.62,tail:.36,snout:-.11,split:1,matte:1,eye:.07,iris:'#39485a',fin:'#1c2632',edge:'#3f9be8',side:'#04080d',marks:[]};
+function lamps(){
+  const k=new Kit,B=fish(FLASH,false).body,c=K('#c9f6ff'),e=K('#58cdf5');
+  for(const s of[-1,1])sheet(k,12,2,(u,v)=>{
+    const a=2*u-1,z=.55+.07*a,y=-.012+.01*a*a+(v-.5)*.06*Math.sqrt(Math.max(.02,1-a*a*a*a)),p=B.on(B.aOf(y,z,s),z);
+    p[0]+=s*.007;
+    return p
+  },(u,v)=>c.clone().lerp(e,Math.abs(2*u-1)**3),5,2.4,s<0);
+  return k
+}
 function fish(q,hi){
-  const k=new Kit,base=K(q.c),back=K(q.back||q.c),belly=K(q.belly||q.c),h=q.tall,w=Math.min(.15,.075+h*.17),n=q.snout||0;
+  // matte: black skin turned pure white in the light of your lamp
+  const k=new Kit,FIN=q.matte?12:24,base=K(q.c),back=K(q.back||q.c),belly=K(q.belly||q.c),h=q.tall,w=Math.min(.15,.075+h*.17),n=q.snout||0;
   const B=torso([[-.68,.0,.002,.05],[-.66,0,.022,.062+h*.03],[-.56,0,.036,.07+h*.06],[-.4,0,w*.62,h*.56],[-.18,.0,w*.9,h*.9],[.06,0,w,h],[.28,-.004,w*.97,h*(.9-n*.5)],[.46,-.014,w*.82,h*(.67-n*1.4)],[.6,-.026,w*.58,h*(.42-n*1.3)],[.7,-.034,w*.36,h*.22-n*.2],[.76,-.038,w*.2,h*.1],[.775,-.038,.001,.001]],(s,c,z,y,a,b)=>{
     // a blunt wedge above and below rather than an egg, and the edge of the gill cover
     const g=1+.05*Math.exp(-Math.pow((z-.36-.16*(1-c*c))/.022,2))*Math.abs(s);
     return[s*a*g*(1-.12*c*c),y+c*b]
   });
+  k.body=B;
   const M=q.marks.filter(m=>m[0].call),from=k.cur.i.length,v0=k.cur.p.length/3,gill=(x,y,z)=>z-.36-.16*(1-Math.pow(y/h,2));
   // the plain one has its rings where the bands begin and end, so those are just as crisp on it
   const bars=hi?[]:M.filter(m=>m[0].at),lean=bars.length?bars[0][0].k:0,R=bars.flatMap(([f])=>f.at.flatMap(z=>[z-.004,z+.004])).sort((a,b)=>a-b);
@@ -84,7 +98,7 @@ function fish(q,hi){
     c.multiplyScalar(1+.12*f);
     if(hi)c.multiplyScalar(1-.3*Math.exp(-Math.pow(gill(x,y,z)/.014,2))*sst(.95,.6,Math.abs(t)));
     return c.lerp(INK,.55*sst(.735,.765,z))
-  },11,q.shine?.03:0);
+  },q.matte?12:11,q.shine?.03:0);
   if(hi)for(const[f]of M)cut(k,from,f);
   for(const[f,c]of q.marks)if(!f.call)for(const s of[-1,1]){
     const o=K(c);
@@ -100,14 +114,14 @@ function fish(q,hi){
     for(const s of hi?[1,-1]:[1,-1])sheet(k,nu,nv,(u,v)=>{
       const[p,d]=at(u),r=len(u)*v;
       return[p[0]+d[0]*r+s*.006*(1-v),p[1]+d[1]*r,p[2]+d[2]*r]
-    },col,24,0,s<0)
+    },col,FIN,0,s<0)
   };
   const F=K(q.fin),LOW=K(q.lowC||q.fin),TAIL=K(q.tailC||q.fin),SIDE=q.side?K(q.side):K(q.fin).lerp(base,.45),E=q.edge?K(q.edge):null,top=edgeOf(B,1),bot=edgeOf(B,-1),nu=hi?13:6,nv=hi?3:1;
   const ray=(c,m)=>(u,v)=>{
     const o=c.clone().multiplyScalar(hi?.82+.3*Math.abs(S(u*m*PI)):1).lerp(WHITE,.12*v);
     return E&&v>.86?o.lerp(E,hi?.9:.5):o
   };
-  const hump=u=>Math.pow(S(PI*Math.min(1,u*.84+.12)),.6),jag=u=>q.spiny&&hi&&u<.55?1-.22*Math.abs(C(u*11*PI)):1;
+  const hump=u=>Math.pow(S(PI*Math.min(1,u*.84+.12)),.6),jag=u=>q.split?1-.85*Math.exp(-Math.pow((u-.36)/.07,2)):q.spiny&&hi&&u<.55?1-.22*Math.abs(C(u*11*PI)):1;
   const z0=q.long?.36:.28,z1=-.52;
   fin(nu,nv,u=>{const z=mix(z0,z1,u);return[[0,top(z)-.02,z],[0,.8,-.6]]},u=>.03+q.up*hump(u)*jag(u)+.1*sst(.6,.92,u)*sst(1.04,.94,u)+(q.pennant?.95*Math.exp(-Math.pow((u-.17)/.05,2)):0),q.pennant?(u,v)=>u<.34?WHITE.clone():ray(F,14)(u,v):ray(F,14));
   fin(hi?10:5,nv,u=>{const z=mix(q.long?.12:-.04,z1,u);return[[0,bot(z)+.02,z],[0,-.8,-.6]]},u=>.03+q.low*hump(u)+.07*sst(.6,.92,u)*sst(1.04,.94,u),ray(LOW,11));
@@ -120,16 +134,16 @@ function fish(q,hi){
   for(const s of[-1,1]){
     // fins at its sides and under its chest
     const[x,y,z]=B.on(B.aOf(-h*.2,.26,s),.26);
-    sheet(k,hi?6:3,hi?2:1,(u,v)=>{const f=mix(-.75,.55,u),r=.21*v*(1-.3*u);return[x-s*.006+s*r*.42,y+.035*f+S(f)*r*.85,z-C(f)*r*.9]},(u,v)=>SIDE.clone().lerp(WHITE,.06+.14*v),24,0,s>0);
-    sheet(k,hi?6:3,hi?2:1,(u,v)=>{const f=mix(-.75,.55,u),r=.21*v*(1-.3*u);return[x-s*.006+s*r*.42,y+.035*f+S(f)*r*.85,z-C(f)*r*.9]},(u,v)=>SIDE.clone().lerp(WHITE,.06+.14*v),24,0,s<0);
+    sheet(k,hi?6:3,hi?2:1,(u,v)=>{const f=mix(-.75,.55,u),r=.21*v*(1-.3*u);return[x-s*.006+s*r*.42,y+.035*f+S(f)*r*.85,z-C(f)*r*.9]},(u,v)=>SIDE.clone().lerp(WHITE,(.06+.14*v)*(q.matte?.3:1)),FIN,0,s>0);
+    sheet(k,hi?6:3,hi?2:1,(u,v)=>{const f=mix(-.75,.55,u),r=.21*v*(1-.3*u);return[x-s*.006+s*r*.42,y+.035*f+S(f)*r*.85,z-C(f)*r*.9]},(u,v)=>SIDE.clone().lerp(WHITE,(.06+.14*v)*(q.matte?.3:1)),FIN,0,s<0);
     const b=bot(.18);
-    if(hi)for(const o of[1,-1])sheet(k,3,2,(u,v)=>{const r=(.2-.13*u)*v;return[s*(.03+r*.2),b+.03-r*.72,.2-.07*u-r*.62]},ray(LOW,4),24,0,o*s<0);
+    if(hi)for(const o of[1,-1])sheet(k,3,2,(u,v)=>{const r=(.2-.13*u)*v;return[s*(.03+r*.2),b+.03-r*.72,.2-.07*u-r*.62]},ray(LOW,4),FIN,0,o*s<0);
     // the eye: a bright ring, a big dark pupil and a spark of light
     const r=q.eye||.05,ey=h*(.16-n*.5),[ax,ay,az]=B.on(B.aOf(ey,.56,s),.56);
-    k.sp(r,ax-s*r*.3,ay,az,q.small?'#e8c65a':'#f2ead2',0,.55,1,1,hi?12:6);
+    k.sp(r,ax-s*r*.3,ay,az,q.iris||(q.small?'#e8c65a':'#f2ead2'),0,.55,1,1,hi?12:6);
     k.sp(r*.68,ax-s*r*.02,ay,az+r*.04,'#07090c',0,.55,1,1,hi?11:6);
     if(hi)k.sp(r*.2,ax+s*r*.33,ay+r*.3,az+r*.25,'#ffffff',.6,1,1,1,6)
   }
   return k
 }
-return{build:(i,hi)=>fish(KINDS[i],hi),small:(i,hi)=>fish(SMALL[i],hi),KINDS,SMALL}})();
+return{build:(i,hi)=>fish(KINDS[i],hi),small:(i,hi)=>fish(SMALL[i],hi),flash:hi=>fish(FLASH,hi),lamps,KINDS,SMALL}})();
