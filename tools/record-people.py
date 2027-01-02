@@ -5,7 +5,7 @@ Tyler picked Jerry from samples: breezy and a little smug. The others were made 
 
   python3 -m venv /tmp/q/v && /tmp/q/v/bin/pip install qwen-tts faster-whisper scipy     (needs node and ffmpeg)
   HF_HUB_DISABLE_XET=1 /tmp/q/v/bin/python tools/record-people.py           (only new lines)
-  add --all for everything again, or names (jerry nora teller dealer you ada) for just those people
+  add --all for everything again, or names (jerry nora teller dealer you ada barnaby) for just those people
 
 The voices are Qwen3-TTS (Apache 2.0, fine in a game that is sold), 4 GB, fetched once into /tmp and never put in the repo.
 Nobody real is behind them: each was described in words to its VoiceDesign model, and that one recording is kept in tools/voices/,
@@ -24,14 +24,16 @@ WHO={'jerry':"Anyway. We're restructuring, and your job is going away. It's not 
      'dealer':"There she is. One owner. Quit an office, too. So, where are you headed?",
      'you':"You know what? I quit. I've made fourteen versions of this thing, and I am done. I'm going to find Atlantis.",
      # Ada, on the boat of the Lost Cities Society: in their fifties, weathered by the sea, low and warm, amused and curious
-     'ada':"Oh, company! I'm Ada, from the Lost Cities Society. Ten artifacts? These are wonderful. Honestly, I could look at them all day."}
+     'ada':"Oh, company! I'm Ada, from the Lost Cities Society. Ten artifacts? These are wonderful. Honestly, I could look at them all day.",
+     # Barnaby, on the same boat: in his sixties, a professor once, gravelly, dry and in no hurry
+     'barnaby':"Morning. I'm Barnaby. Ada finds out what things are. I find out what's under the barnacles. That's most of the job, honestly."}
 HERE=os.path.dirname(os.path.abspath(__file__))
 ROOT=os.path.join(HERE,'..')
 OUT=os.path.join(ROOT,'voice')
 SR=24000
 TAKES=4
 # real pauses (seconds) after these words, where a line ran together (Tyler, Dec 28 2026)
-PAUSE={'You get two weeks':{'severance':.85,'one':.9}}
+PAUSE={'You get two weeks':{'severance':.85,'one':.9},'Ten more!':{'more':.75}} # the last one: Tyler, Jan 2 2027
 
 def name(text):
     """the same sum as clip() in js/game/voice.js"""

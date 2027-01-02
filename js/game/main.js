@@ -9,7 +9,7 @@ const dump=()=>({
   all:city.all,
   best,
   base:dumpBase(),
-  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...CARRY.dump(),...CARGO.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...WEATHER.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...REGROW.dump(),...TRAPS.dump(),...PINS.dump(),...WARM.dump(),...PONY.dump(),...WEAR.dump(),...GUIDE.dump()}:{}),
+  ...(G.story?{pw:POWER.dump(),...MINES.dump(),...GLASS.dump(),...HAUL.dump(),...CARRY.dump(),...CARGO.dump(),...GOODS.dump(),...COLONY.dump(),...GUESTS.dump(),...WEATHER.dump(),...CURRENTS.dump(),...STORIES.dump(),...MONO.dump(),...LEAKS.dump(),...TROUBLE.dump(),...GEAR.dump(),...REGROW.dump(),...TRAPS.dump(),...PINS.dump(),...WARM.dump(),...PONY.dump(),...WEAR.dump(),...GUIDE.dump()}:{}),
   pl:PLACES.dump(),
   lt:LOOT.dump(),
   ...(G.story?{nd:NEEDS.dump(),...FOOD.dump(),...SEEDS.dump(),inv:INV.dump(),...SUPPORT.dump(),...CAMP.dump(),...VISIT.dump()}:{}),
@@ -121,6 +121,7 @@ function load(s){
   LEAKS.load(s);
   TROUBLE.load(s,B);
   WEATHER.load(s);
+  CURRENTS.load(s);
   QUAY.load();
   NEEDS.load(s);
   WARM.load(s);
@@ -333,7 +334,7 @@ function step(dt){
     }
     {
       const q=b.g.userData;
-      if(!TROUBLE.broken(b))for(const[m,f]of q.an)f(m,t+q.ph);
+      for(const[m,f]of q.an)f(m,t+q.ph);
       const D=cam.position.distanceTo(b.g.position)-TYPES[b.t].r;
       b.g.traverse(o=>{if(o.userData.fine)o.visible=D<FINE})
     }
@@ -368,6 +369,7 @@ function step(dt){
   LEAKS.step(dt);
   TROUBLE.step(dt);
   WEATHER.step(dt);
+  CURRENTS.step(dt);
   MONO.step(dt);
   BOARDS.step(dt);
   QUAY.step(dt);
@@ -700,6 +702,7 @@ window.FATHOM={
   PONY,
   CRAFT,
   WEATHER,
+  CURRENTS,
   TOWN,
   addItem,
   cancel,

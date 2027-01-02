@@ -56,7 +56,7 @@ ITEMS.gdrill={n:'Mining head for the Commuter',...show(.7,k=>{
   const o=k.o;
   k.o=o.clone().multiply(k.m(0,.3,0,0,.9,0,1.05,1.05,1.05));
   scootBody(k);
-  k.o=k.o.clone().multiply(k.m(0,.2,.2)); // where needs.js puts it
+  k.o=k.o.clone().multiply(k.m(...SCOOTKIT.NOSE)); // where needs.js puts it
   for(const p of['body','nozzle','spin'])GEARKIT.PART[p](k);
   k.o=o
 })};
