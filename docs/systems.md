@@ -1043,6 +1043,15 @@ Tyler, Dec 28 2026: the sand between home and the galleon was "a little bare", a
 - `LAWNS` are 18 patches of the home reef's grass, beside the formations and by themselves. `WILDS.lawn` adds them to `grass` in `wilds.js`, so the field and the green ground follow by themselves.
 - Clearings on the way stay open for bases on purpose. Heaviest spot measured: 3.4 million triangles on High, 2.5 on Medium, 1.6 on Low.
 
+### Hills in Turtle Meadows, round tops in Ember Ridge (`js/meadow.js`, `MEADOW`)
+Tyler, Jan 2 2027: the meadows are "very flat ... Add some elevation? Some more rocks and stuff too? I dont want it all to be coral gardens and spires tho".
+- Knolls, dales up to 13 m lower and shallow dips, **cut out of the old ground like the dunes**, never piled on it. They fade out at the same places as the dunes (`duny`), and 125 to 170 m round Old Grandfather, whose bones lie on the old ground (`roll` in `wilds.js`).
+- `MEADOW.blunt` rounds the crests of Ember Ridge, which were as sharp as paper: about 5 m off the very edge, nothing 10 m away.
+- Saves say `low: 4`. In an older one what stood on the grass comes down with it (`settleItems`, `groundDunes`); rooms stay where they are and get longer legs.
+- Mossy boulders (`m1` a round one, `m2` a long one cracked in two, `m3` one leaning on another) lie in groups of two to four in about every fourth square of 40 m: `boulders` in `js/game/crags.js`, shapes in `js/crags.js`. Mostly moss and short grass, hardly a coral. They keep off clearings and make way for a base like the stones of Tall Kelp.
+- **The mountain north-east of the boat** (74, -136) was a thin ridge of ground. Ground near home may not rise, so `CREST` in `js/crags.js` lays rock over it: it feels where the edge runs, and gives it a broad round back. It makes way for a base like every rock in `HOME`.
+- Smoke step: "meadow and mountain".
+
 ### The giant dunes (`js/dunes.js`, `DUNES`)
 Tyler, Jan 1 2027: the sands need "something more interesting, especially on the way to the pirate ship". Offered: dunes, sandfalls, garden eels, wreckage. Picked: dunes and wreckage. No sandfalls, and no garden eels ("too close to snakes"): the ones that lived in the sands are gone, the small ones on the home reef (`reef.js`) stay; no spires, those are Subnautica's.
 - The dunes are up to 14 m high and cover all of the Long Sands. They are **cut out of the old ground, never piled on it**: a crest is as high as the sand was, the valleys are lower. So no saved base is buried. `duny` in `wilds.js` fades them out round home (165 to 215), at clearings (32 m of slope, `ROOMY`), at the small old places and at the edge of the region. The steep side faces home.

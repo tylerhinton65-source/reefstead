@@ -302,8 +302,24 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     // an older save with a lamp on the sand, where it is lower now
     let at=null;for(let i=0;i<400&&!at;i++){const u=345+i%90,v=-20+i%41,[x,z]=WRECKAGE.at(u,v);if(S0(x,z)-F.H(x,z)>6)at=[x,z]}
     const s=JSON.parse(JSON.stringify(was)),y0=S0(...at);s.wl={...s.wl,low:2};s.base={m:[],f:[],it:[['capout',at[0],y0,at[1],0,0,0,1,0]],food:0};
-    F.load(s);const n=F.dump();if(n.wl.low!=3)bad.push('the save is not marked');const y1=F.base.it[0]?.y;if(!(Math.abs(y1-F.H(...at))<1.6))bad.push('a thing from an older save hangs at '+y1+' over '+F.H(...at));
+    F.load(s);const n=F.dump();if(n.wl.low!=4)bad.push('the save is not marked');const y1=F.base.it[0]?.y;if(!(Math.abs(y1-F.H(...at))<1.6))bad.push('a thing from an older save hangs at '+y1+' over '+F.H(...at));
     F.load(was);go(.2);if(bad.length)throw Error(bad.length+': '+bad.slice(0,6).join('; '));return{deep:+deep.toFixed(1),pieces:W.length}`);
+  // the hills of Turtle Meadows (meadow.js): cut out, never piled up; boulders in groups; the thick mountain north-east of the boat
+  await run('meadow and mountain',`const was=F.dump(),bad=[],M=(x,z)=>WILDS.regionAt(x,z)?.id=='meadow';let deep=0,n=0,at=null,rocks=0;
+    for(let x=-1000;x<700;x+=19)for(let z=-1300;z<0;z+=19){const d=groundDunes(x,z)-F.H(x,z);if(d<-1e-6)bad.push('ground went up at '+x+','+z);if(!M(x,z))continue;n++;deep=Math.max(deep,d);
+      if(d>.05&&WILDS.flatAt(x,z)>.97)bad.push('a clearing sank at '+x+','+z);if(d>.01&&Math.hypot(x,z)<165)bad.push('home sank at '+x+','+z);if(d>.01&&Math.hypot(x+104,z+495)<120)bad.push('the yard of bones sank');if(!at&&d>7&&Math.hypot(x,z)<700)at=[x,z]}
+    if(deep<9||!at)bad.push('no hills: '+deep);
+    for(let i=-25;i<18;i++)for(let j=-33;j<0;j++)for(const q of CRAG.forest(i,j)){if(!/^m/.test(q.id))continue;rocks++;if(WILDS.flatAt(q.x,q.z)>.1)bad.push('a boulder on a clearing');if(q.y>F.H(q.x,q.z))bad.push('a boulder hangs at '+q.x+','+q.z);if(Math.hypot(q.x,q.z)<150)bad.push('a boulder at home')}
+    if(rocks<60)bad.push('only '+rocks+' boulders');
+    // six metres under its top the mountain is at least seven metres thick, from every side
+    const R=CRAG.HOME.find(q=>q.id=='crest');let thick=99;if(!R||R.off)bad.push('no mountain');else{const x0=60,z0=-130,S=Math.sin,C=Math.cos,PI=Math.PI;let top=-99;for(let y=45;y>0;y-=.5)if(CRAG.solid(x0,y,z0)){top=y;break}
+      for(let a=0;a<8;a++){let w=0;for(let d=-12;d<=12;d+=.5){const x=x0+S(a*PI/8)*d,z=z0+C(a*PI/8)*d;if(CRAG.solid(x,top-6,z)||F.H(x,z)>top-6)w+=.5}thick=Math.min(thick,w)}if(!(thick>=7))bad.push('the mountain is thin: '+thick+' at '+top)}
+    // an older save with a room and a lamp in what is a dale now
+    const i=Math.round(at[0]/CE),k=Math.round(at[1]/CE),y0=groundDunes(i*CE,k*CE)+.7,s=JSON.parse(JSON.stringify(was)),lx=i*CE+14;s.wl={...s.wl,low:3};s.base={m:[['hall',i,k,0,y0,0,{}]],f:[],it:[['capout',lx,groundDunes(lx,k*CE),k*CE,0,0,0,1,0]],food:0};
+    F.load(s);if(F.dump().wl.low!=4)bad.push('the save is not marked');const m=F.base.m[0],q=F.base.it[0];if(!m||Math.abs(m.y0-y0)>.01)bad.push('the room moved');
+    else{const b=new T.Box3().setFromObject(m.g);if(b.min.y>F.H(i*CE,k*CE)+.3)bad.push('the room floats: '+b.min.y+' over '+F.H(i*CE,k*CE))}
+    if(!q||Math.abs(q.y-F.H(lx,k*CE))>1.6)bad.push('a lamp hangs');
+    F.load(was);go(.2);if(bad.length)throw Error(bad.length+': '+bad.slice(0,6).join('; '));return{deep:+deep.toFixed(1),rocks,thick}`);
   // each region has a coral of its own (newcorals.js), on the ground, and no other region's
   // no coral through a big stone, near or far, and clay jugs that stand still
   await run('stones',`const was=F.dump(),bad=[];let all=0,out=0,room=0;for(const[x,z]of[[190,590],[620,-620],[-420,760]]){D.on=true;D.in=false;D.dry=false;D.v.set(0,0,0);G.air=99;D.p.set(x,F.H(x,z)+12,z);for(let i=0;i<14;i++)WILDS.update(1/60,0,D.p,{on:true,yaw:0,fast:true});
