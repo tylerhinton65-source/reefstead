@@ -568,21 +568,27 @@ function motor(){ // a spare plane engine on a stand
 /* ---------- the submarine ----------
    In its own space: z along (bow +z), y 0 in the middle of the pressure hull. Broken open behind the tower. Rooms from the bow: torpedoes, where the crew ate and slept, control, engines */
 const SUB={r:2.7,z0:-25,z1:37,floor:-1.35,tower:[4,10]};
-const subR=z=>z>24?SUB.r*Math.sqrt(Math.max(.02,1-((z-24)/14.2)**2.2)):z<-8?SUB.r*Math.sqrt(Math.max(.02,1-((-8-z)/18)**2.1)):SUB.r;
+const subR=z=>z>24?SUB.r*Math.sqrt(Math.max(1e-5,1-((z-24)/14.2)**2.2)):z<-8?SUB.r*Math.sqrt(Math.max(1e-5,1-((-8-z)/18)**2.1)):SUB.r;
 const jagS=(a,z)=>.3*S(a*5+z)+.22*S(a*11+1)+.16*S(z*3.1);
 // the crack goes most of the way round. a: angle from straight up, toward +x
-const subGone=(z,a)=>Math.max(1-Math.hypot((z+4.5)/4.1,(a-.75)/1.5)+jagS(a,z)*.4,1-Math.hypot((z-32.5)/1.5,(a-.2)/.7)+jagS(a,z)*.2);
+const subGone=(z,a)=>1-Math.hypot((z+4.5)/4.1,(a-.75)/1.5)+jagS(a,z)*.4;
+// the casing that carries the flat deck: half its width, and where its two sides meet in an edge at the bow and the stern.
+// v: 0 at the deck, 1 where it stands on the round hull. The edges lean, so the ends run further out at one height than at another
+const BOW=39,AFT=-20,deckW=z=>1.15*Math.min(1,Math.max(0,(BOW-z)/9)**.7,Math.max(0,(z-AFT)/8)**.7);
+const lean=(z,v)=>z>30?30+(z-30)*(9-1.1*v)/9:z<-12?-12+(z+12)*(8+1.8*v)/8:z;
+const unlean=(z,v)=>z>30?30+(z-30)*9/(9-1.1*v):z<-12?-12+(z+12)*8/(8+1.8*v):z;
 function subShell(){
   const steel=(x,y,z)=>new T.Color(y<-.9?'#6b3b33':'#56646b').multiplyScalar(.8+.4*n3(x*.6,y*.6,z*.6));
-  const Z=[...lines(-25.8,-10,1.6),...lines(-9.3,.4,small?.7:.4),...lines(1.4,30,1.6),...lines(30.6,34.5,small?.7:.4),...lines(35.2,38,.7)];
-  sheet(Z,lines(-PI,PI,PI/(small?12:22)),(z,a,off)=>{const r=Math.max(.05,subR(z)-off);return[S(a)*r,C(a)*r,z]},{f:subGone,t:.16,curl:.9,c:steel,ci:'#8b9a94',uv:(z,a)=>[z,a*2.7]});
+  const Z=[-25.995,-25.97,-25.9,-25.75,-25.5,...lines(-25,-10,1.5),...lines(-9.3,.4,small?.7:.4),...lines(1.4,30,1.6),...lines(31.6,35,1.6),...lines(35.8,37.6,small?.6:.45),37.85,38.02,38.12,38.17,38.195];
+  sheet(Z,lines(-PI,PI,PI/(small?12:22)),(z,a,off)=>{const r=Math.max(.004,subR(z)-off);return[S(a)*r,C(a)*r,z]},{f:subGone,t:.16,curl:.9,c:steel,ci:'#8b9a94',uv:(z,a)=>[z,a*2.7]});
+  for(const z of[38.17,-25.97])put(new T.SphereGeometry(.15,12,8).scale(1,1,.5),GUN,54,0,0,z); // where the plates meet
   // the outer hull: a flat deck on top, with slots, and a tank down each side
-  const dk=z=>1.15*Math.min(1,Math.sqrt(Math.max(0,(39-z)/9)),Math.sqrt(Math.max(0,(z+26)/12)));
-  sheet(lines(-23,38.5,small?1.6:.8),[-1,-.5,0,.5,1],(z,x,off)=>[x*dk(z)*1.05,3.12-off,z],{f:(z,x)=>1-Math.abs(z+4.4)/(3.4+.8*S(x*7)),t:.1,c:'#4c5860',ci:'#4c5860',curl:.4,uv:(z,x)=>[z,x*1.2]});
-  for(const s of[-1,1])for(const[a,b]of[[-22,-8.4],[-.6,38]]){
-    const L=lines(a,b,1);
-    sheet(L,[0,.5,1],(z,v,off)=>[s*(dk(z)*mix(1.05,1.12,v)-off),mix(3.12,Math.sqrt(Math.max(.1,subR(z)**2-(dk(z)*1.12)**2))-.05,v),z],{t:.08,c:steel,ci:'#4c5860',uv:(z,v)=>[z,v]});
-    if(!small)for(let z=a+1.5;z<b-3;z+=1.1)box(.05,.16,.6,s*dk(z)*1.09,2.92,z,DARK,{kd:47,ry:0})
+  const dk=deckW,ends=(a,b)=>[...lines(a,b,1),...(b>30?[38.3,38.6,38.8,38.92,BOW]:[])],tail=[AFT,AFT+.08,AFT+.25,AFT+.6];
+  sheet([...tail,...lines(-19,38,small?1.6:.8),38.3,38.6,38.8,38.92,BOW],[-1,-.5,0,.5,1],(z,x,off)=>[x*dk(z)*1.05,3.12-off,z],{f:(z,x)=>1-Math.abs(z+4.4)/(3.4+.8*S(x*7)),t:.1,c:'#4c5860',ci:'#4c5860',curl:.4,uv:(z,x)=>[z,x*1.2]});
+  for(const s of[-1,1])for(const[a,b]of[[-19,-8.4],[-.6,38]]){
+    const L=a<-9?[...tail,...lines(a,b,1)]:ends(a,b);
+    sheet(L,[0,.5,1],(z,v,off)=>[s*(dk(z)*mix(1.05,1.12,v)-off),mix(3.12,Math.sqrt(Math.max(.1,subR(lean(z,1))**2-(dk(z)*1.12)**2))-.05,v),lean(z,v)],{t:.08,c:steel,ci:'#4c5860',uv:(z,v)=>[z,v]});
+    if(!small)for(let z=a+1.5;z<b-3;z+=1.1)if(dk(z)>1.13)box(.05,.16,.6,s*dk(z)*1.09,2.92,z,DARK,{kd:47,ry:0})
   }
   for(const s of[-1,1])loft(lines(-15,27,2.5).map(z=>{const q=Math.sqrt(Math.max(0,1-((z-6)/21.6)**2));return Array.from({length:10},(_,i)=>{const a=i/10*TAU;const x=2.35+S(a)*.95*q,y=-.75+C(a)*1.45*q,r=Math.max(1,(subR(z)-.07)/Math.hypot(x,y));return[s*x*r,y*r,z]})}),steel,54);
   // tower
@@ -597,7 +603,12 @@ function subShell(){
   pole([-.3,5,5.4],[-.3,8,5.2],.05,.03,GUN,6);
   // a rail that stands on the rim, round the back
   {const R=tw(5.88,.06),b=[7,8,9,10,11,12,13].map(i=>R[i]);rail(b,.8,GUN,9)}
-  wire([0,8.4,6.4],[0,3.3,-20],.025,1.4);wire([0,9.2,7.4],[0,3.3,37.6],.025,.6);
+  // the aerial, from the two masts down to a post at each end of the deck
+  for(const[z,x,Y,Z]of[[-17.6,.12,8.4,6.4],[36.6,0,9.2,7.4]]){
+    pole([0,3.08,z],[0,3.95,z],.07,.05,GUN,8);
+    put(ball(.085,8),PALE,55,0,3.96,z);
+    wire([x,Y,Z],[0,3.96,z],.025,z<0?1:.6)
+  }
   // a deck gun, planes and rudders, two screws
   tilt(0,3.12,19,0,.35,0,()=>{put(lathe([[.7,0],[.7,.15],[.34,.3],[.3,.8],[0,.8]],16),GUN,54);tilt(0,1.05,0,-.12,0,0,()=>{box(.5,.45,1.1,0,0,-.2,GUN);pole([0,.05,.2],[0,.05,3.1],.13,.08,GUN,12);pole([0,.05,3],[0,.05,3.25],.12,.12,DARK,12)});pole([-.45,1.1,-.3],[.45,1.1,-.3],.03,.03,GUN,7);for(const s of[-1,1]){put(ring(.2,.02,16),PALE,55,s*.45,1.1,-.3,0,PI/2);pole([s*.45,.91,-.3],[s*.45,1.29,-.3],.014,.014,PALE,5)}});
   for(const s of[-1,1]){
@@ -607,7 +618,14 @@ function subShell(){
     tilt(s*1.5,-.9,-22.8,0,0,s,()=>{put(ball(.24,10),BRASS,55);for(let i=0;i<4;i++)tilt(0,0,0,0,0,i*PI/2,()=>tilt(0,.62,0,0,.7,0,()=>put(ball(.5,12).scale(.5,1,.07),BRASS,55)))})
   }
   tilt(0,0,0,0,0,PI/2,()=>{foil([[.4,2,-23,.1],[2.9,1.4,-23.4,.08]],'#56646b',{uv:1});foil([[-.4,2,-23,.1],[-2.6,1.4,-23.4,.08]],'#56646b',{uv:1})});
-  for(const s of[-1,1])for(const y of[-.55,.55])put(ring(.42,.05,18),DARK,55,s*.62,y,37,0,s*.28);
+  // the shutters of the four torpedo tubes, each flat on the curve of the bow
+  {let z=36;while(subR(z)>1.02)z+=.02;
+  const R=subR(z),m=(subR(z-.05)-subR(z+.05))/.1,l=Math.hypot(1,m);
+  for(const s of[-1,1])for(const y of[-.62,.5]){
+    const x=Math.sqrt(R*R-y*y),n=[s*x/R/l,y/R/l,m/l],at=e=>[s*x+n[0]*e,y+n[1]*e,z+n[2]*e];
+    pole(at(-.2),at(.045),.3,.3,GUN,18);
+    pole(at(0),at(.075),.24,.23,'#6d7a7a',18,54)
+  }}
   // its number, on the tower
   api.signs.push({t:'47',w:1.1,x:1.17,y:4.6,z:7,ry:PI/2},{t:'47',w:1.1,x:-1.17,y:4.6,z:7,ry:-PI/2})
 }
@@ -616,7 +634,7 @@ function subRooms(lamp){
   // floor plates, ribs, pipes along the roof
   sheet([...lines(-21,-8.5,1.5),...lines(-7.8,-.6,.6),...lines(.5,34,1.5)],[-1,0,1],(z,x,off)=>[x*Math.min(half(f),Math.sqrt(Math.max(.1,(subR(z)-.2)**2-f*f))),f-off,z],{f:(z,x)=>x>0?1-Math.hypot((z+4.5)/3.4,(x-1.1)/.9):-1,t:.08,c:'#6d7a7a',ci:'#6d7a7a',curl:-.3,uv:(z,x)=>[z,x*2]});
   for(let z=-21;z<35;z+=1.5){if(z>-9&&z<.2)continue;const r=subR(z)-.24;put(ring(r,.07,small?18:36),'#74847e',54,0,0,z)}
-  for(const[x,y,r,c]of[[-.9,2.05,.07,RED],[-.65,2.15,.05,PALE],[.8,2.1,.08,'#5f7f86'],[1.05,1.95,.04,BRASS],[0,2.3,.05,GUN]])for(const[a,b]of[[-19,-8.6],[.2,29]])pole([x,y,a],[x,y,b],r,r,c,6);
+  for(const[x,y,r,c]of[[-.9,2.05,.07,RED],[-.65,2.15,.05,PALE],[.8,2.1,.08,'#5f7f86'],[1.05,1.95,.04,BRASS],[0,2.3,.05,GUN]])for(const[a,b]of[[-15.5,-8.6],[.2,29]])pole([x,y,a],[x,y,b],r,r,c,6);
   // three walls with round doors
   for(const z of[1.2,11.4,23.4]){
     const s=new T.Shape;s.absarc(0,0,SUB.r-.2,0,TAU);const h=new T.Path;h.ellipse(0,.02,.85,1.32,0,TAU);s.holes.push(h);
@@ -700,12 +718,13 @@ function subRooms(lamp){
   lamp(0,2.1,6.2,'#ff5648',1.5,9);lamp(0,2.05,26.2,'#cfe6ff',1.4,10);lamp(-.2,2.1,14.4,'#ffd9a0',1.6,8);lamp(0,2.1,19.8,'#ffd9a0',1.1,7);lamp(0,2.05,-14,'#ffd9a0',1.4,10)
 }
 function inSub(x,y,z){
-  if(z<-26||z>38.5||y>6||y<-3)return false;
+  if(z<-26.2||z>39.2||y>6||y<-3)return false;
   const r=Math.hypot(x,y),R=subR(z);
   if(y>2.5&&z>3.9&&z<9.8){const e=Math.hypot(x/1.1,(z-7)/(z>7?2.7:3));if(e<1)return true}
-  if(Math.abs(y-3.1)<.2&&Math.abs(x)<1.2&&Math.abs(z+4.4)>3.2)return true;
+  if(Math.abs(y-3.1)<.2&&Math.abs(x)<deckW(z)+.05&&Math.abs(z+4.4)>3.2)return true;
   if(r<R+.15&&r>R-.34&&subGone(z,Math.atan2(x,y))<=0)return true;
   if(r>R&&Math.abs(z-6)<20.6&&Math.hypot((Math.abs(x)-2.35)/.95,(y+.75)/1.45)<1&&subGone(z,Math.atan2(x,y))<=0)return true;
+  if(r>R&&y>.3&&y<3.2&&(z>28||z<-10)&&Math.abs(x)<deckW(unlean(z,Math.min(1,(3.2-y)/2.2))))return true; // the casing
   if(r>=R)return false;
   if(y<SUB.floor&&y>SUB.floor-.55&&!(x>0&&Math.abs(z+4.5)<3))return true;
   for(const w of[1.2,11.4,23.4])if(Math.abs(z-w)<.24&&Math.hypot(x/.85,(y-.02)/1.32)>1)return true;
