@@ -665,6 +665,13 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
         say.length=0;F.base.food=12;go(3);want(/^Add colonists: 0 of 3/.test(line())&&/bed/.test(tip()),'no word about colonists: '+line()+' | '+tip());want(say.includes('goalbeds')&&!X.wants('pad'),'PAM says nothing about beds: '+say);
         G.said.company=9999;go(.5);want(!/colonist/.test(line()),'it never lets go: '+line())}finally{COLONY.machine=WK}
       want(!TOWN.goal()&&!COLONY.soon(()=>['x',0]),'other goals ask for people');VOICE.say=V;VOICE.quiet=VQ}
+    { // a landmark you started on is the main objective, at home too, and being cold never takes its place (Tyler, Jan 2 2027)
+      const Q={fh:2,tree:3,b:sun(3),time:.3,base:it('battery','oxygen','heater'),gd:{s:'deep',v:6,n:1},lt:{v:2,got:[],made:['scooter','pack-galleon']}};game(Q);
+      TECH.finds('wreck').slice(0,6).forEach(q=>q.got=true);go(1.5);const h=()=>document.getElementById('goalH').textContent,box=document.getElementById('goal');
+      want(box.classList.contains('guide')&&h()=='Main objective:'&&/Cold Comfort: 6 of 10$/.test(line())&&/ ft /.test(tip()),'the finds are not the main objective: '+line()+' / '+tip());
+      WARM.S.w=.05;go(1.5);want(/6 of 10$/.test(line()),'cold hides the finds: '+line());WARM.S.w=1;
+      LOOT.made.delete('pack-galleon');const u=()=>{WARM.S.w=.05;return WARM.urgent()};D.p.y=40;go(.3);want(u(),'no word about the cold in the first hours');WARM.S.w=1;
+      TECH.finds('wreck').forEach(q=>q.got=false)}
     { // home with only some of the finds: the rest of the ship comes before the mine, which needs pylons from its pack
       const Q={fh:2,tree:3,b:sun(3),time:.3,base:it('battery','oxygen','heater'),gd:{s:'rest',v:6,n:1}};game({...Q,lt:{v:2,got:[],made:['scooter']}});go(1);want(X.at=='rest'&&/Magpie/.test(line())&&X.sign()=='Galleon','a mine before its pylons: '+X.at+' '+line());
       game({...Q,gd:{s:'mine',v:6,n:1},lt:{v:2,got:[],made:['scooter']}});go(1);want(X.at=='mine'&&/beside it/.test(tip()),'no word about power without pylons: '+tip());LOOT.made.add('pack-galleon');go(1);want(/pylons/.test(tip()),'with pylons: '+tip());game({...Q,lt:{v:2,got:[],made:['scooter','pack-galleon']}});go(1);want(X.at=='mine','the empty ship is not passed over: '+X.at)}

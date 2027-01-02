@@ -63,11 +63,11 @@ start:[
 air60:[
   'One minute of oxygen remaining. Head to the surface, or somewhere with oxygen.'
 ],
-air:[ // alarmed, and no jokes about work (Tyler, Dec 31 2026)
-  'Thirty seconds of oxygen! Up is a lovely direction.',
-  'Thirty seconds of oxygen! Whatever you\'re looking at, it\'ll wait.',
-  'Thirty seconds of oxygen! Let\'s head up, right now.',
-  'Thirty seconds of oxygen! You need air. Go up, now.'
+air:[ // clear, not alarmed (Tyler, Jan 1 2027: "the 30 second alarm doesnt have to be too alarmed"), and no jokes about work
+  'Thirty seconds of oxygen. Up is a lovely direction.',
+  'Thirty seconds of oxygen. Whatever you\'re looking at, it\'ll wait.',
+  'Thirty seconds of oxygen. Let\'s head up.',
+  'Thirty seconds of oxygen. Time to go up for air.'
 ],
 airlast:[
   'Ten seconds remaining.'
