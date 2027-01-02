@@ -37,6 +37,30 @@ function feather(k,p,a,lean,h,m,w){
   k.add(g,()=>tone.setScalar(lit[v++%lit.length]),.06,null,0);
   k.st(at(0),at(1),.005,'#a8b890',3)
 }
+// a round pipe along the points P, r(j) thick at each of them, with n sides. No seams: the rings are shared
+function tube(P,r,n){
+  const V=[],I=[],d=new T.Vector3,a=new T.Vector3,b=new T.Vector3,last=P.length-1;
+  a.set(.31,.2,.93);
+  P.forEach((p,j)=>{
+    const o=P[Math.max(0,j-1)],e=P[Math.min(last,j+1)];
+    d.set(e[0]-o[0],e[1]-o[1],e[2]-o[2]).normalize();
+    a.addScaledVector(d,-a.dot(d)).normalize();
+    b.crossVectors(d,a);
+    for(let i=0;i<n;i++){
+      const t=i/n*TAU,x=C(t)*r(j),y=S(t)*r(j);
+      V.push(p[0]+a.x*x+b.x*y,p[1]+a.y*x+b.y*y,p[2]+a.z*x+b.z*y);
+      if(j==last)continue;
+      const q=j*n+i,w=j*n+(i+1)%n;
+      I.push(q,w,q+n,w,w+n,q+n)
+    }
+  });
+  for(let i=1;i<n-1;i++)I.push(last*n,last*n+i,last*n+i+1);
+  const g=new T.BufferGeometry;
+  g.setAttribute('position',new T.Float32BufferAttribute(V,3));
+  g.setIndex(I);
+  g.computeVertexNormals();
+  return g
+}
 const PLANTS={
   dune:make((k,hi)=>{
     const n=hi?22:9;
@@ -111,27 +135,43 @@ const PLANTS={
   }),
   curl:make((k,hi)=>{
     // young ferns, rolled up at the tip
-    const n=hi?6:3,seg=hi?15:4,step=j=>hi?j<3?j/6:.5+(j-3)/24:j/4; // most of the pieces go into the curl, so it is round
+    const n=hi?6:3,seg=hi?19:6,step=j=>hi?j<3?j/6:.5+(j-3)/32:j<1?0:.42+.58*(j-1)/5; // most of the pieces go into the curl, so it is round
     for(let i=0;i<n;i++){
       const a=i*2.4,h=.42+.3*hash(i,1),lean=.12+.3*Math.sqrt(i/n),at=t=>{
         if(t<.5){const u=t*2;return[S(a)*lean*u*h,u*h-.04,C(a)*lean*u*h]}
         const u=(t-.5)*2,r=.13*(1-.78*u),b=u*TAU*1.25,o=lean*h+.13-r*C(b);
         return[S(a)*o,h-.04+r*S(b),C(a)*o]
       };
-      for(let j=0;j<seg;j++)k.st(at(step(j)),at(step(j+1)),.024-.012*j/seg,'#'+tone.setScalar(.5+.7*j/seg).getHexString(),3,.03+.1*j/seg)
+      // one round stalk without seams, thinner and brighter towards the tip
+      const g=tube(Array.from({length:seg+1},(_,j)=>at(step(j))),j=>.024-.014*j/seg,hi?5:3),m=hi?5:3;
+      let v=0;
+      k.add(g,()=>tone.setScalar(.5+.7*Math.floor(v++/m)/seg),.06,null,0)
     }
   }),
+  // a heap of soft round cushions with beads of light sunk into them
   coal:make((k,hi)=>{
-    const g=new T.SphereGeometry(.42,hi?14:8,hi?4:2,0,TAU,0,Math.PI/2),p=g.attributes.position;
-    for(let i=0;i<p.count;i++){
-      const a=Math.atan2(p.getX(i),p.getZ(i)),f=1+.16*S(a*3+1)+.1*S(a*7);
-      p.setXYZ(i,p.getX(i)*f,p.getY(i)*.62-.03,p.getZ(i)*f)
-    }
-    g.computeVertexNormals();
-    k.add(g,(x,y)=>shade('#241a1c','#6a4a48',y*4),0,null,10);
-    for(let i=0,n=hi?20:7;i<n;i++){
-      const a=i*2.4,q=Math.sqrt((i+.4)/n)*1.2;
-      bloom(k,S(a)*S(q)*.42,C(q)*.262,C(a)*S(q)*.42,hi?.036:.07,hi?6:4,i%3?'#ff8a35':'#ffc85a',.55,C(a)*q*.5,-S(a)*q*.5)
+    const HEAP=[[0,0,.36,.25],[.3,.14,.2,.15],[-.16,.3,.17,.12],[-.27,-.19,.19,.15],[.15,-.32,.15,.1]];
+    for(let q=0;q<(hi?5:3);q++){
+      const[X,Z,r,h]=HEAP[q],top=(a,t)=>{
+        const f=r*S(t)*(1+.05*S(a*3+q*2)+.03*S(a*5+q));
+        return[X+S(a)*f,h*(1.25*C(t)-.25)*(1+.05*S(a*2+t*4+q)),Z+C(a)*f]
+      };
+      // the foot goes into the ground, so it sits firm on a slope too
+      const nu=hi?q?12:18:q?7:10,nv=hi?q?4:6:3,g=new T.SphereGeometry(1,nu,nv,0,TAU,0,1.75),p=g.attributes.position;
+      for(let i=0;i<p.count;i++)p.setXYZ(i,...top((i%(nu+1))/nu*TAU,Math.floor(i/(nu+1))/nv*1.75));
+      g.computeVertexNormals();
+      // the first and the last corner of each ring are the same spot: one normal for both, or a seam shows
+      const N=g.attributes.normal;
+      for(let j=0;j<=nv;j++){
+        const a=j*(nu+1),b=a+nu,x=N.getX(a)+N.getX(b),y=N.getY(a)+N.getY(b),z=N.getZ(a)+N.getZ(b),l=Math.hypot(x,y,z)||1;
+        N.setXYZ(a,x/l,y/l,z/l);
+        N.setXYZ(b,x/l,y/l,z/l)
+      }
+      k.add(g,(x,y)=>shade('#2a1c20','#7a4a48',Math.max(0,y/h)),0,null,10);
+      for(let i=0,n=hi?q?6:15:q?2:6;i<n;i++){
+        const a=i*2.4+q,c=top(a,Math.sqrt((i+.5)/n)*1.25),b=(hi?.017:.026)*(1+.5*hash(i,q+3));
+        k.add(hi?q?new T.IcosahedronGeometry(b,0):new T.OctahedronGeometry(b,1):new T.OctahedronGeometry(b,0),i%3?'#ff8a35':'#ffc85a',.6,k.m(...c),10)
+      }
     }
   }),
   wick:make((k,hi)=>{
@@ -272,6 +312,9 @@ function climb(c,rn,here){
       const x=(c.i+rn())*CELL,z=(c.j+rn())*CELL,s=a+(b-a)*rn()*rn(),col=cs[Math.floor(rn()*cs.length)],tilt=rn();
       const gx=(H(x+1.2,z)-H(x-1.2,z))/2.4,gz=(H(x,z+1.2)-H(x,z-1.2))/2.4;
       if(Math.hypot(gx,gz)<.9||here.some(p=>Math.hypot(p.x-x,p.z-z)<p.r)||FLATS.near(x,z))continue;
+      // wall above it, or a plate hangs in the open water off the rim
+      const sl=Math.hypot(gx,gz);
+      if(kd=='shelf'&&H(x+gx/sl*1.6*s,z+gz/sl*1.6*s)-H(x,z)<s*.7)continue;
       L.push({x,y:H(x,z)+.1*s,z,s,r:Math.atan2(-gx,-gz)+(tilt-.5)*.5,b:s,rx:(tilt-.5)*.2,rz:0,c:col})
     }
     if(!L.length)continue;

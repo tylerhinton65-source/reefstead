@@ -622,12 +622,13 @@ Tyler, Dec 29 2026: "the more ways to make it yours is worth it". Every room can
 - A new one: `add(id, name, width, depth, height, price, line, model)` in its list, standing on y = 0, under about 3,000 triangles.
 - Like other furniture they stay out of a new game's lists until the first big trip.
 
-## Hot vents (`js/vents.js` shapes, `js/game/vents.js` lava, smoke and rules, `SMOKERS`)
+## Hot vents (`js/vents.js` shapes, `js/game/vents.js` lava, bubbles and rules, `SMOKERS`)
 - `VENTS` in `core.js` says where they are. Three looks are shared by all of them; only the hot ground is made for each vent, because it follows the sand. What lies loose round the chimneys (`lay` in `vents.js`) goes down to the sand for each vent (`settle`), or it floats where the ground slopes.
 - **Mostly rock, a little lava** (Tyler, Dec 28 2026). The ground is plates of cooled stone, and only a few cracks close to the chimneys glow. Loose stones lie on it (`stone`), and the tube worms and mussels sit on the cold rim.
 - The second number of `a` in `mLava` says what a corner belongs to: 0 the ground round a vent, .25 a pool or river (more of its cracks glow), 1 a chimney.
 - No plants on the hot ground: `tidyDecor` hides the home reef's there, `taken` in `main.js` keeps the far ones off.
-- Two small effects: `mLava` (the ground, its glowing cracks and those on the chimneys) and `mSmoke` (smoke and sparks). The graphics card moves everything, nothing is worked out per frame.
+- Two small effects: `mLava` (the ground, its glowing cracks and those on the chimneys) and `mPlume` (what comes out of them). The graphics card moves everything, nothing is worked out per frame.
+- **Bubbles, not smoke** (Tyler, Jan 2 2027: the old plume looked "a little too much like smoke for underwater"): streams of bubbles, threads of hot water that waver for a few metres, and a thin dark wisp only at the mouth. How many of each per chimney is the list in `look`.
 - Chimneys are solid for the player (`SMOKERS.solid`). `WILDS.hot` keeps grass off the hot ground.
 
 - A geothermal plant (`geo`, `vent:1` in `TYPES`) stands over a vent without hiding it. `SMOKERS.open()` lists the free vents, `where()` is the hint with distance and direction, `marks()` puts them on the compass while you hold a plant. `vent`, the old city's power plant, does hide the vent.
@@ -1017,6 +1018,8 @@ Tyler, Dec 27 2026: "one other starter spot in a different biome". A bowl in Emb
 The barest region until Tyler asked to fill in the sparse ones (Dec 27 2026). It works like the Long Sands: every plant square on the ridge is one kind of small place (`PATCH`): a lava pool, basalt steps, a meadow of tube worms, dark coral, standing stones, or nothing. Steep squares stay bare. In every 3 by 3 squares one level spot can have a big pool with a stone arch over it (`bigOf`, about 60 in all; "Next lava pool" in dev mode travel shows them).
 - A pool is one small mesh that follows the ground, with the vents' lava effect: mostly dark cooled plates, with veins of lava between them. It sits in the square's own list (`c.big`) with an empty plant list, so `wilds.js` hides and drops it with the square.
 - It keeps off level ground for bases, gardens, vents, landmarks and Hearth Hollow.
+- **The glowing cracks in its cliffs** are `hot` in `graphics.js` (kind 27). They are long, winding veins; cut up small they look like stray straight streaks (Tyler, Jan 2 2027).
+- Corals that stand out from a wall (`shelf`) need wall above them (`climb` in `bloom.js`, `cliff` in `wilds.js`), or they hang off the rim.
 
 ## Table Reefs (`js/game/mesas.js`, `MESALIFE`)
 Red rock country under the sea (Dec 27 2026): striped stone pillars with caps, stone arches and balanced boulders, coral growing on top of all of them. Between them: coral tables, giant clams, sea fans, candy pillars, or nothing.
