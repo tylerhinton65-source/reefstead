@@ -668,10 +668,14 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     { // a landmark you started on is the main objective, at home too, and being cold never takes its place (Tyler, Jan 2 2027)
       const Q={fh:2,tree:3,b:sun(3),time:.3,base:it('battery','oxygen','heater'),gd:{s:'deep',v:6,n:1},lt:{v:2,got:[],made:['scooter','pack-galleon']}};game(Q);
       TECH.finds('wreck').slice(0,6).forEach(q=>q.got=true);go(1.5);const h=()=>document.getElementById('goalH').textContent,box=document.getElementById('goal');
-      want(box.classList.contains('guide')&&h()=='Main objective:'&&/Cold Comfort: 6 of 10$/.test(line())&&/ ft /.test(tip()),'the finds are not the main objective: '+line()+' / '+tip());
-      WARM.S.w=.05;go(1.5);want(/6 of 10$/.test(line()),'cold hides the finds: '+line());WARM.S.w=1;
+      want(box.classList.contains('guide')&&h()=='Main objective:'&&/Cold Comfort: 6 of 10, .* ft /.test(line())&&document.querySelector('#goalT .way'),'the finds are not the main objective: '+line()+' / '+tip());
+      WARM.S.w=.05;go(1.5);want(/6 of 10/.test(line()),'cold hides the finds: '+line());WARM.S.w=1;NEEDS.S.food=.05;go(1.5);want(/6 of 10/.test(line()),'hunger hides the finds: '+line());NEEDS.S.food=1;
       LOOT.made.delete('pack-galleon');const u=()=>{WARM.S.w=.05;return WARM.urgent()};D.p.y=40;go(.3);want(u(),'no word about the cold in the first hours');WARM.S.w=1;
       TECH.finds('wreck').forEach(q=>q.got=false)}
+    { // people are a second goal you can send away, and the dock glows meanwhile (Tyler, Jan 2 2027)
+      game({fh:2,tree:3,b:sun(3),time:.3,said:{offer:1,company:0},base:it('battery','oxygen','heater'),lt:{v:2,got:[],made:['scooter','pack-galleon','pack-wreck']}});go(1.5);
+      const e=document.getElementById('goalX');want(!e.hidden&&/arrivals dock/.test(e.textContent)&&X.wants('pad'),'no second goal for the dock: '+X.extra()+TECH.no('pad'));
+      dispatchEvent(new KeyboardEvent('keydown',{code:'KeyN'}));go(1.5);want(e.hidden&&!X.wants('pad')&&F.dump().said.solo,'the dock cannot be sent away')}
     { // home with only some of the finds: the rest of the ship comes before the mine, which needs pylons from its pack
       const Q={fh:2,tree:3,b:sun(3),time:.3,base:it('battery','oxygen','heater'),gd:{s:'rest',v:6,n:1}};game({...Q,lt:{v:2,got:[],made:['scooter']}});go(1);want(X.at=='rest'&&/Magpie/.test(line())&&X.sign()=='Galleon','a mine before its pylons: '+X.at+' '+line());
       game({...Q,gd:{s:'mine',v:6,n:1},lt:{v:2,got:[],made:['scooter']}});go(1);want(X.at=='mine'&&/beside it/.test(tip()),'no word about power without pylons: '+tip());LOOT.made.add('pack-galleon');go(1);want(/pylons/.test(tip()),'with pylons: '+tip());game({...Q,lt:{v:2,got:[],made:['scooter','pack-galleon']}});go(1);want(X.at=='mine','the empty ship is not passed over: '+X.at)}
@@ -756,7 +760,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     want(/Ada/.test(TECH.no('lift')),'the lock says '+TECH.no('lift'));{const t=hand();want(/Lost Cities Society.*All ten.*strange hum/.test(t),'Ada says '+t)}open('galleon');want(TECH.floors()==3,'floors at first');want(!MAGPIE.carrying(),'it is still carrying');
     F.load(JSON.parse(JSON.stringify(F.dump())));go(.2);want(G.tree==4,'the version was not saved');open('galleon');
     // the galleon's pack points to the carrier, which has a pack of its own
-    D.menu=false;F.podOut();D.p.set(0,40,0);const w=PLACES.sites.find(b=>b.t=='wreck'),W=TECH.finds('wreck');want(W.length==10,'the carrier has '+W.length+' finds');want(!TECH.signal(),'the carrier does not wait for the goals at home');GUIDE.load({gd:{s:'carrier',v:6}});want(TECH.signal()&&TECH.signal().x==w.x&&/strange hum.* ft /.test(TECH.next()[0])&&WILDS.marks().some(m=>m.n=='Strange hum'),'nothing points to the carrier');want(TECH.no('stop')&&TECH.no('minnow'),'the carrier pack is open');
+    D.menu=false;F.podOut();D.p.set(0,40,0);const w=PLACES.sites.find(b=>b.t=='wreck'),W=TECH.finds('wreck');want(W.length==10,'the carrier has '+W.length+' finds');want(!TECH.signal(),'the carrier does not wait for the goals at home');GUIDE.load({gd:{s:'carrier',v:6}});want(TECH.signal()&&TECH.signal().x==w.x&&/strange hum.* ft /.test(TECH.next()[0])&&WILDS.marks().some(m=>/Shipwreck|Aircraft carrier/.test(m.n)),'nothing points to the carrier');want(TECH.no('stop')&&TECH.no('minnow'),'the carrier pack is open');
     D.p.set(w.x,60,w.z);cam.position.copy(D.p);for(let i=0;i<3000&&!CARRIER.made;i++)FLATTOP.step(.05,i);want(CARRIER.made,'no carrier');want(!TECH.signal()&&/0 of 10/.test(TECH.goal()[0]),'no count at the carrier');let m=0;for(const q of W)m+=reach(q,CARRIER);want(MAGPIE.carrying()&&/ten artifacts/.test(MAGPIE.goal()[0]),'no goal to bring the parts home');
     {const t=hand();want(/Ten more.*Five notes/.test(t)&&!/Atlantis|I\\'m Ada/.test(t),'Ada says after the carrier: '+t)}open('galleon','wreck');F.load(JSON.parse(JSON.stringify(F.dump())));go(.2);open('galleon','wreck');
     // then Atlantis, which has twenty. The Listening Ring shows it

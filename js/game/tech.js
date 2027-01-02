@@ -21,7 +21,7 @@ const PACKS={
     near:75,say:'parts',sign:'Galleon',
     way:'When you like: there is more of that glow in the galleon'},
   wreck:{l:'the sunken aircraft carrier',on:'the Cold Comfort',opens:['minnow','stop','geo','heatbig','bar','gym','mwhale','barc','bar1','bar3','bar7','tread','dumb','pbag','reels','pwall'],
-    near:115,say:'carrier',sign:'Strange hum',
+    near:115,say:'carrier',sign:'Shipwreck',seen:'Aircraft carrier',
     way:'When you like: look into the other strange hum, for Ada'},
   atlantis:{l:'Atlantis',opens:['bridge','grand','swim','cinema','everin','everout','pool','hottub','lounge','parasol','guard','floats','cscreen','cseats','cbig','ticket','ropes','carpet'],
     near:230,few:10,say:'atlantis',sign:'Atlantis',
@@ -183,7 +183,7 @@ const signal=()=>{
   return l&&near()!=l?{x:at(l).x,z:at(l).z}:null
 };
 const wayTo=l=>hid(l)?'When you like: something in the east hums the same five notes':PACKS[l].way;
-const signOf=l=>hid(l)?'Five notes':PACKS[l].sign;
+const signOf=l=>hid(l)?'Five notes':at(l).seen&&PACKS[l].seen||PACKS[l].sign; // what it is, and no more than you know (Tyler, Jan 2 2027)
 // the ring, Atlantis and the gardens lie in icy water, and the first wetsuit is not enough there (warm.js)
 const suit=()=>{
   if(!G.craft||G.dev||!opened('wreck')||opened('babylon')||GEAR.has('suit2')||!target())return null;
@@ -212,8 +212,8 @@ const hunt=()=>{
   }
   const here=goal(),l=here?near():target();
   if(!l||l=='galleon'||hid(l)||!count(l))return null;
-  const s=seek(l),[,line,clue]=s[0].match(/^(.*: \d+ of \d+)(?:\. )?(.*)$/),q=!here&&D.on&&!D.in&&signal(),way=q?LEAKS.way(q.x,q.z).replace(/^, /,''):'';
-  return[line,s[1]*100,clue||way||' ']
+  const s=seek(l),[,line,clue]=s[0].match(/^(.*: \d+ of \d+)(?:\. )?(.*)$/),q=!here&&D.on&&!D.in&&signal(),way=q?LEAKS.way(q.x,q.z):'';
+  return[line+way,s[1]*100,clue||' ']
 };
 // the last few are on the heading strip as well
 const marks=p=>{
