@@ -14,7 +14,7 @@ from faster_whisper.tokenizer import Tokenizer
 ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
 FPS=25
 SR=16000
-WHO=['jerry','nora','teller','dealer','ada']
+WHO=['jerry','nora','teller','dealer','ada','barnaby']
 # letters to sounds, longest first: a wide, e spread, o round, m shut, f nearly shut, n in between (no shape of its own)
 SOUNDS=[('ough','oo'),('tion','non'),('igh','ae'),('you','eo'),('oul','o'),('ow','ao'),('ou','ao'),('oo','oo'),('ee','ee'),('ea','ee'),('ai','ee'),('ay','ee'),('oa','oo'),
  ('ph','f'),('th','n'),('wh','o'),('qu','no'),('a','a'),('e','e'),('i','e'),('o','o'),('u','o'),('y','e'),('w','o'),('m','m'),('b','m'),('p','m'),('f','f'),('v','f')]
