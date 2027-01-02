@@ -202,13 +202,26 @@ const suit=()=>{
   const L=GEAR.lack('suit2');
   return[L.length?`Gather ${GEAR.list(L)} for a thick wetsuit`:'Make the thick wetsuit. The sea gets icy from here',L.length?30:90]
 };
+// at the Listening Ring, as the main objective (Tyler, Jan 2 2027)
+const TUNE=()=>[CHIMES.heard()?'Something very big is listening':'Play the ring its own tune',CHIMES.heard()?100:CHIMES.right*20,
+  CHIMES.heard()?'Wait and see what it does':'Ring the five stones in the right order. Touch the light to hear the tune'];
+// the secret of the ring, and then Atlantis itself, until you have its first artifact. Before the ring only once the steps at home are done
+const fable=l=>{
+  if(l!='atlantis'||count(l))return null;
+  if(hid(l)&&VEIL.near()&&D.on&&!D.in)return TUNE();
+  if(GUIDE.at||GUIDE.home(140)||!hid(l)&&G.veil!==0)return null; // at home, what the base needs goes first
+  const s=suit();
+  if(s)return[s[0],s[1],hid(l)?'Then find out what hums the same five notes':'Then swim to Atlantis'];
+  const q=D.on&&!D.in&&signal();
+  return[(hid(l)?'Find what hums the same five notes':'Swim to Atlantis')+(q?LEAKS.way(q.x,q.z):''),0,hid(l)?'It comes from the east':'It is really there. Look for its artifacts']
+};
 const next=()=>{
   if(suit())return suit();
   if(VEIL.goal())return VEIL.goal();
   // everything there is in your bag: bringing it to the Society is the goal (MAGPIE.goal)
   if(!target())return null;
   const q=signal();
-  if(!q&&hid(target())&&D.on&&!D.in)return['Play the ring its own tune, on the five stones. Touch the light to hear it',CHIMES.right*20];
+  if(!q&&hid(target())&&D.on&&!D.in)return TUNE();
   // been there already: say what is left, not that the place exists
   const l=target(),n=count(l);
   if(q&&(n||at(l).seen))return[`Collect ${PARTS[l].more} from ${PACKS[l].on||PACKS[l].l}: ${n} of ${finds(l).length}${D.on&&!D.in?LEAKS.way(q.x,q.z):''}`,n/finds(l).length*100];
@@ -223,6 +236,7 @@ const hunt=()=>{
     return s?[s[0],s[1],'She trades them for new technology']:null
   }
   const here=goal(),l=here?near():target();
+  if(fable(l))return fable(l);
   if(!l||l=='galleon'||hid(l)||!count(l))return null;
   const s=seek(l),[,line,clue]=s[0].match(/^(.*: \d+ of \d+)(?:\. )?(.*)$/),q=!here&&D.on&&!D.in&&signal(),way=q?LEAKS.way(q.x,q.z):'';
   return[line+way,s[1]*100,clue||' ']

@@ -702,9 +702,22 @@ function chill(a){
   api.ray.lerp(ray2,a);
   X.specks.material.color.lerp(dust2,a)
 }
+/* The ground under a landmark is there for as long as the landmark can be seen, or its far side hangs in the water (Tyler, Jan 2 2027).
+   Each: its middle, how far from it the middles of its squares lie, and from how far it is drawn (SEEN in its own file, and a bit). Only the coarse squares, so it costs little */
+const PLATES=()=>[[...ATLANTIS.PLAN.at,215,480],[...HARBOR.PLAN.at,180,365],[...BABYLON.PLAN.at,220,445],[...CARRIER.PLAN.at,150,335],[...GALLEON.PLAN.at,115,300]];
+let plates=null;
 api.update=(dt,t,p,o)=>{const x=p.x,z=p.z,FAR=X_small?165:235,HI=X_small?70:118;let made=0;
   // ground
-  const ci=Math.floor(x/CH),cj=Math.floor(z/CH),n=Math.ceil(FAR/CH);const want=[];for(let i=ci-n;i<=ci+n;i++)for(let j=cj-n;j<=cj+n;j++){if(i>=-2&&i<2&&j>=-2&&j<2)continue;const dx=Math.max(i*CH-x,0,x-(i+1)*CH),dz=Math.max(j*CH-z,0,z-(j+1)*CH),d=Math.hypot(dx,dz);if(d<FAR&&Math.hypot((i+.5)*CH,(j+.5)*CH)<EDGE+100)want.push([d,i,j])}want.sort((a,b)=>a[0]-b[0]);const keep=new Set;
+  const ci=Math.floor(x/CH),cj=Math.floor(z/CH),n=Math.ceil(FAR/CH);const want=[];for(let i=ci-n;i<=ci+n;i++)for(let j=cj-n;j<=cj+n;j++){if(i>=-2&&i<2&&j>=-2&&j<2)continue;const dx=Math.max(i*CH-x,0,x-(i+1)*CH),dz=Math.max(j*CH-z,0,z-(j+1)*CH),d=Math.hypot(dx,dz);if(d<FAR&&Math.hypot((i+.5)*CH,(j+.5)*CH)<EDGE+100)want.push([d,i,j])}
+  if(o.on&&!X_small)for(const[u,v,r,see]of plates||=PLATES()){
+    if(Math.hypot(u-x,v-z)>see)continue;
+    for(let i=Math.floor((u-r)/CH);i<=(u+r)/CH;i++)for(let j=Math.floor((v-r)/CH);j<=(v+r)/CH;j++){
+      if(Math.hypot((i+.5)*CH-u,(j+.5)*CH-v)>r)continue;
+      const d=Math.hypot(Math.max(i*CH-x,0,x-(i+1)*CH),Math.max(j*CH-z,0,z-(j+1)*CH));
+      if(d>=FAR)want.push([d,i,j])
+    }
+  }
+  want.sort((a,b)=>a[0]-b[0]);const keep=new Set;
   for(const[d,i,j]of want){const id=i+','+j,hi=d<HI;keep.add(id);let c=chunks.get(id);if(!c)chunks.set(id,c={});
     if(!c.lo&&!job)job={c,k:'lo',it:ground(i,j,X_small?12:20)};
     if(c.lo&&hi&&!c.hi&&!job)job={c,k:'hi',it:ground(i,j,X_small?32:c.lo.userData.steep>.12?80:50)};
