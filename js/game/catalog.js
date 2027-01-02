@@ -25,8 +25,9 @@ const GROUPS=[
   ['join','Corridors, doors, windows','join','walls'],
   ['tall','Towers','tall'],
   ['power','Power and air','power','air'],
-  ['farm','Farming','farm'],
-  ['dig','Mining and travel','mine','travel','bell'],
+  // Tyler, Jan 2 2027: mining goes with food, "mining and travel isnt the right combo"
+  ['farm','Mining and food','mine','farm'],
+  ['go','Travel and arrivals','travel','bell'],
   ['town','Ready-made rooms','town'],
   ['home','Living room','home','round'],
   ['sleep','Bedroom','sleep','roundbed'],
@@ -42,10 +43,10 @@ const GROUPS=[
   ['out','Outside','out','show','monu']
 ];
 // the shelves under the first title. The rest are furniture and placeables
-const BASE=new Set(['city','rooms','join','tall','power','farm','dig','town']);
+const BASE=new Set(['city','rooms','join','tall','power','farm','go','town']);
 // the three pieces on each card, the middle one in front. Pieces you can't see yet are left out, and others from the shelf step in
 const FACES={
-  rooms:'domeC domeL depot',join:'hall bridge pano',tall:'spire round twist',power:'geo solar oxygen',farm:'plotsq domeF seaplot',dig:'mine stop quay',
+  rooms:'domeC domeL depot',join:'hall bridge pano',tall:'spire round twist',power:'geo solar oxygen',farm:'plotsq mine seaplot',go:'pad stop quay',
   town:'barR swimR cinemaR',home:'lampf sofal tv',sleep:'nights twin desk',cook:'kfrid kisl kstove',wash:'wc shower basin',shop:'flowers1 shclo barc',
   swim:'tread upool cabana',film:'ticket cscreen popc',plants:'palm monst cactus',decor:'artw paint keeps',small:'t_duck t_vase t_bottle',store:'rackiron cart maker',out:'gbed edentree bill'
 };

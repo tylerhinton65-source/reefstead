@@ -11,7 +11,7 @@ const is=t=>!!ITEMS[t]?.bend;
 const type=(q,v)=>ITEMS[q.id+v]?q.id+v:q.id;
 // the version whose curve is closest to a wall this far from its middle
 function best(r){
-  let b='F',d=1/40;
+  let b='F',d=1/r; // how wrong a straight back is. It used to be 1/40, so the medium dome got straight kitchens that ran into each other
   for(const v in WALLS)if(WALLS[v]){
     const e=Math.abs(1/WALLS[v]-1/r);
     if(e<d){d=e;b=v}

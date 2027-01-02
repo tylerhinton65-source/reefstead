@@ -5,7 +5,7 @@
    rooms stay dry and fill your tank slowly, trains wait at the platform, plants grow slowly.
    Only survival uses power. Rooms from saves made before power existed bring their own supply (q.old). */
 const POWER=(()=>{
-const RANGE=18,FAR=32, // how far anything passes power on, and how far a pylon does
+const RANGE=18,FAR=32,WIDE={mine:3}, // how far anything passes power on, and how far a pylon does. A mine joins as soon as its near side is within reach
   // Until Jan 1 2027 it was twice as far, and pylons were hardly needed (Tyler: "make our power grid less wide so that pylons are more
   // necessary"). What stood before then keeps its old reach among itself, so no base loses its power (`kept`)
   WAS=36,WASFAR=60,
@@ -111,6 +111,7 @@ function wire(){
     let d=1e9,e=null;
     const near=(P,Q)=>{for(const p of P)for(const q of Q){const v=Math.hypot(p[0]-q[0],p[1]-q[1]);if(v<d){d=v;e=[p,q]}}},pole=N[i].pole||N[j].pole;
     near(N[i].pts,N[j].pts);
+    d-=(WIDE[N[i].b?.t]||0)+(WIDE[N[j].b?.t]||0);
     if(d<=(pole?FAR:RANGE)){E.push([d,i,j,e]);continue}
     if(d>(pole?WASFAR:WAS)||!kept.size)continue;
     d=1e9;
@@ -381,7 +382,7 @@ const aimed=()=>hold?{t:hold.t,x:hold.x,z:hold.z,from:hold.from}
   :bp&&bp.g.visible&&!WALLS[bp.t]&&!ITEMS[bp.t]?.wall&&!ITEMS[bp.t]?.free?{t:bp.t,from:bp.from,...(PIECES[bp.t]?{x:bp.i*CE,z:bp.k*CE}:{x:bp.x,z:bp.z})}:null;
 function plan(a=aimed()){
   if(!G.story||!a||a.x==null)return null;
-  const my=a.t=='pylon'?FAR:RANGE,near=bases.map(h=>[h,Math.min(...h.pts.map(p=>{const d=Math.hypot(p[0]-a.x,p[1]-a.z);return d<=Math.max(my,p[2]||RANGE)?d:1e9}))]).filter(q=>q[1]<1e9).sort((p,q)=>p[1]-q[1]).map(q=>q[0]),
+  const my=(a.t=='pylon'?FAR:RANGE)+(WIDE[a.t]||0),near=bases.map(h=>[h,Math.min(...h.pts.map(p=>{const d=Math.hypot(p[0]-a.x,p[1]-a.z);return d<=Math.max(my,(p[2]||RANGE)+(WIDE[a.t]||0))?d:1e9}))]).filter(q=>q[1]<1e9).sort((p,q)=>p[1]-q[1]).map(q=>q[0]),
     named=near.filter(h=>h.name),g=[...new Set(near.map(h=>h.g))],sum=k=>g.reduce((n,q)=>n+q[k],0),add=a.from?0:1;
   return{a,near,h:named[0]||near.map(kin).find(h=>h.name)||near[0]||null,named,
     use:sum('use')+add*uses(a.t),make:sum('make')+add*makes(a.t,a.x,a.z),had:sum('make'),
@@ -402,7 +403,10 @@ function planText(t){
   return(p.use>p.make?` ${n} will need ${kw(p.use-p.make)} kW more.`:` ${n} will use ${kw(p.use)} of ${kw(p.make)} kW.`)+both
 }
 
-/* ---- the glowing line on the sand: how far power reaches, growing as you aim something new ---- */
+/* ---- the glowing line on the sand: how far power reaches, growing as you aim something new ----
+   What you see is what connects (Tyler, Jan 2 2027: "copper mine was within the power area but still not getting power"). Each grid has a line
+   of its own. They used to melt into one, also round a mine that no cable reached, so that mine looked as if it stood inside. A piece with
+   nothing to give and no room gets no line, and neither does the one in your hand when it is too far off to join. */
 const edge=new T.Mesh(new T.BufferGeometry,new T.MeshBasicMaterial({color:0x3df0dc,transparent:true,opacity:.9,depthWrite:false,fog:false,side:T.DoubleSide}));
 edge.visible=false;
 edge.frustumCulled=false;
@@ -415,12 +419,18 @@ function reach(dt){
   edgeT=.12;
   aimText=bp?planText(bp.t):'';
   if(!v)return;
-  const a=aimed(),j=(a?Math.round(a.x)+','+Math.round(a.z):'')+(a?a.t=='pylon':'')+'|'+bases.map(h=>h.pts.length+':'+h.pts[0]).join();
+  const a=aimed(),near=a&&a.x!=null?plan(a).near:[],j=near.length+(a?Math.round(a.x)+','+Math.round(a.z):'')+(a?a.t=='pylon':'')+'|'+bases.map(h=>h.pts.length+':'+h.pts[0]).join();
   if(j==edgeKey)return;
   edgeKey=j;
-  const C=bases.flatMap(h=>h.pts),P=[];
-  if(a&&a.x!=null)C.push([a.x,a.z,a.t=='pylon'?FAR:RANGE]);
-  C.forEach(([x,z,w=RANGE],i)=>{
+  const P=[],S=new Map,gives=h=>h.name||h.g.rooms||h.g.gen.length||h.g.bat.length;
+  for(const h of bases)if(gives(h))S.set(h.g,[...(S.get(h.g)||[]),...h.pts]);
+  if(a&&a.x!=null){
+    // it joins every grid within reach into one
+    const mine=[[a.x,a.z,a.t=='pylon'?FAR:RANGE]],G=new Set(near.map(h=>h.g).filter(g=>S.has(g)));
+    for(const g of G){mine.push(...S.get(g));S.delete(g)}
+    if(G.size||!S.size||isGen(a.t))S.set(a,mine)
+  }
+  for(const C of S.values())C.forEach(([x,z,w=RANGE],i)=>{
     if(Math.hypot(x-cam.position.x,z-cam.position.z)>RANGE*4)return;
     for(let n=0;n<150;n++){
       const q=n/150*PI*2,X=x+Math.sin(q)*w,Z=z+Math.cos(q)*w;
@@ -542,7 +552,11 @@ function dim(){
 }
 /* Once the guide is done nothing asked for power before a night any more, and a town that grows had its heaters off nearly every night (the
    scripted player, Dec 30 2026). So with the survival rules the goal line asks in the afternoon, like the guide does (`evening` in guide.js) */
+/* Once the Magpie's pack is open you know how power works: no goal asks for panels or batteries any more, and a dark base is your own doing
+   (Tyler, Jan 2 2027: "i deserve to be burned here haha"). What goes wrong is still said, by PAM and at the bottom of the screen */
+const yours=()=>!!G.craft&&TECH.tree()&&TECH.opened('galleon');
 function dusk(cost){
+  if(yours())return null;
   if(!G.craft||GUIDE.at||city.time<.42||city.time>.68)return null;
   if(!grids.some(g=>g.rooms&&g.on&&g.own.some(q=>WARM.isHeat(q.t))&&nightLack(g)>0))return null;
   const t=late()?grids.some(g=>g.rooms&&mean(g)<g.use)?sun():store():'turbine',c=cost(t);
@@ -552,7 +566,7 @@ function goal(cost){
   const has=t=>city.b.filter(b=>b.t==t).length;
   if(!base.m.length)return cost(ROUND.first());
   if(!city.b.some(b=>isGen(b.t))&&!base.m.some(m=>m.old))return cost(first());
-  if(grids.some(g=>g.rooms&&!g.on))return dim();
+  if(grids.some(g=>g.rooms&&!g.on))return yours()?null:dim();
   if(!base.it.some(q=>ITEMS[q.t].grow))return cost(ROUND.farm());
   if(!has('dock')&&!TECH.no('quay'))return cost('quay');
   if(TECH.no('stop')||!has('station')&&COLONY.L.length<TOWN.TUNE.town)return null; // a train is for a town, not for one room
@@ -593,5 +607,5 @@ const most=f=>Math.max(0,...grids.filter(g=>g.rooms).map(f));
 const store=()=>!TECH.no('batbig')&&most(nightLack)>STORE*3?'batbig':'battery';
 const sun=()=>!TECH.no('solarbig')&&most(g=>g.use-mean(g))>SUN.solar*MEAN*2?'solarbig':'solar';
 const nightLack=g=>(g.use-g.old-g.gen.reduce((a,b)=>a+(SUN[b.t]?0:makes(b.t,b.x,b.z)),0))*NIGHT-holds(g.bat);
-return{keep,kw,charged,pace,skip,under,at:()=>D.on&&!D.sub&&!ride&&!D.in?(q=>q&&kin(q))(here())||null:null,cell,nightLack,dusk,mean,store,sun,first,word,dim,dark:mDark,mats:[mPaneOff,mLeafOff],isBat,isSun:t=>!!SUN[t],HEAD,step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){return aimText},get bases(){return bases},get ends(){return ends},dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
+return{yours,keep,kw,charged,pace,skip,under,at:()=>D.on&&!D.sub&&!ride&&!D.in?(q=>q&&kin(q))(here())||null:null,cell,nightLack,dusk,mean,store,sun,first,word,dim,dark:mDark,mats:[mPaneOff,mLeafOff],isBat,isSun:t=>!!SUN[t],HEAD,step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){return aimText},get bases(){return bases},get ends(){return ends},dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
 })();

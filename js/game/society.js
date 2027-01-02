@@ -173,6 +173,12 @@ function person(dt,d){
     if(CAST.get('ada')<1)return;
     const r=CAST.rig('ada');
     scene.add(r.g);
+    // the life jacket hangs on the chest: back from where that stands in the file (js/lifevest.js)
+    const q=new Kit,chest=r.j.Spine1;
+    LIFEVEST.make(r.body.geometry,r.body.skeleton.bones.map(b=>b.name),q);
+    const vest=build(bakeKit(q)),back=r.body.skeleton.boneInverses[r.body.skeleton.bones.indexOf(chest)];
+    back.decompose(vest.position,vest.quaternion,vest.scale);
+    chest.add(vest);
     ada={i:97,w:r.w,r,p:new T.Vector3,yaw:0,pose:'stand',speed:0,stride:0,legs:[],spot:null,out:false,hello:1e9,wave:0,talk:0,says:0,you:null,mood:null,task:{up:.5},way:[]}
   }
   const c=ada,s=K.spots.ada,far=D.p.distanceTo(c.p),base=b.r+sway.w+PI;
@@ -188,15 +194,18 @@ function person(dt,d){
   if(you&&!waved){waved=true;c.wave=clock+2.4}
   if(!you&&far>40)waved=false;
   c.talk=chat&&VOICE.talking?clock+1:0;
-  c.mood=c.talk?[.9,.45,0,0]:you?[.6,.3,0,0]:null;
+  // delighted: big gestures when you come with a find (Tyler, Jan 2 2027: "have her be excited")
+  c.mood=c.talk?[1,glad?.6:.45,0,0]:you?[.8,.35,0,0]:null;
+  c.grin=you?c.talk?.8:.95:0;
   c.says=mix(c.says,c.talk>clock?1:0,Math.min(1,dt*6));
   CAST.pose(c,dt,clock)
 }
 
 /* ---- talking ---- chat: the lines that are left, and since when the first of them is being said */
-let chat=null,turnN=0;
+let chat=null,turnN=0,glad=false;
 function words(){
   const L=[],got=TECH.give(),T1=TECH.tree(),say=(k,f)=>L.push({t:W[k],f});
+  glad=!met||!!got.length;
   if(!met)say('meet');
   if(got.length){
     say(got[got.length-1],()=>plans(got));
