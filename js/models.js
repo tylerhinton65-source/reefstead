@@ -4,6 +4,15 @@
    Parts added inside k.fine(...) go in a second mesh that is only drawn up close. */
 const MODELS=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,mix=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+/* Outlines with round corners. Where an arc meets a straight line, rounding can leave two points a billionth of a metre apart, and a soft
+   edge tears open there: the notch in the coffee table (Tyler, Jan 2 2027). So every outline in the game drops such a twin,
+   and one that closes ends exactly where it began */
+const points=T.Path.prototype.getPoints;
+T.Path.prototype.getPoints=function(n){
+  const P=points.call(this,n),twin=(a,b)=>a.distanceToSquared(b)<1e-12,L=P.filter((p,i)=>!i||!twin(p,P[i-1]));
+  if(L.length>3&&twin(L[0],L.at(-1)))L[L.length-1]=L[0].clone();
+  return L
+};
 const V=(x,y,z)=>new T.Vector3(x,y,z),hash=(x,z)=>{const s=Math.sin(x*127.1+z*311.7)*43758.5453;return s-Math.floor(s)};
 const WHT='#eaf1ee',HUL='#a9b3b5',CRM='#f1e4c8',GRY='#aebfc4',STL='#8b9ca3',DRK='#23343c',PET='#1a5166',COR='#f8653c',TEA='#38ecd8',AMB='#ffc877',GRN='#4aa353',LIM='#8cc63f',PNK='#ff7fa6',YEL='#ffc21f',VIO='#a77bf0',SND='#dcc08a',RED='#ff4a3a';
 const KIND={[WHT]:1,[CRM]:1,[GRY]:2,[STL]:2,'#d0a556':2,'#a9b6ba':2};
@@ -32,7 +41,7 @@ class Kit{
     return this}
   cy(a,b,h,x,y,z,c,g=0,n=20,rx=0,ry=0,rz=0){return this.add(new T.CylinderGeometry(a,b,h,n),c,g,this.m(x,y,z,rx,ry,rz))}
   bx(w,h,d,x,y,z,c,g=0,ry=0,rx=0,rz=0,kd){return this.add(new T.BoxGeometry(w,h,d),c,g,this.m(x,y,z,rx,ry,rz),kd)}
-  rb(w,h,d,r,x,y,z,c,ry=0,g=0,kd){const e=Math.min(.1,h*.2,d*.2,w*.2);w-=2*e;d-=2*e;r=Math.max(.02,Math.min(r,w/2-.01,d/2-.01));const s=new T.Shape,a=w/2-r,b=d/2-r;s.moveTo(-a,-d/2);s.lineTo(a,-d/2);s.absarc(a,-b,r,-PI/2,0);s.lineTo(w/2,b);s.absarc(a,b,r,0,PI/2);s.lineTo(-a,d/2);s.absarc(-a,b,r,PI/2,PI);s.lineTo(-w/2,-b);s.absarc(-a,-b,r,PI,PI*1.5);const q=new T.ExtrudeGeometry(s,{depth:h-e*2,bevelEnabled:true,bevelSize:e,bevelThickness:e,bevelSegments:2,curveSegments:5});q.rotateX(PI/2).translate(0,h/2-e,0);return this.add(q,c,g,this.m(x,y,z,0,ry),kd)}
+  rb(w,h,d,r,x,y,z,c,ry=0,g=0,kd){const e=Math.min(.1,h*.2,d*.2,w*.2);w-=2*e;d-=2*e;r=Math.min(Math.max(.02,Math.min(r,w/2-.01,d/2-.01)),w*.49,d*.49);const s=new T.Shape,a=w/2-r,b=d/2-r;s.moveTo(-a,-d/2);s.lineTo(a,-d/2);s.absarc(a,-b,r,-PI/2,0);s.lineTo(w/2,b);s.absarc(a,b,r,0,PI/2);s.lineTo(-a,d/2);s.absarc(-a,b,r,PI/2,PI);s.lineTo(-w/2,-b);s.absarc(-a,-b,r,PI,PI*1.5);const q=new T.ExtrudeGeometry(s,{depth:h-e*2,bevelEnabled:true,bevelSize:e,bevelThickness:e,bevelSegments:2,curveSegments:5});q.rotateX(PI/2).translate(0,h/2-e,0);return this.add(q,c,g,this.m(x,y,z,0,ry),kd)}
   sp(r,x,y,z,c,g=0,sx=1,sy=1,sz=1,n=18,rx=0,ry=0){return this.add(new T.SphereGeometry(r,n,Math.max(5,n*.62|0)),c,g,this.m(x,y,z,rx,ry,0,sx,sy,sz))}
   to(R,r,x,y,z,c,g=0,rx=PI/2,ry=0,arc=TAU,n=44){return this.add(new T.TorusGeometry(R,r,7,n,arc),c,g,this.m(x,y,z,rx,ry))}
   cap(r,l,x,y,z,c,g=0,rx=0,ry=0,rz=0){return this.add(new T.CapsuleGeometry(r,l,6,18),c,g,this.m(x,y,z,rx,ry,rz))}
