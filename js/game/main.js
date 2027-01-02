@@ -326,14 +326,14 @@ shadeX.set(0,1,0).cross(RAY).normalize();
 shadeY.copy(RAY).cross(shadeX);
 let sy=1e9;
 function shadeBox(x,y,z){
-  const R=!D.on?75:level>2?44:level?52:60,sh=sun.shadow;
-  if(Math.hypot(x-sx,y-sy,z-sz)>(D.on?5:9)||shR!=R){
+  const R=!D.on?75:level>2?40:level?46:52,sh=sun.shadow;
+  if(Math.hypot(x-sx,y-sy,z-sz)>(D.on?7:9)||shR!=R){
     if(shR!=R){
       shR=R;
       Object.assign(sh.camera,{left:-R,right:R,top:R,bottom:-R});
       sh.camera.updateProjectionMatrix();
       sh.normalBias=D.on?.09+.0015*(R-38):.25;
-      sh.radius=D.on?R-8:1
+      sh.radius=D.on?R-9:1
     }
     sx=x;
     sy=y;
