@@ -359,12 +359,13 @@ function sleep(end,q){
   return true
 }
 
-/* ---- the bag that waits where you fell: kelp, far materials, food, bottles and bandages ---- */
+/* ---- the bag that waits where you fell: far materials, food, bottles and bandages. Kelp is in your stores since
+   Jan 2 2027, so it stays; a bag from before still gives it back ---- */
 const MERGE=20;
 let bags=[]; // {id,x,y,z,k kelp,a bandages,f food,c far materials,g its model}
 let next=1,made=null,left=false; // left: something was dropped by the last blackout
 const any=b=>!!(b.k||b.a||b.f||b.c);
-const carries=()=>on()&&!G.dev&&(GEAR.S.kelp>0||S.aid>0||FOOD.carried()>0||FOOD.count('bottle')>0||CARRY.held()>0);
+const carries=()=>on()&&!G.dev&&(S.aid>0||FOOD.carried()>0||FOOD.count('bottle')>0||CARRY.held()>0);
 function model(){
   if(!made){const k=new Kit;WARMKIT.bag(k);made=bakeKit(k)}
   return build(made)
@@ -382,8 +383,8 @@ const plus=(a,b)=>{const o={...a};for(const k in b)o[k]=(o[k]||0)+b[k];return o}
 function drop(){
   if(on())SOUND.play('faint');
   if(!carries())return false;
-  const p=D.p,n={k:GEAR.S.kelp,a:S.aid,f:FOOD.drop(),c:CARRY.drop()};
-  GEAR.S.kelp=S.aid=0;
+  const p=D.p,n={k:0,a:S.aid,f:FOOD.drop(),c:CARRY.drop()};
+  S.aid=0;
   const old=bags.find(b=>Math.hypot(b.x-p.x,b.y-p.y,b.z-p.z)<MERGE);
   if(old){
     old.k+=n.k;

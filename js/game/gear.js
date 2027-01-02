@@ -17,7 +17,7 @@ const START=90;                                   // seconds of air in the first
 const BASICS=new Set(('multi domeS domeM domeC domeL roomS roomM roomL found hall turn ramp hatch bulkhead stairs ladder pano win solid '+
   'turbine solar battery pylon oxygen filter tidefilter heater aid domeF farmdome fishfarm trap plotq plotsq bedgrow potgrow ftree seaplot ksink cksink twin bunk bunks locker table workbench kitchen foodbox kfrid ckfrid fountain1 canteen canteenR canteenC lampf').split(' '));
 const PEOPLE1=['pad','mine','depotS','depot'];    // these get a reason of their own
-const KELP={each:2,most:12,back:240,reach:4};     // lengths from one plant, how many you carry, seconds before it can be picked again
+const KELP={each:2,back:240,reach:4};     // lengths from one plant (your stores say how many fit, stores.js), seconds before it can be picked again
 const DARK='#26343a',STEEL='#aebbc0',PALE='#e9efe9',TEAL='#2f9fb0',CORAL='#ff7a4d';
 const LIST=[
   {id:'builder',n:'Builder',cost:[4,2,3],pic:'builder',txt:'Makes rooms, power and everything else your base needs.'},
@@ -174,8 +174,8 @@ NEAR.L.push(()=>{
   };
   for(const o of wild())see(o,8,o.again);
   WILDS.kelp(D.p.x,D.p.z,KELP.reach,see);
-  const full=S.kelp>=KELP.most;
-  return aim&&{v:full?bs*.4:bs,n:full?`Kelp: you carry all you can (${KELP.most})`:'Pick kelp',f:full?()=>got('Your kelp pouch is full'):pick}
+  const full=STORES.full('kelp');
+  return aim&&{v:full?bs*.4:bs,n:full?'Kelp: your stores are full':'Pick kelp',f:full?()=>STORES.tell('kelp'):pick}
 });
 function pick(){
   if(!aim)return false;
@@ -185,15 +185,16 @@ function pick(){
   cuts.push({o,again});
   again();
   aim=null;
-  S.kelp=Math.min(KELP.most,S.kelp+KELP.each);
+  const n=Math.min(KELP.each,STORES.room('kelp'));
+  S.kelp+=n;
   for(let i=0;i<4;i++)bubble(o.x,clamp(D.p.y,o.y+.6,o.y+tall*o.s)+(i-2)*.3,o.z,4,.35);
   SOUND.pick();
-  got(`+${KELP.each} kelp`);
+  got(`+${n} kelp`);
   resHud();
   save();
   return true
 }
-const row=()=>S.kelp?[['Kelp',S.kelp,'#8a9a34']]:[];
+const row=()=>S.kelp?[['Kelp',S.kelp,'#8a9a34','kelp']]:[];
 
 /* ---- back from a landmark: the colony opens ---- */
 const open=()=>!G.story||G.dev||G.fh!=1;

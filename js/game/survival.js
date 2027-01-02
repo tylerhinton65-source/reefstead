@@ -36,6 +36,7 @@ const G={story:false,res:{iron:0,sand:0,copper:0,glass:0,pearl:0,silk:0},spent:{
 /* What a rock gives and how fast it comes back. Rocks on the home reef hold 2, the ones out in the wilds 3 (Tyler, Dec 28 2026: slower,
    "so i have to explore out of the base a bit", then "like 50% or 60% harder to get"). They were 3 everywhere, back after 240 seconds and
    40 m away, and there were twice as many round home (C in `ores`). Reckoned for one diver: 12 minutes of gathering up to the first ship, now 19. */
+// Near home they take longer once a mine digs for you: regrow.js
 const ROCK={home:112,back:900,far:75};
 const fullOf=o=>o.k!='glass'&&Math.hypot(o.x,o.z)<ROCK.home?2:3;
 // your own sub, parked close enough to reach in time: its cabin fills your tank
@@ -256,7 +257,7 @@ function gather(dt){
       bubble(vb.x,vb.y,vb.z,5,.35);
       got(`+${n} ${RN[best.k].toLowerCase()}`);
       SOUND.pick();
-      if(best.hp<=0)best.back=best.k=='glass'?GLASS.BACK:ROCK.back;
+      if(best.hp<=0)best.back=REGROW.time(best);
       ores.draw();
       resHud()
     }
