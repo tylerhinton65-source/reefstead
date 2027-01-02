@@ -22,7 +22,8 @@ const GEARS=[ // id, name, layer, what it does
   ['lamp','Lamp head','explore','A much stronger light on the multitool.'],
   ['cutter','Cutter head','explore','Cuts ore loose twice as fast.'],
   ['scan','Finder','explore','The compass points at crates and finds nearby.'],
-  ['scooter','Dive scooter','outpost','Pulls you along, quicker than swimming.']
+  ['scooter','Dive scooter','outpost','Pulls you along, quicker than swimming.'],
+  ['drill','Mining head for the Commuter','wreck','The Commuter can gather ore too.']
 ];
 const EXTRA=[ // id, name, group, layer, what it does
   ['mine1','Mine upgrade 1','dig','','The mine digs twice as fast.'],
@@ -31,7 +32,7 @@ const EXTRA=[ // id, name, group, layer, what it does
 ];
 const WAYS=[ // lines that are true in the game today
   ['quay','tadpole'],['quay','minnow'],['quay','manatee'],['mine','x:mine1'],['x:mine1','x:mine2'],
-  ['multi','gear:lamp'],['multi','gear:cutter']
+  ['multi','gear:lamp'],['multi','gear:cutter'],['gear:scooter','gear:drill']
 ];
 const GONE=['blade','claw','flask','tin']; // Tyler, Dec 28 2026: these leave the game
 const ALSO=[];
@@ -46,6 +47,7 @@ const LINE={ // simple drawings for what has no model of its own
   cutter:'M12 12m-7 0a7 7 0 1 0 14 0 7 7 0 1 0-14 0M12 12m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0M12 2v3M12 19v3M2 12h3M19 12h3',
   scan:'M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 12m-4 0a4 4 0 1 0 8 0 4 4 0 1 0-8 0M12 12l6-6',
   scooter:'M3 12c0-3 3-4 7-4h6l5 4-5 4h-6c-4 0-7-1-7-4zM10 8V5h5M10 16v3h5M16 8v8',
+  drill:'M3 9h8v6H3zM11 10l10 2-10 2M13 10v4M16 11v2M5 9V6h4v3',
   sub:'M3 14c0-4 4-5 9-5s9 1 9 5-4 5-9 5-9-1-9-5zM9 9V5h5v4M14 5h3M8 14v.01M12 14v.01M16 14v.01',
   mine1:'M12 20V5M5 12l7-7 7 7',mine2:'M12 21V10M5 15l7-7 7 7M5 9l7-7 7 7',floors:'M7 21V3h10v18M7 8h10M7 13h10M7 18h10M4 21h16',
   food:'M12 8c-5-4-9 0-8 6 1 5 4 8 8 6 4 2 7-1 8-6 1-6-3-10-8-6zM12 8c0-3 1-5 4-6',

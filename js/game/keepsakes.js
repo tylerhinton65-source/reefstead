@@ -247,10 +247,10 @@ function page(){
   return el.box
 }
 function open(id){pick=id||null;LOOT.show('keep')}
-// what the note says when you find one
+// what the note adds when you find one. Which number it is stands above it (LOOT.found)
 function news(){
   const n=count(),N=all().length;
-  return n==1?' Your first keepsake! There is a cabinet for them in the build list, under Furniture.':n==N?` That is all ${N} of them!`:` Keepsake ${n} of ${N}.`
+  return n==1?' There is a cabinet for keepsakes in the build list, under Furniture.':n==N?` That is all ${N} of them!`:''
 }
 return{SPOT,ROWS,page,open,step,news,count}
 })();

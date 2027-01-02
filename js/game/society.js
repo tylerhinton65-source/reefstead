@@ -293,6 +293,7 @@ function plans(L){
   }
   box.replaceChildren(mk('h3','New blueprints'),grid);
   if(all.length>top.length)box.append(mk('p',`And ${all.length-top.length} more in your builder.`));
+  if(L.includes('wreck'))box.append(mk('p',`At your workbench: a mining head for the Commuter${G.craft?' and a thick wetsuit':''}.`));
   box.hidden=false;
   box.classList.remove('off');
   clearTimeout(shut);
