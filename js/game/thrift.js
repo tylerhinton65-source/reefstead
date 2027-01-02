@@ -17,6 +17,9 @@
 const THRIFT=(()=>{
 const C=T.ShaderChunk;
 C.lights_fragment_begin=C.lights_fragment_begin.replace(/RE_Direct\( directLight/g,'if(directLight.visible)RE_Direct( directLight');
+// shadows of the sun fade out with the distance, over the last part of their reach (shadeBox in main.js). In the plain kind the radius is not used
+C.lights_fragment_begin=C.lights_fragment_begin.replace(/getShadow\( directionalShadowMap[^;]*?vDirectionalShadowCoord\[ i \] \)/,
+  'mix($&,1.,directionalLightShadow.shadowRadius>1.5?smoothstep(directionalLightShadow.shadowRadius*.6,directionalLightShadow.shadowRadius,length(vViewPosition)):0.)');
 // for chips built into the processor (loading.js): shadows with 4 looks at the shadow map for each dot, not 24. Their edges are a little harder
 function plainShadows(){
   const a=C.shadowmap_pars_fragment,i=a.indexOf('shadow = (',a.indexOf('SHADOWMAP_TYPE_PCF_SOFT')),j=a.indexOf('#elif',i),

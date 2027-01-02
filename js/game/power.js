@@ -206,6 +206,13 @@ function top(n,at,to){
   const spots=[1.8,1.35,.9,.45,0].map(r=>[x+(to[0]-x)/l*r,z+(to[1]-z)/l*r]);
   // the middle line of a bend lies towards the corner it turns round
   for(const m of L)if(HALL(m.t)){const q=shapeAt(m,c[0],c[1]);if(q.k=='bend'){const e=(q.d+1)%4;spots.unshift([x+(DX[q.d]+DX[e])*.73,z+(DZ[q.d]+DZ[e])*.73])}else spots.splice(0,4)}
+  // a dome leaves the corners of its squares empty, and the post stood there in mid-air (Tyler, Jan 2 2027). So it goes
+  // on the dome itself, a little way in, where the roof is less steep. On a tower only when nothing else is there
+  for(const m of L)if(SKYP(m.t)){
+    const[X,Z]=SKY.mid(m),f=Math.hypot(to[0]-X,to[1]-Z)||1,R=SKYP(m.t).R||5;
+    const on=[R-1.6,R*.5,0].map(r=>[X+(to[0]-X)/f*r,Z+(to[1]-Z)/f*r]);
+    ROUND.soft(m)?spots.unshift(...on):spots.push(...on)
+  }
   for(const[X,Z]of spots){
     ray.set(va.set(X,high+14,Z),DOWN);
     const hit=ray.intersectObjects(skin,false)[0];
@@ -219,7 +226,7 @@ function hang(k,n,p,to){
   const s=socket(n,to);
   if(s){k.st(s.i,s.o,.2,GRY,16);return}
   const[x,y,z]=p;
-  k.cy(.2,.24,.1,x,y-.53,z,DRKC,0,20);
+  k.cy(.2,.24,.28,x,y-.62,z,DRKC,0,20); // sunk in, so it has no gap under it on a slope
   k.cy(.05,.09,.6,x,y-.3,z,GRY,0,14);
   k.cy(.09,.1,.12,x,y,z,TEA,.25,18)
 }

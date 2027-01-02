@@ -9,7 +9,7 @@ gl.shadowMap.enabled=true;gl.shadowMap.type=T.PCFSoftShadowMap;gl.shadowMap.auto
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(46,1,.5,600);
 scene.fog=new T.FogExp2(0x1b8fa8,.008);
 const hemi=new T.HemisphereLight(0xbdf4ff,0x6b8f86,1.5),sun=new T.DirectionalLight(0xfff3d6,2.6);
-sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;sun.shadow.normalBias=.25;
+sun.castShadow=true;sun.shadow.mapSize.setScalar(coarse?2048:3072);sun.shadow.bias=-.0006;sun.shadow.normalBias=.25;
 Object.assign(sun.shadow.camera,{left:-75,right:75,top:75,bottom:-75,near:10,far:260});
 scene.add(hemi,sun,sun.target);
 
