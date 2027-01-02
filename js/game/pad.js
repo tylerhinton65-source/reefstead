@@ -201,6 +201,8 @@ const again=c=>repeat(()=>tapKey(c)),turn=n=>repeat(()=>spin(n));
 const OFFICE={use:()=>key('KeyE'),fire:()=>press(0),up:()=>key('KeyE'),build:()=>key('KeyX'),fast:DO.fast,pause:DO.pause};
 const TRAINS={use:()=>key('KeyE'),down:()=>key(TRAIN.c?'KeyE':'Escape'),extra:()=>key('KeyF'),build:()=>key('KeyV'),prev:()=>key('KeyH'),next:()=>key('KeyH'),back:()=>key('KeyX'),pause:DO.pause};
 
+const RIDETIPS=[['down','Hop out'],['extra','Auto drive'],['build','Outside view'],['prev','Horn'],['back','Just ride']];
+const NAMEOF=id=>Object.keys(BTN).find(k=>BTN[k]==btnOf(id));
 let clock=0,seenMode='';
 function mode(){
   if(!window.FATHOM||!FATHOM.ready)return'off';
@@ -286,6 +288,7 @@ function step(dt){
   const l=Math.hypot(...R),soft=m=='play'&&!INTRO.on&&(G.tgt||D.look&&D.look.it)?.62:1,
     k=SPEED*KEYMAP.get('look')*(.25+.75*l*l)*soft*dt,dx=R[0]*k,dy=R[1]*k*.72*(KEYMAP.get('padflip')?-1:1);
   if(m=='ride'){
+    PADUI.tips(TRAIN.c?RIDETIPS.map(([id,t])=>[NAMEOF(id),t]):[]);
     if(l){rx-=dx*.0022;ry=clamp(ry+dy*.0022,-.8,2.2)}
     walk(...L);
     return

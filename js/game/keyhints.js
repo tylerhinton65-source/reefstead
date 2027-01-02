@@ -46,6 +46,7 @@ function one(k){ // the key the game wrote: what to show in its place
 // what is clicked in a menu is A, out in the world it is the gather button
 const hit=()=>PAD.mode()=='menu'?raw('A'):btn('fire');
 const PADRULES=[
+  [/A and D to steer, W to go faster/g,()=>[raw('LS'),' to steer and to go faster']],
   [/R to move, (?=hold X)/g,()=>PAD.inRoom()?['']:[btn('extra'),' to move, ']],
   [/Shift \+ click/g,()=>[raw('X')]],
   [/Drag, or 1 to \d: quick slot/g,()=>[raw('Y'),': put it in a quick slot']],
@@ -73,6 +74,7 @@ const PADRULES=[
   [/\bEscape\b/g,()=>[raw('B')]]
 ];
 const KEYRULES=[
+  [/\bA and D(?= to)/g,()=>[KEYMAP.name('KeyA')+' and '+KEYMAP.name('KeyD')]],
   [/WASD/g,()=>{const L=['W','A','S','D'].map(k=>KEYMAP.name('Key'+k));return[L.every(k=>k.length==1)?L.join(''):L.join(' ')]}],
   [/\bW( and | or )S\b/g,m=>[KEYMAP.name('KeyW')+m[1]+KEYMAP.name('KeyS')]],
   [/(\b[Pp]ress )([1-8])\b/g,m=>[m[1],KEYMAP.name('Digit'+m[2])]]

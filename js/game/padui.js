@@ -122,7 +122,7 @@ const roams=()=>!SAVES.paused()&&!osk&&(WILDS.open||PLAN()||above());
 const under=()=>roaming?document.elementFromPoint(...pos):cur;
 function down(more){
   const e=under();
-  if(!e)return;
+  if(!e||roaming&&e.id=='dim')return; // beside the map is nothing to press
   pressed=e;
   if(writes(e))return;
   PAD.mouse('down',0,e,...pos,more)
@@ -255,14 +255,14 @@ function dir(p){
 function roam(dt,{L,R,now,down:dn,up:upI}){
   const B=PAD.BTN,map=WILDS.open&&!PLAN(),far=above();
   if(far&&!roaming)roaming=true;
-  // the pointer begins in the middle of the map
+  // the pointer begins in the middle of the map, and stays there until the stick moves: the map finds its size a moment after it opens
   if(map&&!mapped){
     const r=document.querySelector('#wmap canvas').getBoundingClientRect();
     off(cur);
     roaming=true;
     pos=[r.left+r.width/2,r.top+r.height/2]
   }
-  mapped=map;
+  mapped=map&&(mapped||Math.hypot(...L)>0);
   if(Math.hypot(...L)>0){
     if(!roaming)off(cur);
     roaming=true;
@@ -339,9 +339,17 @@ function paint(){
   }
   const s=L.join('|')+PAD.pics();
   foot.hidden=!cur&&!roaming;
+  label(L,s)
+}
+function label(L,s){
   if(s==told)return;
   told=s;
   foot.replaceChildren(...L.map(([b,t])=>mk('span','',...b.split(' ').map(q=>KEYHINTS.pic(q)),t)))
+}
+// what the buttons do while you drive a train, where the panel has only words
+function tips(L){
+  foot.hidden=!L.length;
+  if(L.length)label(L,L.join('|')+PAD.pics())
 }
 function leave(){ // back to playing
   if(pulling){PAD.mouse('up',2,document.querySelector('#wmap canvas')||cv);pulling=false}
@@ -355,5 +363,5 @@ function leave(){ // back to playing
   told=''
 }
 function show(v){if(!v){if(osk)shut();leave()}}
-return{step,leave,show,busy,list,go,choose,act,back,page,get at(){return cur},get roaming(){return roaming},get typing(){return!!osk}}
+return{step,leave,show,tips,busy,list,go,choose,act,back,page,get at(){return cur},get roaming(){return roaming},get typing(){return!!osk}}
 })();
