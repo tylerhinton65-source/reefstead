@@ -441,7 +441,7 @@ function cell(i,j){const c={i,j,x:(i+.5)*CELL,z:(j+.5)*CELL,big:[],small:[],rock
   const put=(list,near)=>{const G={};for(let r=0;r<6;r++){if(w[r]<.08)continue;for(const[kd,n0,a,b,cs]of POOL[R[r].id][list]){const n=n0*w[r]*mn,cnt=Math.floor(n)+(rn()<n%1?1:0);for(let q=0;q<cnt;q++){const x=(i+rn())*CELL,z=(j+rn())*CELL,s=a+(b-a)*rn()*rn(),cc=cs[rn()*cs.length|0],ro=rn()*TAU,d=Math.hypot(x,z);if(d<118||d>EDGE+6||api.plot&&api.plot(x,z))continue;const f=flat(x,z);if(f&&f[0]>.25&&(list=='big'||rn()<.8))continue;const y=hAt(x,z),sl=Math.hypot(hAt(x+.8,z)-y,hAt(x,z+.8)-y)/.8;if(sl>(kd=='rock'||kd=='basalt'?1.6:.95))continue;const sol=(B[kd]||{}).solid;const o={x,y:y-(sol?s*.18:.05),z,s,r:ro,c:cc,b:s*(sol||kd=='table'?1.2:.4),rx:(rn()-.5)*.16,rz:(rn()-.5)*.16};(G[kd]||(G[kd]=[])).push(o);if(sol&&s*sol>.9)c.rocks.push({o,q:s*sol*(kd=='slab'?1.05:1),h:kd=='slab'?.5:kd=='basalt'?1.7:.85})}}}
     api.settle&&api.settle(c,G,list=='small');
     for(const kd in G){const g=geoOf(kd),a=G[kd],m=new T.InstancedMesh(g,matOf(kd),a.length);a.forEach((o,n)=>m.setColorAt(n,tmp.set(o.c).offsetHSL((rn()-.5)*.04,0,(rn()-.5)*.1)));const L={im:m,a,kd};m.userData.kd=kd;place(L);m.computeBoundingSphere();m.receiveShadow=true;m.castShadow=list=='big'&&!X_small;c[list].push(L);X.scene.add(m);if((kd=='lumen'||kd=='gkelp')&&!X_small)closeup(c,m,a,kd+'fine')}};
-  c.make=()=>{sd=0;c.rocks=[];put('big');sd=20000;cliff(c,rn);api.dress&&api.dress(c);c.on=true};c.grow=()=>{sd=5000;put('small');c.fine=true};
+  c.make=()=>{sd=0;c.rocks=[];put('big');sd=20000;cliff(c,rn);api.dress&&api.dress(c);c.on=true};c.grow=()=>{sd=5000;put('small');c.fine=true;cups(c)};
   // ore
   const d=Math.hypot(c.x,c.z);if(d>122&&d<EDGE-14){sd=9000;const k=top(w),n=1+(rn()<.62)+(rn()<.3);for(let q=0;q<n;q++){const x=(i+.1+.8*rn())*CELL,z=(j+.1+.8*rn())*CELL,y=hAt(x,z);if(Math.abs(hAt(x+1,z)-y)+Math.abs(hAt(x,z+1)-y)>1.4||Math.hypot(x,z)<118||DEPOSITS.at(x,z,2)||FLATS.lava(x,z)<1.5||api.stony&&api.stony(x,z))continue;const P=ORES[R[k].id],o={k:P[rn()*P.length|0],x,z,y,s:.85+rn()*.75,r:rn()*TAU,hp:3,back:0,on:false,wild:1};if(o.k=='copper'&&hs(z*9,x*9,78)<.1)continue;c.ore.push(o);X.ores.L.push(o)}
     // a second heap a few steps from most heaps of sand, and from one in five rocks of iron (Tyler, Dec 31 2026: twice the sand, then a tenth
@@ -553,9 +553,30 @@ const sandy=(x,z)=>{
 };
 const GN=101,GS=1.6;let gA=null,gB=null,gj=null;
 const gtex=()=>{const d=new Uint16Array(GN*GN*2),t=new T.DataTexture(d,GN,GN,T.RGFormat,T.HalfFloatType);t.minFilter=t.magFilter=T.LinearFilter;return{d,t,x:1e9,z:1e9}};
+/* No grass comes up through the open middle of a ruffled coral (Tyler, Jan 2 2027). The corals of a square appear when you are close, and the
+   grass picture may be older than that, so their spots are wiped out of the picture itself */
+function clearCups(c,b){
+  if(!b||b.x>1e8||Math.abs(c.x-b.x)>110||Math.abs(c.z-b.z)>110)return;
+  for(const o of c.cups){
+    const q=.56*o.s+1.45,I=(o.x-b.x)/GS+(GN-1)/2,J=(o.z-b.z)/GS+(GN-1)/2,w=q/GS;
+    for(let j=Math.max(0,Math.ceil(J-w));j<=Math.min(GN-1,J+w);j++)for(let i=Math.max(0,Math.ceil(I-w));i<=Math.min(GN-1,I+w);i++){
+      const k=(j*GN+i)*2+1,far=ss(w-.75,w,Math.hypot(i-I,j-J));
+      b.d[k]=Math.min(b.d[k],T.DataUtils.toHalfFloat(far))
+    }
+  }
+}
+function cups(c){
+  const L=c.small.filter(q=>q.kd=='frill').flatMap(q=>q.a);
+  if(!L.length)return;
+  c.cups=L;
+  for(const b of[gA,gB])if(b){
+    clearCups(c,b);
+    b.t.needsUpdate=true
+  }
+}
 function lawn(p){const U=X.U,home=Math.hypot(p.x,p.z)<104;if(home){if(U.uH.value!=X.ground2.tex){U.uH.value=X.ground2.tex;U.uG.value.set(0,0,320,201)}gj=null;return}
   if(!gA){gA=gtex();gB=gtex()}const act=U.uH.value==gA.t?gA:U.uH.value==gB.t?gB:null;if(!gj&&(!act||Math.hypot(p.x-act.x,p.z-act.z)>22||api.redo)){api.redo=false;gj={b:act==gA?gB:gA,j:0};gj.b.x=Math.round(p.x/GS)*GS;gj.b.z=Math.round(p.z/GS)*GS}
-  if(gj){const F=T.DataUtils.toHalfFloat,b=gj.b;for(let r=0;r<(act?5:GN)&&gj.j<GN;r++,gj.j++)for(let i=0;i<GN;i++){const x=b.x+(i-(GN-1)/2)*GS,z=b.z+(gj.j-(GN-1)/2)*GS,y=hAt(x,z)+(n1(x*.6,z*.6)-.5)*.25,q=(gj.j*GN+i)*2;let v=grass(x,z,y,homeGrass(x,z,y));if(X.bareAt(x,z)||v>0&&sandy(x,z))v=0;b.d[q]=F(y);b.d[q+1]=F(v*PLACES.bare(x,z))}if(gj.j>=GN){b.t.needsUpdate=true;U.uH.value=b.t;U.uG.value.set(b.x,b.z,(GN-1)*GS,GN);gj=null}}}
+  if(gj){const F=T.DataUtils.toHalfFloat,b=gj.b;for(let r=0;r<(act?5:GN)&&gj.j<GN;r++,gj.j++)for(let i=0;i<GN;i++){const x=b.x+(i-(GN-1)/2)*GS,z=b.z+(gj.j-(GN-1)/2)*GS,y=hAt(x,z)+(n1(x*.6,z*.6)-.5)*.25,q=(gj.j*GN+i)*2;let v=grass(x,z,y,homeGrass(x,z,y));if(X.bareAt(x,z)||v>0&&sandy(x,z))v=0;b.d[q]=F(y);b.d[q+1]=F(v*PLACES.bare(x,z))}if(gj.j>=GN){for(const c of cells.values())if(c.cups)clearCups(c,b);b.t.needsUpdate=true;U.uH.value=b.t;U.uG.value.set(b.x,b.z,(GN-1)*GS,GN);gj=null}}}
 /* ---------- air plants: only the ones near the player are drawn ---------- */
 const AIRN=16;let airM=null;
 function drawAir(x,z){
