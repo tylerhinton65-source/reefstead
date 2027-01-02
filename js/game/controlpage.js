@@ -38,7 +38,7 @@ function choice(id,k,name,who,L){
   b.onclick=()=>KEYMAP.set(k,L[(L.findIndex(q=>q[0]===KEYMAP.get(k))+1)%L.length][0]);
   opts.append(b);
   return()=>{
-    v.textContent=L.find(q=>q[0]===KEYMAP.get(k))[1];
+    v.textContent=(L.find(q=>q[0]===KEYMAP.get(k))||L[0])[1];
     v.classList.toggle('yes',KEYMAP.get(k)===true)
   }
 }

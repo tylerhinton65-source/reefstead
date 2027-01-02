@@ -327,5 +327,12 @@ function shake(strong=.5,ms=160){
   const p=navigator.getGamepads()[step.at],v=p&&p.vibrationActuator;
   try{v&&v.playEffect('dual-rumble',{duration:ms,strongMagnitude:strong,weakMagnitude:strong*.7}).catch(()=>{})}catch(e){}
 }
+// what you feel goes with what you hear: a shark, something breaking, a piece put in its place
+const FELT={chomp:[.9,260],sting:[.5,160],bump:[.9,260],crash:[.8,240],burst:[.6,300],trap:[.5,200],build:[.35,110],remove:[.25,90],land:[.3,120],knock:[.25,80]};
+const heardPlay=SOUND.play;
+SOUND.play=function(n){
+  if(on&&FELT[n])shake(...FELT[n]);
+  return heardPlay.apply(this,arguments)
+};
 return{BTN,ACTS,inRoom,NORMAL,btnOf,bind,all,step,mode,mouse,tapKey,shake,pics,stick,use,listen(f){ear=f},heard:f=>heard.add(f),get on(){return on},get virt(){return virt},get waiting(){return!!ear},test:false}
 })();
