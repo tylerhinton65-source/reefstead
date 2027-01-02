@@ -1,4 +1,4 @@
-/* ---------- The boat of the Lost Cities Society: far out at sea, with Ada aboard, who trades blueprints for artifacts ----------
+/* ---------- The boat of the Lost Cities Society: far out at sea, with Ada aboard, who trades blueprints for artifacts, and Barnaby, who cleans them ----------
    Tyler, Jan 1 2027: "I vote we add another boat not too far from us that has someone from that society and talk to them about this, and
    have them give us the blueprints". It took the place of a letter at the workshop. A few hours later: "put the boat with the scientist
    person further away, like really far away it should be a trip to get there". So it lies 1,020 m out in the Ember Ridge, over warm water
@@ -7,13 +7,13 @@
    Every pack that is complete opens there (TECH.give in js/game/tech.js), and what you brought stays on the shelves.
    Aboard, D.in is true as on your own boat and VISIT.on says where you are. D.camp is 'visit' then: like in the camp, this is not home.
    The sea is kept out of one boat at a time, the one nearest to you (`mine`: this one).
-   What Ada says: OFFICETALK.ada in js/lines.js. Saved as `so`: 1 once you have met. */
+   What they say: OFFICETALK.ada and OFFICETALK.barnaby in js/lines.js. Saved as `so`: 1 once you have met. */
 const VISIT=(()=>{
 const K=SOCIETYKIT,W=OFFICETALK.ada,AT={x:346,z:-960,r:2.795},UP=new T.Vector3(0,1,0),TILT=.4;
 const SEEN=170,AFAR=420,CLOSE=42,HEAR=14;    // from how far it is drawn, and from above the water, Ada is there, and how far off you can still hear them
 const STEP=[1.35,-10.3],LINE=[-2.1,.05,-10.05],BOW=[0,sheerAt(10.5),10.75];
 function sheerAt(z){return 1.66+1.15*(z/10.7)**2}
-let b=null,g=null,an=[],shelf=null,held='',tie=null,ropes=[],go=null,look=null,steps=0,yaw0=0,mine=false,met=false,on=false,turn=0;
+let b=null,g=null,an=[],shelf=null,held='',tie=null,ropes=[],go=null,look=null,steps=0,yaw0=0,mine=false,met=false,on=false;
 const me={x:0,z:0,y:0,f:0},m4=new T.Matrix4,inv=new T.Matrix4,small=new T.Matrix4().makeScale(1/K.BIG,1,1/K.BIG);
 const qa=new T.Quaternion,qb=new T.Quaternion,eu=new T.Euler(0,0,0,'YXZ'),v1=new T.Vector3,v2=new T.Vector3,sway={y:0,p:0,r:0,w:0};
 
@@ -23,6 +23,11 @@ function make(){
   K.mk(k);
   g=build(bakeKit(k));
   g.rotation.order='YXZ';
+  const r=new Kit;
+  K.rooms(r);
+  const room=build(bakeKit(r));
+  room.traverse(o=>{if(o.userData.fine)o.userData.near=1});
+  g.add(room);
   for(const d of K.dyn){
     const q=new Kit;
     d.mk(q);
@@ -71,13 +76,12 @@ function set(v,s){
   quit();
   met=!!(s&&s.so);
   waved=false;
-  turn=0;
   if(v&&!g)make();
   if(!!b!=!!v&&g){
     scene[v?'add':'remove'](g,tie);
     dirtyShadow=true
   }
-  if(ada&&!v)ada.r.g.visible=false;
+  if(!v)for(const id in CREW)if(CREW[id].c)CREW[id].c.r.g.visible=false;
   b=v?{t:'visit',x:AT.x,z:AT.z,r:AT.r,y:SURFACE.SEA,g}:null;
   mine=false;
   if(v){
@@ -146,7 +150,7 @@ function step(dt,t){
   if(seen){
     float(dt,t);
     for(const[m,f]of an)f(m,t);
-    g.traverse(o=>{if(o.userData.fine)o.visible=d<FINE});
+    g.traverse(o=>{if(o.userData.fine)o.visible=d<(o.userData.near?[34,30,26,18,16][level]:FINE)});
     shelf.visible=d<26
   }
   if(mine)SURFACE.uni.uBoat.value.copy(small).multiply(inv);
@@ -160,43 +164,60 @@ function step(dt,t){
   chatStep()
 }
 
-/* ---- Ada ---- */
-let ada=null,waved=false,clock=0;
+/* ---- Ada and Barnaby ---- Ada takes what you bring. Barnaby washes what came up this morning
+   (Tyler, Jan 2 2027: "I kind of think there should be a second person on this boat too") */
+const CREW={
+  ada:{spot:K.spots.ada,face:PI,rest:.15,far:6},
+  barnaby:{spot:K.spots.barnaby,face:PI/2,rest:0,far:2.6}
+};
+let clock=0,waved=false;
 const EYES={i:0,p:new T.Vector3};
-function person(dt,d){
-  clock+=dt;
-  if(d>CLOSE||!D.on){
-    if(ada)ada.r.g.visible=false;
-    return
-  }
-  if(!ada){
-    if(CAST.get('ada')<1)return;
-    const r=CAST.rig('ada');
-    scene.add(r.g);
+function hire(id){
+  if(CAST.get(id)<1)return null;
+  const r=CAST.rig(id);
+  scene.add(r.g);
+  if(id=='ada'){
     // the life jacket hangs on the chest: back from where that stands in the file (js/lifevest.js)
     const q=new Kit,chest=r.j.Spine1;
     LIFEVEST.make(r.body.geometry,r.body.skeleton.bones.map(b=>b.name),q);
     const vest=build(bakeKit(q)),back=r.body.skeleton.boneInverses[r.body.skeleton.bones.indexOf(chest)];
     back.decompose(vest.position,vest.quaternion,vest.scale);
-    chest.add(vest);
-    ada={i:97,w:r.w,r,p:new T.Vector3,yaw:0,pose:'stand',speed:0,stride:0,legs:[],spot:null,out:false,hello:1e9,wave:0,talk:0,says:0,you:null,mood:null,task:{up:.5},way:[]}
+    chest.add(vest)
   }
-  const c=ada,s=K.spots.ada,far=D.p.distanceTo(c.p),base=b.r+sway.w+PI;
+  return{i:id=='ada'?97:98,w:r.w,r,p:new T.Vector3,yaw:0,pose:'stand',speed:0,stride:0,legs:[],spot:null,out:false,hello:1e9,wave:0,talk:0,says:0,you:null,mood:null,task:{up:.5},way:[]}
+}
+function person(dt,d){
+  clock+=dt;
+  for(const id in CREW)mate(id,CREW[id],dt,d)
+}
+function mate(id,q,dt,d){
+  if(d>CLOSE||!D.on){
+    if(q.c)q.c.r.g.visible=false;
+    return
+  }
+  const c=q.c||(q.c=hire(id));
+  if(!c)return;
+  const far=D.p.distanceTo(c.p),base=b.r+sway.w+q.face,mine=chat&&chat.who==id,ada=id=='ada';
   c.r.g.visible=true;
-  out(...s,c.p);
-  // they turn to you when you are aboard, and wave once when you come swimming
-  const you=far<(on?6:13)&&!SURFACE.uni.uUnder.value;
+  out(...q.spot,c.p);
+  // they turn to you when you are aboard. Ada waves once when you come swimming, Barnaby only looks up from work to talk
+  const you=(ada?far<(on?q.far:13):mine||on&&far<q.far&&look&&look.at==id)&&!SURFACE.uni.uUnder.value;
   c.you=you?EYES:null;
   EYES.p.copy(D.p);
-  const to=you?clamp(Math.atan2(Math.sin(Math.atan2(D.p.x-c.p.x,D.p.z-c.p.z)-base),Math.cos(Math.atan2(D.p.x-c.p.x,D.p.z-c.p.z)-base)),-1.7,1.7):.15;
-  turn=mix(turn,to,Math.min(1,dt*3));
-  c.yaw=base+turn;
-  if(you&&!waved){waved=true;c.wave=clock+2.4}
-  if(!you&&far>40)waved=false;
-  c.talk=chat&&VOICE.talking?clock+1:0;
-  // delighted: big gestures when you come with a find (Tyler, Jan 2 2027: "have her be excited")
-  c.mood=c.talk?[1,glad?.6:.45,0,0]:you?[.8,.35,0,0]:null;
-  c.grin=you?c.talk?.8:.95:0;
+  const a=Math.atan2(D.p.x-c.p.x,D.p.z-c.p.z)-base,to=you?clamp(Math.atan2(Math.sin(a),Math.cos(a)),-1.7,1.7):q.rest;
+  q.turn=mix(q.turn||0,to,Math.min(1,dt*3));
+  c.yaw=base+q.turn;
+  if(ada&&you&&!waved){waved=true;c.wave=clock+2.4}
+  if(ada&&!you&&far>40)waved=false;
+  c.talk=mine&&VOICE.talking?clock+1:0;
+  if(ada){
+    // delighted: big gestures when you come with a find (Tyler, Jan 2 2027: "have her be excited")
+    c.mood=c.talk?[1,glad?.6:.45,0,0]:you?[.8,.35,0,0]:null;
+    c.grin=you?c.talk?.8:.95:0
+  }else{
+    c.scrub=mix(c.scrub??1,you?0:1,Math.min(1,dt*2.5));
+    c.grin=you&&!c.talk?.35:0
+  }
   c.says=mix(c.says,c.talk>clock?1:0,Math.min(1,dt*6));
   CAST.pose(c,dt,clock)
 }
@@ -226,34 +247,46 @@ function words(){
   return L
 }
 function talk(){
-  if(chat)return next();
-  chat={L:words(),i:-1};
+  if(chat&&chat.who=='ada')return next();
+  hush();
+  chat={who:'ada',L:words(),i:-1};
   save();
+  next()
+}
+// Barnaby has one thing to say each time
+let told=0;
+function gossip(){
+  if(chat&&chat.who=='barnaby')return next();
+  hush();
+  const L=Object.values(OFFICETALK.barnaby);
+  chat={who:'barnaby',L:[{t:L[told++%L.length]}],i:-1};
   next()
 }
 function next(){
   const q=chat.L[++chat.i];
   if(!q){hush();return}
   if(q.f){q.f();q.f=null}
-  VOICE.aloud('Ada',q.t);
-  if(ada)ada.lips=()=>LIPS.at(VOICE.clip(q.t),VOICE.at+.05)
+  const c=CREW[chat.who].c;
+  VOICE.aloud(chat.who=='ada'?'Ada':'Barnaby',q.t);
+  if(c)c.lips=()=>LIPS.at(VOICE.clip(q.t),VOICE.at+.05)
 }
 function chatStep(){
   if(!chat)return;
-  if(D.p.distanceTo(out(...K.spots.ada,v1))>HEAR||!D.on)hush();
+  if(D.p.distanceTo(out(...CREW[chat.who].spot,v1))>HEAR||!D.on)hush();
   else if(VOICE.over)next()
 }
 function hush(){
   if(!chat)return;
   for(const q of chat.L)if(q.f)q.f();
+  const c=CREW[chat.who].c;
   chat=null;
-  if(ada)ada.lips=null;
+  if(c)c.lips=null;
   VOICE.hush()
 }
 
 /* ---- the new blueprints ---- a small panel with pictures that goes away by itself. No letter, no button (Tyler: "its too wordy") */
 // the best of each pack go first, whatever else js/game/tech.js puts in it
-const BEST={galleon:['round','lift','depot','solarbig','batbig','pylon'],wreck:['minnow','pad','turbine','dormC','bar','stop'],atlantis:['grand','bridge','pool','cinema','everout','hottub'],
+const BEST={galleon:['depot','lift','pylon','tank','tv','juke','round','solarbig'],wreck:['minnow','pad','turbine','round','solarbig','batbig','stop'],atlantis:['grand','bridge','oval','pool','cinema','everout','hottub'],
   harbor:['manatee','stop','shops','fishfarm','workshop','bill','tvt'],babylon:['twist','spire','pyr','mpos','upool','edentree'],cave:['capout','gemout','capin','axotank']};
 const css=document.createElement('style');
 css.textContent=`#plans{position:fixed;right:max(14px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);z-index:3;width:min(350px,calc(100vw - 28px));box-sizing:border-box;padding:12px 14px 13px;pointer-events:none;transition:opacity .6s}
@@ -303,7 +336,8 @@ function plans(L){
 
 /* ---- things to use ---- */
 const USE=[
-  {at:'ada',up:1.45,far:3.4,get n(){return chat?'Go on':'Talk to Ada'},f:talk},
+  {at:'ada',up:1.45,far:3.4,get n(){return chat&&chat.who=='ada'?'Go on':'Talk to Ada'},f:talk},
+  {at:'barnaby',up:1.45,far:2.6,get n(){return chat&&chat.who=='barnaby'?'Go on':'Talk to Barnaby'},f:gossip},
   {at:'wheel',up:0,far:2.2,n:'Sound the horn',f:()=>{SOUND.play('horn')}},
   {at:'bunk',up:0,far:2.9,get n(){return WARM.bed()},f:()=>{hush();sleepNow()}},
   {at:'dive',up:0,far:2.4,n:'Dive in',f:()=>dive()}
@@ -498,5 +532,5 @@ const solid=(x,y,z)=>{
 };
 const HULL={t:'visit',name:'The Lost and Found'};
 return{set,step,walk,glide,act,climb,dive,board,away,quit,solid,talk,dump,spot,at:out,me,plans,
-  get b(){return b},get mine(){return mine},get on(){return on},get go(){return go},get look(){return look},get met(){return met},get chat(){return chat},get ropes(){return b?ropes:[]},get ada(){return ada}}
+  get b(){return b},get mine(){return mine},get on(){return on},get go(){return go},get look(){return look},get met(){return met},get chat(){return chat},get ropes(){return b?ropes:[]},get ada(){return CREW.ada.c},get barnaby(){return CREW.barnaby.c}}
 })();

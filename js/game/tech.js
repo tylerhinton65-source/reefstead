@@ -54,7 +54,10 @@ const MORE={
 // carrier (Jan 1 2027). Without those rules the turbine is the first power there is
 // The first sub and everything for colonists wait for the carrier too (Tyler, Jan 1 2027): the time before it is survival craft, on your own
 const CRAFTED={pylon:'galleon',turbine:'wreck',quay:'wreck',silker:'wreck',pad:'wreck',dorm:'wreck',dormR:'wreck',dormC:'wreck',
+  // Tyler, Jan 2 2027: big power right after the carrier, one simple tower with it, two more shapes at Atlantis, the other three at the gardens
+  solarbig:'wreck',batbig:'wreck',round:'wreck',oval:'atlantis',long:'atlantis',
   stop:'harbor'}; // the monorail station waits for landmark 4 (Tyler, Jan 1 2027)
+const LATER4=['stop','round','solarbig','batbig']; // came sooner when tree 4 was new. Who has one standing can build more
 const SIZES=/^(c[a-z]+)[SLWF]$/; // curved pieces come in four sizes (js/curved.js), all locked together
 const plain=id=>id.replace(SIZES,'$1');
 const moreOf=id=>G.tree>3?Object.keys(MORE).find(l=>MORE[l].includes(plain(id))):undefined;
@@ -84,9 +87,8 @@ function load(s){
 }
 const dump=()=>had.size?{th:[...had]}:{};
 function settle(){
-  // a station from when the carrier gave it: you can build more of them
-  if(G.craft&&G.tree==4&&base.m.some(m=>m.t=='stop'))had.add('stop');
   if(G.craft&&fleet.some(e=>e.k=='tadpole'))had.add('tadpole');
+  if(G.craft&&G.tree==4)for(const q of[...base.m,...base.it,...city.b])if(LATER4.includes(q.t))had.add(q.t);
   if(!G.craft||G.tree!=3)return;
   for(const q of[...base.m,...base.it,...city.b])if(moreOf4(q.t)||CRAFTED[q.t])had.add(plain(q.t));
   // who has a small sub, or a colonist, keeps what belongs to it
