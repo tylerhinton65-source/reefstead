@@ -1400,6 +1400,15 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const r=L.find(c=>c.r&&c.r.skin);if(r){const b=r.r.skin.body,G=b.geometry.groups,n=k=>G.reduce((a,g)=>a+(g[k]?g[k][1]:0),0);want(!G[0].far||n('far')<n('near')*.35,'the light body is not light: '+n('far')+' of '+n('near'))}
     F.CREW.toggle(true);const t=document.getElementById('crew');want(t.querySelectorAll('ul.many li').length>=60,'the panel does not list everybody');return{steps,longest:most,fail:wrong.join('; ')}`);
   // somebody left standing on a bar stool steps off it, and a hand lies on the belly in bed, not in it
+  // seats are measured where people sit, they lie down over the edge of a bed and get up the same way, you never walk into anybody, and fins stay on the floor
+  await run('bodies on things',`const wrong=[],want=(ok,t)=>ok||wrong.push(t),W=PEOPLE.WHO[2],P=(x,z)=>new THREE.Vector3(x,0,z);let n=0;
+    for(const t in ITEMS){const U=ITEMS[t].uses||ITEMS[t].rest||[];if(!U.some(u=>u[4]=='sit'))continue;const g=itemG(t);g.updateMatrixWorld(true);U.forEach((u,i)=>{if(u[4]!='sit')return;const h=BODIES.seat({task:{q:{t,x:0,y:0,z:0,r:0,g},n:i}});n++;want(h!=null&&Math.abs(h-u[5])<.09,t+' '+i+' has its seat at '+h)})}
+    const B=F.base.it,add=[];for(const t in ITEMS)(ITEMS[t].beds||[]).forEach((b,i)=>{const q={t,x:0,y:0,z:0,r:.4},hi=b[1]>1,c={p:P(0,0),near:true,w:W},s=ITEMS[t].w/2+.3;B.push(q);add.push(q);
+      c.p.set(s*Math.cos(.4),0,-s*Math.sin(.4));if(hi){c.p.set(.9*Math.cos(.4)+.66*Math.sin(.4),0,-.9*Math.sin(.4)+.66*Math.cos(.4))}
+      c.back=c.p.clone();let jump=0,was=c.p.clone();const look=()=>{jump=Math.max(jump,was.distanceTo(c.p));was.copy(c.p)};for(let k=0;k<200;k++){BODIES.lie(c,q,i,1/30);look()}want(c.laid==1&&c.pose=='sleep',t+' nobody lies in it');want(Math.abs(c.p.y-b[1])<.06,t+' lies at '+c.p.y);
+      let k=0;while(BODIES.rise(c,1/30)&&k++<300)look();want(k<299&&c.p.distanceTo(c.back)<.01&&!c.laid,t+' never gets up');want(jump<.16,t+' jumps '+jump.toFixed(2))});
+    for(const q of add)B.splice(B.indexOf(q),1);
+    return{fail:wrong.slice(0,5).join('; ')||0,n}`);
   // whoever sits on the floor has a hand on each knee, and whoever sleeps lies on the mattress: not above it, not in it
   await run('floor and beds',`const wrong=[],V=(r,n)=>new THREE.Vector3().setFromMatrixPosition(r.skin.j[n].matrixWorld),ray=new THREE.Raycaster,v=new THREE.Vector3;
     const pose=(w,i,p)=>{for(let k=0;k<9&&!FOLK.ready(w);k++)for(let t=performance.now();performance.now()-t<13;);const r=FOLK.rig(w),c={i,w,r,p:new THREE.Vector3(0,0,0),yaw:0,speed:0,stride:0,legs:[],task:{},pose:p,out:false};r.g.visible=true;r.far=false;CAST.wear(r.skin,w,p=='sleep'?'bed':'tee');for(let k=0;k<90;k++)FOLK.pose(c,1/30,k/30);r.g.updateMatrixWorld(true);return r};
