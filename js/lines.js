@@ -635,6 +635,10 @@ fleetlog:[
 relic:[
   'That hum has been going for a very long time. You\'re the first one to pick up. Nicely done.'
 ],
+// Atlantis comes up out of the sand (js/game/veil.js). In the scene, so at most 8 seconds
+atlantisrises:[
+  'Is that... oh. Oh! It\'s Atlantis! It\'s actually Atlantis! I\'m a computer, I don\'t get excited. I am so excited!'
+],
 relichome:[
   'Your relic makes light forever, for free. Please don\'t tell the turbine. The turbine is sensitive.'
 ],
