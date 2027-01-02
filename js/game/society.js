@@ -350,7 +350,7 @@ function aim(){
     const d=v1.length(),k=v1.dot(fw)/d;
     if(d<q.far&&k>most){most=k;best=q}
   }
-  if(!best&&me.z<-9)best=USE.find(q=>q.at=='dive');
+  if(!best&&me.z<-9)best=USE.find(q=>q.at=='dive'); // on the step at the back, where you climb on
   look=best;
   const n=look?look.n:'',a=$('act');
   $('aimT').textContent=n&&!coarse?'E: '+n:n;

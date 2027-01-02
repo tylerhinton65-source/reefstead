@@ -26,7 +26,25 @@ const gardenBare=(x,z)=>{
  g.attributes.uv.array.fill(0); // no ember or deep in the home reef
  {const q=g.index.array;for(let i=0;i<q.length;i+=6){const a=q[i],c=q[i+1],b=q[i+2],d=q[i+4];if(Math.abs(p.getY(a)-p.getY(d))<Math.abs(p.getY(b)-p.getY(c)))q.set([a,c,d,a,d,b],i)}} // no saw teeth
  g.computeVertexNormals();
- for(let i=0;i<p.count;i++)ground2.d[i*2]=p.getY(i);const m=new T.Mesh(g,mRock);m.receiveShadow=true;scene.add(m)}
+ for(let i=0;i<p.count;i++)ground2.d[i*2]=p.getY(i);const m=new T.Mesh(g,mRock);m.receiveShadow=true;scene.add(m)
+  // a wall hanging from the outer edge, like the one round the squares of the wide sea: that ground is drawn a bit lower
+  // on sharp drops, and you could see through the slit between the two
+  const h=new T.BufferGeometry,A={},n=N+1,ix=[];
+  for(const k of['position','normal','color','mk','uv'])A[k]=[];
+  for(const[from,step]of[[0,1],[n*N,1],[0,n],[N,n]])for(let i=0;i<n;i++){
+    const q=from+i*step,v=A.position.length/3;
+    for(const low of[0,6])for(const k in A){
+      const b=g.attributes[k],w=b.itemSize;
+      for(let e=0;e<w;e++)A[k].push(b.array[q*w+e]-(k=='position'&&e==1?low:0))
+    }
+    if(i<N)ix.push(v,v+1,v+2,v+2,v+1,v+3,v,v+2,v+1,v+2,v+3,v+1) // seen from both sides
+  }
+  for(const k in A)h.setAttribute(k,new T.Float32BufferAttribute(A[k],g.attributes[k].itemSize));
+  h.setIndex(ix);
+  const edge=new T.Mesh(h,mRock);
+  edge.receiveShadow=true;
+  scene.add(edge)
+}
 // The height of the sand as it is drawn: H plus small bumps, up to 12 cm. Use it for anything that rests on the sand
 function sandAt(x,z){
   const{n,d}=ground2,a=(x/320+.5)*(n-1),b=(z/320+.5)*(n-1);

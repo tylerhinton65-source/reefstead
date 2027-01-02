@@ -18,7 +18,7 @@ const SLOTS=[
   {k:'hip',n:'Hip',ids:['satchel'],free:'Room for a bag. The blueprint for one is out there in pieces.'},
   {k:'wrist',n:'Wrist',ids:['scan'],free:'Room for something that points the way. The blueprint is out there in pieces.'},
   {k:'feet',n:'Feet',ids:['fins'],free:'Bare feet. The workshop makes fins.'},
-  {k:'tool',n:'Multitool',ids:['cutter','lamp'],fixed:1,free:'Room for better parts: a cutter head and a lamp head, both from blueprints.'}
+  {k:'tool',n:'Multitool',ids:['cutter','lamp'],fixed:1,free:'Room for a stronger lamp. The blueprint is out there in pieces.'}
 ];
 const of=k=>SLOTS.find(q=>q.k==k);
 let away=new Set; // places whose gear is taken off
