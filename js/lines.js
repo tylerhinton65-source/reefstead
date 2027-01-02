@@ -63,7 +63,7 @@ start:[
 air60:[
   'One minute of oxygen remaining. Head to the surface, or somewhere with oxygen.'
 ],
-air:[ // clear, not alarmed (Tyler, Jan 1 2027: "the 30 second alarm doesnt have to be too alarmed"), and no jokes about work
+air:[ // relaxed, in her normal voice: only the last warning may sound alarmed (Tyler, Jan 1 2027, asked twice), and no jokes about work
   'Thirty seconds of oxygen. Up is a lovely direction.',
   'Thirty seconds of oxygen. Whatever you\'re looking at, it\'ll wait.',
   'Thirty seconds of oxygen. Let\'s head up.',
@@ -510,6 +510,18 @@ signalride:[
 ],
 goalsilk:[
   'Right, new plans. We can build a Tadpole, a small submarine. It needs kelp silk first, and there\'s none of it round here. Head for the Tall Kelp, and look for the golden ones.'
+],
+goalsilkminnow:[ // the same two for games where the Minnow is the first sub
+  'Right, new plans. We can build the Minnow, a proper submarine. It needs kelp silk first, so head for the Tall Kelp, and look for the golden ones.'
+],
+goalminnow:[
+  'That\'s the silk sorted. Build a sub dock, and then the Minnow. It carries four times what you can, and it never complains about its back.'
+],
+silkhome:[ // once, when you come near home with silk on you
+  'Welcome back. Put that silk in a warehouse, and then we can build with it.'
+],
+athome:[ // once, a few minutes after you come home from the second landmark
+  'You know, you don\'t have to be out exploring all the time. We came here to build up a base too, and those wrecks aren\'t going anywhere.'
 ],
 goaltadpole:[
   'That\'s the silk sorted. Build a sub dock, and make yourself a Tadpole. It carries twice what you can, and it never complains about its back.'
