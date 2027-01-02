@@ -34,7 +34,7 @@ function why(t,x,z,skip){
   const d=TYPES[t],s=seat(t,x,z);
   if(d.vent&&!VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<3))return SMOKERS.where();
   if(!d.vent&&VENTS.some(v=>Math.hypot(v.x-x,v.z-z)<d.r+3))return'Leave the hot vent clear';
-  const lone=d.node&&(d.node==2?CARGO:MINES).bad(x,z);
+  const lone=d.node&&MINES.bad(x,z);
   if(lone)return lone;
   if(Math.hypot(x,z)>WILDS.EDGE-20)return'Too close to the edge of the sea';
   if(NOOKS.taken(x,z,d.r))return'Somebody left something here. Try a little further away';

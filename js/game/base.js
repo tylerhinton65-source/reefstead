@@ -94,7 +94,7 @@ const TABS={
   ...TRINKETS.TABS,
   ...YARD.TABS,
   ...MONUMENTKIT.TABS,
-  mine:['Mining','mine','silker'],
+  mine:['Mining','mine'],
   travel:['Travel','stop','quay']
 };
 const PN=t=>TYPES[t]?TYPES[t].name:(PIECES[t]||WALLS[t]||ITEMS[t]).n,mLeaf=wet(std({side:T.DoubleSide,envMapIntensity:.4}),{sway:.006});

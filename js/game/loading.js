@@ -178,7 +178,7 @@ const keepQ=()=>{try{localStorage.setItem(QK,JSON.stringify({v:2,c:choice,l:leve
 // a chip built into the processor starts low, a real card starts high. After that, carry on from last time,
 // unless the game is now on a different card: what the old one managed says nothing about this one
 const basicChip=/swiftshader|basic render|intel(?!.*\barc\b)/i.test(gpu);
-if(basicChip)THRIFT.plainShadows();
+if(basicChip){THRIFT.plainShadows();sun.shadow.mapSize.setScalar(2048)}
 // A real card has pixels to spare: what slows it down is the number of things. So it leaves out small things first,
 // and edges stay smooth. Without this the picture went blocky on a card that ran everything at full speed.
 if(!coarse&&!basicChip){
