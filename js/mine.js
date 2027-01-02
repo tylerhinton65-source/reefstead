@@ -189,7 +189,7 @@ function rig(k){
 
   /* two floodlights on the lower ring, looking down at the ore */
   for(const s of[-1,1])k.at(s*.62,3.16,1.02,s*.35,()=>{
-    k.add(new T.LatheGeometry([[0,.13],[.07,.13],[.1,.06],[.15,-.06],[.155,-.1],[.135,-.1],[.1,-.05],[0,-.05]].map(q=>new T.Vector2(...q)),22),PEARL,0,k.m(0,-.08,.1,.55),15);
+    k.add(new T.LatheGeometry([[0,-.05],[.1,-.05],[.135,-.1],[.155,-.1],[.15,-.06],[.1,.06],[.07,.13],[0,.13]].map(q=>new T.Vector2(...q)),22),PEARL,0,k.m(0,-.08,.1,.55),15);
     k.add(new T.CircleGeometry(.125,20),'#fff3c4',1,k.m(0,-.155,.055,.55+H));
     k.fine(()=>{k.st([0,.1,0],[-.16,-.06,.1],.018,INK);k.st([0,.1,0],[.16,-.06,.1],.018,INK)});
     k.lamps.push([s*.62,2.98,1.08,'#ffe9b8',1.3]) // only its glow

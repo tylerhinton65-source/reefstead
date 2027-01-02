@@ -19,7 +19,7 @@ function podium(k){
   wall(k,[W+1,-D-1],[-W-1,-D-1],b,h,[],{out:1,t:1.4,c:DARK});
   wall(k,[-W-1,-D-1],[-W-1,D+1],b,h,[[12,3,5,2.2],[36,3,5,2.2]],{out:1,t:1.4,c:DARK});
   for(const[a,c]of[[[-W-1,D+1],[W+1,D+1]],[[W+1,D+1],[W+1,-D-1]],[[W+1,-D-1],[-W-1,-D-1]],[[-W-1,-D-1],[-W-1,D+1]]])band(k,a,c,-1.7,1.3,.72);
-  floor(k,-W-1,-D-1,W+1,D+1,LOW,[],{at:[0,0]});
+  floor(k,-W-1.02,-D-1.02,W+1.02,D+1.02,LOW+.01,[],{at:[0,0]});
   // the landing in front, where the causeway arrives
   blk(k,34,3,10,0,-1.5,D+6,STONE,0,0,0,.2);blk(k,35,.5,10.8,0,-.27,D+6,PALE,0,0,0,.12,47);
   for(const s of[-1,1])for(const z of[27.5,32.5])blk(k,3,8,3,s*13,-6,z,DARK,0,0,0,.2);

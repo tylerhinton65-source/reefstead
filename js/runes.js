@@ -62,7 +62,7 @@ function middle(g){
   const y=g(0,0);
   // the altar: a round stone with the tree of the world
   turn(k,[[2.1,-.6],[2.1,.35],[2,.45],[1.7,.45],[1.7,.85],[1.6,.95],[0,.95]],0,y,0,ROCK,SMOOTH,seg(36));
-  put(k,sweep([[1.36,.955],[1.44,.99],[1.5,.955]],0,TAU,seg(36)),GOLD,GILT,0,y,0);
+  put(k,sweep([[1.5,.955],[1.44,.99],[1.36,.955]],0,TAU,seg(36)),GOLD,GILT,0,y,0);
   tip(k,0,y+.97,0,-PI/2,0,0,()=>{const L=(a,b,w)=>{const d=[b[0]-a[0],b[1]-a[1]];tip(k,(a[0]+b[0])/2,(a[1]+b[1])/2,0,0,0,-Math.atan2(d[0],d[1]),()=>put(k,hewn(w,Math.hypot(...d)+w*.5,.06,.01),INK,SMOOTH))};
     L([0,-.75],[0,.35],.13);for(const s of[-1,1]){L([0,.3],[s*.55,.85],.08);L([0,.05],[s*.85,.45],.08);L([0,-.7],[s*.55,-1.05],.08);L([0,-.55],[s*.9,-.72],.07);L([s*.55,.45],[s*.62,.05],.05)}});
   K.post(0,0,2.05,y-1,y+.95);
