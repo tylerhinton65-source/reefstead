@@ -196,6 +196,8 @@ function hudDraw(dt,t){
   for(const b of WARM.marks())marks.push([b.x,b.z,'#ffb14d',toFeet(Math.hypot(b.x-p.x,b.z-p.z)),0]);
   const sig=CHART.next();
   if(sig)marks.unshift([sig.x,sig.z,'#d9a6ff',toFeet(Math.hypot(sig.x-p.x,sig.z-p.z)),2]); // 2: stays on the strip, like home. First, so its distance is never left out
+  const old=SECRETS.lead();
+  if(old)marks.push([old.x,old.z,'#ffe3a1',toFeet(Math.hypot(old.x-p.x,old.z-p.z)),0]);
   const wp=WAYPOINTS.lead();
   for(const q of WAYPOINTS.L){
     const d=Math.hypot(q.x-p.x,q.z-p.z),m=[q.x,q.z,WAYPOINTS.COL,toFeet(d),q==wp?2:0];

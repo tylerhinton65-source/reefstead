@@ -12,7 +12,7 @@ const BUNDLE=(()=>{
 const SPARE=1.3,LOOK=30,HOT=6; // how much more than needed a crowd may hold, pictures between looks for new tiles, changes before a tile counts as moving
 const api={on:true,n:0,fills:0},view=new T.Frustum,both=new T.Matrix4,plain=T.Object3D.prototype.onBeforeRender;
 const ids=new WeakMap,tiles=new WeakMap,sets=new Map,gone=[],faint=[];
-let last=0,list=[],count=-1,wait=0,frame=0;
+let last=0,list=[],count=-1,wait=0,frame=0,sunny=null;
 const id=o=>ids.get(o)||(ids.set(o,++last),last);
 const still=o=>{
   const p=o.position,s=o.scale,q=o.quaternion;
@@ -27,7 +27,7 @@ function fits(o){
 }
 const keyOf=o=>[id(o.geometry),id(o.material),!!o.instanceColor,o.castShadow,o.receiveShadow,o.renderOrder,o.layers.mask].join();
 function enlist(){
-  for(const s of sets.values())s.all=0;
+  for(const s of sets.values())s.all=s.most=0;
   list=[];
   for(const o of scene.children){
     let t=tiles.get(o);
@@ -35,16 +35,22 @@ function enlist(){
     if(!o.isInstancedMesh||!fits(o))continue;
     const k=keyOf(o);
     if(!t||t.k!=k){
-      t={o,k,l:o.layers.mask,hot:t?t.hot:0,g:o.geometry,m:o.material,v:-1,at:0,d:0,s:null};
+      t={o,k,l:o.layers.mask,hot:t?t.hot:0,g:o.geometry,m:o.material,v:-1,at:0,s:null};
       tiles.set(o,t)
     }
     let s=sets.get(k);
-    if(!s)sets.set(k,s={k,all:0,im:null,room:0,held:new Map,total:0,now:[],need:0});
-    s.all++;
+    if(!s)sets.set(k,s={k,all:0,most:0,first:null,im:null,room:0,held:new Map,total:0,now:[],need:0});
+    if(!s.all++)s.first=t;
+    s.most+=o.instanceMatrix.count;
     t.s=s;
     list.push(t)
   }
-  for(const s of sets.values())if(s.all<2)drop(s);
+  /* Where two stones cut through each other at the same distance, the one drawn last wins. So the order has to stay what it was without this:
+     tiles in the order they were made, and the crowds made in that order too, right away and with room for all. Else those dots flicker. */
+  for(const s of sets.values()){
+    if(s.all<2)drop(s);
+    else if(s.room<s.most)make(s,s.first,s.most)
+  }
   list=list.filter(t=>t.s.all>1)
 }
 function drop(s){
@@ -89,12 +95,9 @@ function out(o){
     gone.push(o)
   }
 }
-const near=(p,q)=>p.d-q.d;
 function fill(s){
   const L=s.now;
-  if(s.room<s.need)make(s,L[0],Math.ceil(s.need*1.5)+8);
-  for(const t of L)t.d=t.o.boundingSphere.center.distanceToSquared(cam.position)-t.o.boundingSphere.radius**2;
-  L.sort(near); // the closest first, as the library would
+  if(s.room<s.need)make(s,L[0],Math.ceil(s.need*1.5)+8); // tiles grew since the last look
   const A=s.im.instanceMatrix,C=s.im.instanceColor;
   let n=0;
   s.held.clear();
@@ -193,7 +196,7 @@ const aside=THRIFT.aside,back=THRIFT.back;
 THRIFT.aside=()=>{
   aside();
   api.n=0;
-  if(!api.on||gl.shadowMap.needsUpdate)return; // tiles off the screen can still throw a shadow
+  if(!api.on)return;
   frame++;
   if(--wait<0||scene.children.length!=count){
     wait=LOOK;
@@ -202,6 +205,14 @@ THRIFT.aside=()=>{
   }
   cam.updateMatrixWorld();
   view.setFromProjectionMatrix(both.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+  // tiles off the screen can still throw a shadow, so when the shadows are drawn again those in the sun's view join in
+  const shade=gl.shadowMap.enabled&&gl.shadowMap.needsUpdate;
+  if(shade){
+    sun.updateMatrixWorld();
+    sun.target.updateMatrixWorld();
+    sun.shadow.updateMatrices(sun);
+    sunny=sun.shadow.getFrustum()
+  }
   for(const t of list){
     const o=t.o;
     if(!o.visible||o.parent!=scene)continue;
@@ -212,7 +223,7 @@ THRIFT.aside=()=>{
     }
     t.at=frame;
     if(!o.boundingSphere)o.computeBoundingSphere();
-    if(!o.count||!view.intersectsSphere(o.boundingSphere)){
+    if(!o.count||!view.intersectsSphere(o.boundingSphere)&&!(shade&&o.castShadow&&sunny.intersectsSphere(o.boundingSphere))){
       // off the screen: the library need not look at it at all
       if(!o.children.length)out(o);
       continue
@@ -228,7 +239,7 @@ THRIFT.aside=()=>{
   }
   for(const s of sets.values()){
     const L=s.now;
-    if(L.length>1){
+    if(L.length){
       let ok=s.im&&s.total<=s.need*SPARE;
       for(let i=0;ok&&i<L.length;i++)ok=s.held.get(L[i])===L[i].o.count;
       // one that was put away since, like the far version of something you came close to, may not stay in

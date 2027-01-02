@@ -548,6 +548,15 @@ goalminnow:[
 silkhome:[ // once, when you come near home with silk on you
   'Welcome back. Put that silk in a warehouse, and then we can build with it.'
 ],
+oldplace:[ // once at home, after Ada talked about them: the second goal of js/game/secrets.js
+  'Ada\'s right about those old places. They\'re all over the map, and most of them are hiding a plan for furniture. I\'ve marked one that\'s easy to reach. No rush, it isn\'t going anywhere.'
+],
+oldplacealone:[ // the same, in a game that is past Ada's word about them
+  'Those strange old places you keep passing? They\'re all over the map, and most of them are hiding a plan for furniture. I\'ve marked one that\'s easy to reach. Have a proper look around, and touch things.'
+],
+planfound:[ // the first one
+  'A furniture plan! Somebody hid that a very long time ago. There are more of them out there, and your journal keeps count.'
+],
 athome:[ // once, a few minutes after you come home from the second landmark
   'You know, you don\'t have to be out exploring all the time. We came here to build up a base too, and those wrecks aren\'t going anywhere.'
 ],
@@ -698,6 +707,7 @@ ada:{
   nextatlantis:'And we know where Atlantis is. It\'s real, and it\'s on your map. You quit your job for this. Go!',
   nextharbor:'Everyone who moved to Atlantis sailed from the same harbor. I\'ve put it on your map.',
   nextbabylon:'Here\'s an odd one. An old bill, for two hundred palm trees, shipped to a garden on a mountain. It\'s on your map.',
+  oldplaces:'And keep your eyes open on the way. There are old places all over this sea, small ones, and most of them are hiding plans for furniture. Nobody has sat in any of it for three thousand years.',
   nextend:'That was the last lost city we know of. So the next one is all yours to find.'
 },
 /* Barnaby washes what came up this morning on the same boat, and looks after Mudlark, the robot. One line each time you talk. One of Ada's two professors */
