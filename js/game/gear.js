@@ -28,6 +28,8 @@ const LIST=[
   // warm: how cold the water may be before you lose warmth (js/game/warm.js)
   {id:'suit1',n:'Wetsuit',craft:1,cost:[2,3,2],kelp:8,pic:'gsuit1',warm:1,txt:'Keeps you warm in cool water, like the tall kelp and the wreck in the blue. It helps in the evening near home, but not all night. Good down to 67°F.'},
   {id:'suit2',n:'Thick wetsuit',craft:1,cost:[8,20,10],kelp:12,pic:'gsuit2',warm:2,txt:'Quilted, with a hood. For the deepest and coldest places, and for swimming at night. Good down to 58°F.'},
+  // without it the Commuter only pulls you along (Tyler, Jan 2 2027: an upgrade after the carrier)
+  {id:'drill',n:'Mining head for the Commuter',cost:[12,6,10],pic:'gdrill',txt:'Your multitool clicks onto the nose of the Commuter, so you can gather while it pulls you along.'},
   // spare air (js/game/pony.js)
   {id:'pony',n:'Pony tank',craft:1,cost:[5,0,4],pic:'gpony',txt:'A small spare tank for your back: 90 more seconds of air when you need them. It fills up again at home.'},
   {id:'pony2',n:'Second pony tank',craft:1,cost:[9,0,8],pic:'gpony',txt:'Another 90 seconds, for long days in big wrecks.'},
@@ -50,6 +52,14 @@ const show=(w,mk)=>({w:.7,d:.7,h:.6,mk});
 ITEMS.gfins={n:'Swim fins',...show(.7,GEARKIT.fins)};
 ITEMS.gtank={n:'Bigger tank',...show(.7,GEARKIT.tank)};
 ITEMS.glight={n:'Flashlight',...show(.7,GEARKIT.light)};
+ITEMS.gdrill={n:'Mining head for the Commuter',...show(.7,k=>{
+  const o=k.o;
+  k.o=o.clone().multiply(k.m(0,.3,0,0,.9,0,1.05,1.05,1.05));
+  scootBody(k);
+  k.o=k.o.clone().multiply(k.m(0,.2,.2)); // where needs.js puts it
+  for(const p of['body','nozzle','spin'])GEARKIT.PART[p](k);
+  k.o=o
+})};
 ITEMS.greb={n:'Rebreather',...show(.7,k=>{
   k.rb(.46,.36,.2,.07,0,.25,0,PALE,0,0,21);
   for(const s of[-1,1]){
@@ -71,7 +81,10 @@ const lack=id=>{
 const RUNS=['oxygen','filter'],LATE=['tank','camp'];
 // with the survival rules each thing opens when the tutorial gets there, the fins and the first wetsuit together
 const STEP={fins:'fins',suit1:'fins',light:'light',camp:'light',pony:'signal'};
-const waits=id=>STEP[id]&&GUIDE.later(STEP[id])||(id=='builder'&&GUIDE.digging.length?`Gather 10 of each first. Still to go: ${GUIDE.digging.join(', ')}`:id=='pony2'?!S.made.has('pony')?'Make the first one before this one':G.dev||TECH.opened('galleon')?'':'The plans for a double holder are in an old ship, not far from home':id=='suit2'?G.dev||TECH.opened('wreck')?'':'The plans are in an old wreck, somewhere in cold water':!LATE.includes(id)||!fresh()||G.dev||G.fh>1||GUIDE.wants(id)||LOOT.made.has('scooter')||
+const DRILL=()=>G.dev?'':!TECH.opened('wreck')?'The plans are in an old wreck, somewhere in cold water':hasScooter()?'':'Make the Commuter first';
+// can what is in your hand gather ore? The Commuter only with its mining head
+const digs=()=>!G.story||G.dev||S.made.has('drill')||!scooterOut();
+const waits=id=>id=='drill'?DRILL():STEP[id]&&GUIDE.later(STEP[id])||(id=='builder'&&GUIDE.digging.length?`Gather 10 of each first. Still to go: ${GUIDE.digging.join(', ')}`:id=='pony2'?!S.made.has('pony')?'Make the first one before this one':G.dev||TECH.opened('galleon')?'':'The plans for a double holder are in an old ship, not far from home':id=='suit2'?G.dev||TECH.opened('wreck')?'':'The plans are in an old wreck, somewhere in cold water':!LATE.includes(id)||!fresh()||G.dev||G.fh>1||GUIDE.wants(id)||LOOT.made.has('scooter')||
   RUNS.every(t=>base.it.some(q=>q.t==t||t=='filter'&&WATER.is(q)))&&base.it.some(q=>ITEMS[q.t].grow)?'':'Get your base going first: air, water and a farm');
 const list=L=>L.map(([v,k])=>`${v} more ${k}`).join(', ').replace(/, (?=[^,]*$)/,' and ');
 function make(id){
@@ -319,6 +332,6 @@ function loadG(s){
   if(plants)for(const o of plants)o.back=0;
   box.hidden=true
 }
-return{inBase,benchAt,waits,LIST,BASICS,L:LIST.map(q=>({id:q.id,n:q.n})),KELP,S,has,make,warm,lack,list,add,firstAir,lamp,nearKelp,row,worn,no,lists,step,toggle,load:loadG,dump:dumpG,
+return{inBase,benchAt,waits,LIST,BASICS,L:LIST.map(q=>({id:q.id,n:q.n})),KELP,S,has,digs,make,warm,lack,list,add,firstAir,lamp,nearKelp,row,worn,no,lists,step,toggle,load:loadG,dump:dumpG,
   get open(){return open()},get shown(){return!box.hidden}}
 })();

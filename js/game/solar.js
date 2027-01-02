@@ -2,7 +2,8 @@
    SOLAR.step(dt)       turns every solar panel on the sea floor (models js/solar.js), moves the sun you see from under water
    SOLAR.hold(h)        the one in your hand
    Water bends light, so from below the sun never stands lower than about 45 degrees: it crosses a round window over your head. The panels
-   face the sun as you see it there. At night, and while a storm blows, they lie flat. One that the current broke hangs its head.
+   follow it on one axis only, like the ones on a roof (Tyler, Jan 2 2027): they tip from side to side round their spine, and its ends stay
+   level. At night, and while a storm blows, they lie flat. One that the current broke hangs its head.
    Films keep the sun where it always was, so a shot taken again looks the same. A shot that wants it to move sets SOLAR.moves=true, and
    false again after. */
 const SOLAR=(()=>{
@@ -23,7 +24,9 @@ function sky(){
 function aim(b){
   if(b&&TROUBLE.broken(b))return to.set(.72,.6,.35).normalize();
   const up=clamp(day*3,0,1)*(1-WEATHER.k);
-  return to.copy(UP).lerp(sunAt,ss(0,1,up)).normalize()
+  to.copy(UP).lerp(sunAt,ss(0,1,up));
+  to.z=0; // the spine lies along z and never tips
+  return to.normalize()
 }
 function face(g,b,k){
   const head=g.userData.an[0][0];
@@ -67,5 +70,5 @@ function step(dt){
 }
 const api={step,hold:h=>face(h.g,null,1),moves:false,
   // for its picture in the build menu: turned to you
-  pose(g,t){if(!SOLARKIT.floats&&SOLARKIT.SHAPE[t])g.userData.an[0][0].rotation.set(.75,0,0)},get sun(){return sunAt}};
+  pose(g,t){if(!SOLARKIT.floats&&SOLARKIT.SHAPE[t])g.userData.an[0][0].rotation.set(.75,PI/2,0)},get sun(){return sunAt}};
 return api})();
