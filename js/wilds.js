@@ -375,17 +375,58 @@ function dig(ms){
 }
 const geoOf=id=>{if(!GEO[id]){const k=new X.Kit;(B[id]||PLACES.species[id]).mk(k,X_small);GEO[id]=CLIFFS.B[id]||id=='rock'||id=='slab'?X.weld(k.geo()):k.geo();GEO[id].computeBoundingSphere()}return GEO[id]},matOf=id=>{if(B[id]&&B[id].mat)return B[id].mat;const w=(B[id]||PLACES.species[id]).sway||0;return MAT[w]||(MAT[w]=X.wet(X.std({side:T.DoubleSide,envMapIntensity:.35}),w?{sway:w,wild:1}:{wild:1}))};
 const O=new T.Object3D;
-// Far squares of ground are drawn with fewer corners, which cuts the tops off peaks. sink() says how far below the real
-// ground the one you see is at a spot, so rocks and plants can settle on it instead of hanging in the water
-function sink(x,z){
-  const c=chunks.get(Math.floor(x/CH)+','+Math.floor(z/CH)),g=c&&c.now;
-  if(!g)return 0;
-  const p=g.geometry.attributes.position.array,n=g.userData.n,u=(x/CH-Math.floor(x/CH))*n,v=(z/CH-Math.floor(z/CH))*n,i=Math.floor(u),j=Math.floor(v),f=u-i,h=v-j;
-  const q=j*(n+1)+i,y=(p[q*3+1]*(1-f)+p[q*3+4]*f)*(1-h)+(p[(q+n+1)*3+1]*(1-f)+p[(q+n+2)*3+1]*f)*h;
-  return Math.max(0,hAt(x,z)-y-.12)
+// Ground is drawn with fewer corners than it really has, which cuts the tops off peaks and sharp crests, most of all far away.
+// drawnAt is the height you see: inside one square it is one of two flat triangles, split the same way as in ground()
+const facet=(a,b,c,d,f,h)=>Math.abs(a-d)<Math.abs(b-c)?h>f?a+(c-a)*h+(d-c)*f:a+(b-a)*f+(d-b)*h:f+h<1?a+(b-a)*f+(c-a)*h:d+(c-d)*(1-f)+(b-d)*(1-h);
+function drawnAt(x,z){
+  const I=Math.floor(x/CH),J=Math.floor(z/CH);
+  if(I>=-2&&I<2&&J>=-2&&J<2){
+    const{n,d}=X.ground2,u=(x/320+.5)*(n-1),v=(z/320+.5)*(n-1),i=Math.min(n-2,Math.floor(u)),j=Math.min(n-2,Math.floor(v)),q=(j*n+i)*2;
+    return facet(d[q],d[q+2],d[q+2*n],d[q+2*n+2],u-i,v-j)
+  }
+  const c=chunks.get(I+','+J),g=c&&c.now;
+  if(!g)return null;
+  const p=g.geometry.attributes.position.array,n=g.userData.n,u=(x/CH-I)*n,v=(z/CH-J)*n,i=Math.floor(u),j=Math.floor(v),q=(j*(n+1)+i)*3,w=3*(n+1);
+  return facet(p[q+1],p[q+4],p[q+w+1],p[q+w+4],u-i,v-j)
+}
+// how far something has to go down to stand on the ground you see. r is how wide it is: on a crest both its sides would hang over,
+// so it goes in deeper there
+function sink(x,z,r=0){
+  const y=drawnAt(x,z);
+  if(y==null)return 0;
+  let over=0;
+  if(r)for(const[a,b]of[[r,0],[0,r],[r*.7,r*.7],[r*.7,-r*.7]]){
+    const p=drawnAt(x+a,z+b),q=drawnAt(x-a,z-b);
+    if(p!=null&&q!=null)over=Math.max(over,y-(p+q)/2)
+  }
+  return Math.max(0,hAt(x,z)-y-.12)+Math.min(Math.max(0,over-.05),r)
+}
+// Supplies lie where the ground is firm: never on a crest, a tip or a rim, where they stick out over the drop (Tyler, Jan 2 2027)
+function firm(x,z){
+  const y=hAt(x,z),R=1.7;
+  for(const[a,b]of[[R,0],[0,R],[R*.7,R*.7],[R*.7,-R*.7]]){
+    const p=y-hAt(x+a,z+b),q=y-hAt(x-a,z-b);
+    if(p+q>.9||Math.max(p,q)>1.9||Math.min(p,q)<-1.9)return false
+  }
+  return true
+}
+// one that lies badly rolls down to the first good spot. False when there is none
+function rollDown(o,ok=()=>true){
+  let{x,z}=o;
+  for(let i=0;i<24;i++){
+    if(firm(x,z)&&(!i||ok(x,z))){
+      if(i){o.x=x;o.z=z;o.y=hAt(x,z)}
+      return true
+    }
+    const gx=hAt(x+1,z)-hAt(x-1,z),gz=hAt(x,z+1)-hAt(x,z-1),l=Math.hypot(gx,gz);
+    x-=l>.05?gx/l:S(o.r);
+    z-=l>.05?gz/l:C(o.r)
+  }
+  return false
 }
 // ground square i,j now shows another version of itself: settle the four plant squares on it again
 function settle(i,j){
+  oreDirty=true;
   for(let a=0;a<2;a++)for(let b=0;b<2;b++){
     const c=cells.get((i*2+a)+','+(j*2+b));
     if(!c||!c.on)continue;
@@ -399,7 +440,7 @@ function place(L){
   const m=L.im;
   L.a.forEach((o,i)=>{
     const off=!!o.hid||!o.free&&X.taken(o.x,o.z,o.b)||ANEMONES.near(o.x,o.z,o.b); // free: it may stand where the city will rise (js/game/veil.js)
-    o.low=sink(o.x,o.z);
+    o.low=sink(o.x,o.z,L.pool?0:Math.min(1.2,.35*o.s));
     O.position.set(o.x,o.y-o.low,o.z);
     if(o.q)O.quaternion.copy(o.q);
     else O.rotation.set(o.rx||0,o.r,o.rz||0);
@@ -443,7 +484,7 @@ function cell(i,j){const c={i,j,x:(i+.5)*CELL,z:(j+.5)*CELL,big:[],small:[],rock
     for(const kd in G){const g=geoOf(kd),a=G[kd],m=new T.InstancedMesh(g,matOf(kd),a.length);a.forEach((o,n)=>m.setColorAt(n,tmp.set(o.c).offsetHSL((rn()-.5)*.04,0,(rn()-.5)*.1)));const L={im:m,a,kd};m.userData.kd=kd;place(L);m.computeBoundingSphere();m.receiveShadow=true;m.castShadow=list=='big'&&!X_small;c[list].push(L);X.scene.add(m);if((kd=='lumen'||kd=='gkelp')&&!X_small)closeup(c,m,a,kd+'fine')}};
   c.make=()=>{sd=0;c.rocks=[];put('big');sd=20000;cliff(c,rn);api.dress&&api.dress(c);c.on=true};c.grow=()=>{sd=5000;put('small');c.fine=true;cups(c)};
   // ore
-  const d=Math.hypot(c.x,c.z);if(d>122&&d<EDGE-14){sd=9000;const k=top(w),n=1+(rn()<.62)+(rn()<.3);for(let q=0;q<n;q++){const x=(i+.1+.8*rn())*CELL,z=(j+.1+.8*rn())*CELL,y=hAt(x,z);if(Math.abs(hAt(x+1,z)-y)+Math.abs(hAt(x,z+1)-y)>1.4||Math.hypot(x,z)<118||DEPOSITS.at(x,z,2)||FLATS.lava(x,z)<1.5||api.stony&&api.stony(x,z))continue;const P=ORES[R[k].id],o={k:P[rn()*P.length|0],x,z,y,s:.85+rn()*.75,r:rn()*TAU,hp:3,back:0,on:false,wild:1};if(o.k=='copper'&&hs(z*9,x*9,78)<.1)continue;c.ore.push(o);X.ores.L.push(o)}
+  const d=Math.hypot(c.x,c.z);if(d>122&&d<EDGE-14){sd=9000;const dry=(x,z)=>Math.floor(x/CELL)==i&&Math.floor(z/CELL)==j&&Math.hypot(x,z)>118&&!DEPOSITS.at(x,z,2)&&FLATS.lava(x,z)>1.5&&!(api.stony&&api.stony(x,z))&&!c.ore.some(p=>Math.hypot(p.x-x,p.z-z)<3);const k=top(w),n=1+(rn()<.62)+(rn()<.3);for(let q=0;q<n;q++){const x=(i+.1+.8*rn())*CELL,z=(j+.1+.8*rn())*CELL,y=hAt(x,z);if(Math.abs(hAt(x+1,z)-y)+Math.abs(hAt(x,z+1)-y)>1.4||Math.hypot(x,z)<118||DEPOSITS.at(x,z,2)||FLATS.lava(x,z)<1.5||api.stony&&api.stony(x,z))continue;const P=ORES[R[k].id],o={k:P[rn()*P.length|0],x,z,y,s:.85+rn()*.75,r:rn()*TAU,hp:3,back:0,on:false,wild:1};if(o.k=='copper'&&hs(z*9,x*9,78)<.1||!rollDown(o,dry))continue;c.ore.push(o);X.ores.L.push(o)}
     // a second heap a few steps from most heaps of sand, and from one in five rocks of iron (Tyler, Dec 31 2026: twice the sand, then a tenth
     // less of it and a fifth more iron; copper went down by a tenth, above)
     for(const o of c.ore.filter(o=>hs(o.z*9,o.x*9,77)<(o.k=='sand'?.8:o.k=='iron'?.2:0)))for(let q=0;q<8;q++){
@@ -451,6 +492,7 @@ function cell(i,j){const c={i,j,x:(i+.5)*CELL,z:(j+.5)*CELL,big:[],small:[],rock
       if(Math.floor(x/CELL)!=i||Math.floor(z/CELL)!=j||Math.abs(hAt(x+1,z)-y)+Math.abs(hAt(x,z+1)-y)>1.4||Math.hypot(x,z)<118)continue;
       if(DEPOSITS.at(x,z,2)||FLATS.lava(x,z)<1.5||api.stony&&api.stony(x,z)||c.ore.some(p=>Math.hypot(p.x-x,p.z-z)<4))continue;
       const e={k:o.k,x,z,y,s:.85+hs(o.x*9,q,7)*.75,r:a,hp:3,back:0,on:false,wild:1};
+      if(!firm(x,z))continue;
       c.ore.push(e);
       X.ores.L.push(e);
       break
@@ -543,7 +585,7 @@ const drop=(c,l)=>{for(const L of c[l]){X.scene.remove(L.im);L.im.dispose()}c[l]
 /* ore models near the player */
 const OG={},OM={};let oreDirty=true;
 function drawOre(px,pz){const st=X.story();for(const k of['iron','sand','copper','glass']){if(!OM[k]){const q=new X.Kit;MODELS.ORE[k](q,false);const n=k=='sand'?90:48,im=new T.InstancedMesh(q.geo(),X.mRock,n);im.frustumCulled=false;im.receiveShadow=true;X.scene.add(im);const h=new T.Points(X.haloGeo(Array.from({length:n},()=>[0,-900,0,X.RCOL[k],2.6])),X.mHalo);h.frustumCulled=false;X.scene.add(h);OM[k]={im,h,n}}const M=OM[k];let i=0;const pos=M.h.geometry.attributes.position;
-    if(st)for(const c of cells.values()){if(Math.hypot(c.x-px,c.z-pz)>105){for(const o of c.ore)if(o.k==k)o.on=false;continue}for(const o of c.ore){if(o.k!=k)continue;o.on=o.hp>0&&i<M.n&&!X.taken(o.x,o.z,1)&&!PAINTED.solid(o.x,o.y+.6,o.z);if(!o.on)continue;O.position.set(o.x,o.y-.08,o.z);O.rotation.set(0,o.r,0);O.scale.setScalar(o.s*(MODELS.ORESIZE[k]||1)*(.55+.15*o.hp));O.updateMatrix();M.im.setMatrixAt(i,O.matrix);pos.setXYZ(i,o.x,o.y+.7*o.s,o.z);i++}}
+    if(st)for(const c of cells.values()){if(Math.hypot(c.x-px,c.z-pz)>105){for(const o of c.ore)if(o.k==k)o.on=false;continue}for(const o of c.ore){if(o.k!=k)continue;o.on=o.hp>0&&i<M.n&&!X.taken(o.x,o.z,1)&&!PAINTED.solid(o.x,o.y+.6,o.z);if(!o.on)continue;const low=sink(o.x,o.z,.5*o.s);O.position.set(o.x,o.y-.08-low,o.z);O.rotation.set(0,o.r,0);O.scale.setScalar(o.s*(MODELS.ORESIZE[k]||1)*(.55+.15*o.hp));O.updateMatrix();M.im.setMatrixAt(i,O.matrix);pos.setXYZ(i,o.x,o.y+.7*o.s-low,o.z);i++}}
     for(let q=i;q<M.n;q++)pos.setY(q,-900);pos.needsUpdate=true;M.im.count=i;M.im.instanceMatrix.needsUpdate=true;M.im.visible=M.h.visible=i>0}oreDirty=false}
 /* ---------- grass that follows you: a small height picture, redrawn a few rows at a time ---------- */
 // heaps of sand lie in an open patch, so they can be seen
@@ -742,6 +784,6 @@ api.knows=(x,z)=>shown(Math.floor(x/CELL)+','+Math.floor(z/CELL));
 api.sandy=(x,z)=>weigh(x,z)[0];
 // how high up on a dune this is, 0 to 1. 0 in the valleys and everywhere else
 api.dune=(x,z)=>{const k=duny(x,z,weigh(x,z));return k?k*DUNES.lip(x,z):0};
-api.kit={B,GEO,CELL,hs,place,geoOf,matOf,paint};
+api.kit={firm,rollDown,sink,drawnAt,B,GEO,CELL,hs,place,geoOf,matOf,paint};
 api.CORE=CORE;api.stats=()=>({chunks:chunks.size,cells:cells.size});
 return api})();

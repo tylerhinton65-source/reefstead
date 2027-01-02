@@ -35,9 +35,9 @@ const footage=(m,step)=>{
   return(Math.round(n/by)*by).toLocaleString('en-US')
 };
 const toFeet=(m,step)=>footage(m,step)+' ft';
-/* The depth you read, for a height in the world. The sea over you looks much closer than it is, so near the surface the number runs behind
-   (Tyler, Jan 1 2027: "30 ft down is right by the surface"). 30 ft reads 14, and from 100 ft down it is exact. Only words: rules use 62-y */
-const depthText=y=>{
-  const d=Math.max(0,62-y);
-  return toFeet(d*(1-.75*Math.exp(-d*d/225)),1)
-};
+/* The depth you read, for a height in the world. It is made to feel right to a diver and is not the real one (Tyler, Jan 2 2027: "when i was a
+   diver max we would go is like 60 feet, i think 120 or 160 is the most you can go right?"). The sand round the carrier reads 130 at its
+   deepest, the home reef about 110, Atlantis 165, and the very bottom of the sea just under 200. 30 ft under the surface reads 12, because
+   there the surface looks so close (Jan 1). Only words: every rule uses 62-y */
+const depthFeet=m=>Math.round(210*(1-Math.exp(-((Math.max(0,m)/72.9)**1.35))));
+const depthText=y=>depthFeet(62-y)+' ft';

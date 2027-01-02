@@ -1,4 +1,6 @@
 /* ---------- Leaks and bulkhead doors: now and then the sea finds a way in ----------
+   NO LONGER HAPPENS (Tyler, Jan 1 2027: "we should remove all the events like that", about chores the sea gives you).
+   TUNE.leaks brings it back, with the door in the build menu. A save with a leak is dry again, and doors already built stay, open.
    Survival only, and never in dev mode. Rare and kind: nobody gets hurt and nothing is ever lost.
    1. Warning: a seam in a wall creaks and drips for TUNE.warn seconds. Tighten it in time and nothing happens at all.
    2. Leak: water comes in, up to your thighs and no higher. It runs on through open doorways and down stairs. A room with
@@ -9,6 +11,7 @@
    The door is an ordinary item (ITEMS.bulkhead, in base.it), so it can be moved, taken apart and saved like furniture. */
 const LEAKS=(()=>{
 const TUNE={
+  leaks:false,
   rooms:4,            // no leaks in a smaller base than this
   first:900,          // seconds of play before the first one
   every:[1500,2700],  // and between them
@@ -57,7 +60,7 @@ ITEMS.bulkhead={n:'Bulkhead door',w:2.4,d:.3,h:2.5,flat:1,gate:1,mk(k){
   o.scale.y=.03+o.userData.y*.97
 }}]};
 COST.bulkhead=[5,0,1];
-TABS.join.push('bulkhead'); // last: next to the hatch it was taken for the way in (Tyler, Dec 28 2026)
+if(TUNE.leaks)TABS.join.push('bulkhead'); // last: next to the hatch it was taken for the way in (Tyler, Dec 28 2026)
 const gates=()=>base.it.filter(q=>q.t=='bulkhead');
 const spot=(x,y,z)=>Math.round(x*4)+','+Math.round(y*4)+','+Math.round(z*4);
 // every open doorway: the piece, its square and side, and where it is
@@ -89,7 +92,7 @@ function tidy(){
   for(const o of doorways())S.add(spot(o.x,o.y,o.z));
   for(const q of gates())if(!S.has(spot(q.x,q.y,q.z))){dropItem(q);refund(q.t);resHud()}
 }
-const itemText=()=>busy()?'Shut, to keep the water out. It slides open when you walk up to it.':'Shuts by itself when there is a leak, so only one part of your base gets wet.';
+const itemText=()=>busy()?'Shut, to keep the water out. It slides open when you walk up to it.':TUNE.leaks?'Shuts by itself when there is a leak, so only one part of your base gets wet.':'A sturdy frame with a shutter rolled up in it. Just for looks.';
 
 /* ---- the water you see ---- */
 const mWater=new T.ShaderMaterial({
@@ -408,6 +411,7 @@ function load(s){
   const q=s.lk;
   if(!q)return;
   next=q.n??TUNE.first;
+  if(!TUNE.leaks)return;
   for(const[i,v]of q.w||[])if(base.m[i])W.set(base.m[i],{v,g:null,j:''});
   if(q.l&&base.m[q.l[0]]){
     const[a,i,k,d,on,t]=q.l,m=base.m[a];

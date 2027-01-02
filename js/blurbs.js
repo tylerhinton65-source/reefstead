@@ -76,7 +76,7 @@ pylon:'Carries power to rooms and mines too far away for your own cables.',
 // air, water and food
 heater:'Keeps about five rooms warm. It needs power, also at night.',
 heatbig:'Keeps 20 rooms warm, for a base that has grown big.',
-aid:'Patches you up for free, and turns kelp into bandages to take along.',
+aid:'Patches you up for free, and turns kelp into first aid kits to take along.',
 oxygen:'Makes air for the people in your base. Bigger crews need more than one.',
 filter:'Turns the sea into drinking water. Fill your bottles here. Plants grow faster with one too.',
 farmdome:'A greenhouse for the plots you grow food in. Four quarter plots click into place round the middle.',
