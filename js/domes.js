@@ -90,7 +90,7 @@ function porch(k,Q,o){
       wall0=(x,y,dep)=>Math.sqrt(Math.max(.01,wide(y,dep)**2-(o.x+x)**2));
     k.indoor=false;
     // both stop where the slab begins: two surfaces in one place flicker
-    const tube=(O,L,dep,c,kind,flip)=>sheet(k,(t,j)=>{const[x,y]=ringAt(O,t),E=Z-.1,z=Math.min(E-.02,wall0(x,Math.max(y,-.3),dep));return[x,y,z+(E-z)*j]},[0,.5,1].map(j=>L.map(t=>[t,j])),c,kind,flip);
+    const tube=(O,L,dep,c,kind,flip)=>sheet(k,(t,j)=>{const q=ringAt(O,t),x=q[0],y=flip?q[1]:Math.max(q[1],-.04),E=Z-.1,z=Math.min(E-.02,wall0(x,Math.max(y,-.3),dep));return[x,y,z+(E-z)*j]},[0,.5,1].map(j=>L.map(t=>[t,j])),c,kind,flip);
     tube(OUTR,B,.12,HUL,0,true);
     k.indoor=true;
     tube(IN,A,.24,'#eef2f0',15,false);
