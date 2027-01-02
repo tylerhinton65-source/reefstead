@@ -2079,6 +2079,7 @@ want(!INV.slots.includes('seeds')&&!INV.THINGS.seeds,'seeds are still carried: '
   await run('all joins',`const wrong=[],want=(q,t)=>q||wrong.push(t),load=(t,y0)=>{F.load({v:1,story:1,ox:1,kit:1,dm:1,time:.5,best:0,b:[['pod',60,60,.7,0]],l:[],told:1,res:{iron:999,sand:999,copper:999},base:{m:t?[[t,-6,4,0,y0,0,{}]]:[],f:[],it:[]},pw:{v:1}});D.in&&F.podOut();D.on=true};
     const all=Object.keys(PIECES).filter(t=>!PIECES[t].part&&t!='found');let n=0;
     for(const t of all){
+      // a sub dock has its gate and its own small door on one side, so a hatch goes on the other three
       load();const f=F.fitStruct(t,-6,4,0,0);if(f.bad){wrong.push(t+' does not stand: '+f.bad);continue}
       load(t,f.y0);const w=PIECES[t].w,d=PIECES[t].d,X=-30+(w-1)*2.5,Z=20+(d-1)*2.5;
       for(const q of['hall','hatch']){
@@ -2088,7 +2089,7 @@ want(!INV.slots.includes('seeds')&&!INV.THINGS.seeds,'seeds are still carried: '
           D.dry=false;D.p.set(x,y,z);cam.position.copy(D.p);cam.rotation.set(Math.atan2(f.y0+1.6-y,R),A,0,'YXZ');cam.updateMatrixWorld();cam.getWorldDirection(fw);
           F.aimPart();if(!F.bp.bad&&(q=='hatch'||F.bp.joins))ok++
         }
-        cancel();n+=ok;want(ok>=(q=='hall'?6:/hall|turn|ramp|bridge/.test(t)?1:ROUND.soft(base.m[0])&&w>2?4:6),q+' on '+t+': '+ok+' of 8')
+        cancel();n+=ok;want(ok>=(q=='hall'?6:t=='quay'?5:/hall|turn|ramp|bridge/.test(t)?1:ROUND.soft(base.m[0])&&w>2?4:6),q+' on '+t+': '+ok+' of 8')
       }
     }
     load('domeS',F.H(-30,20)+2);D.p.set(-30,F.H(-30,20)+4,29);D.yaw=0;D.pit=-.1;D.v.set(0,0,0);TOOLBAR.use('build');F.beginPart('domeS');go(.2);
