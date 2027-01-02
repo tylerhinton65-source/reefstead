@@ -1,5 +1,5 @@
 // The Wild Below, the desktop shell: gets the newest game from GitHub, then opens it in its own window. Works offline with the last version.
-const {app,BrowserWindow,Menu,ipcMain,session}=require('electron'),path=require('path'),fs=require('fs'),{update,current}=require('./update');
+const {app,BrowserWindow,Menu,ipcMain,session,clipboard,nativeImage,shell}=require('electron'),path=require('path'),fs=require('fs'),{update,current}=require('./update');
 app.commandLine.appendSwitch('force_high_performance_gpu');
 app.commandLine.appendSwitch('disable-gpu-watchdog'); // building the first view can take a while; without this Windows may restart the graphics
 app.commandLine.appendSwitch('autoplay-policy','no-user-gesture-required');
@@ -87,6 +87,21 @@ app.whenReady().then(()=>{
   win.webContents.on('before-input-event',(e,i)=>{if(i.type!=='keyDown')return;if(i.key==='F11'||i.alt&&i.key==='Enter'){full();e.preventDefault()}if(i.key==='F5'){e.preventDefault();play()}if(i.key==='F12')win.webContents.toggleDevTools()});
   win.webContents.on('console-message',e=>{if(e.level==='error')log(e.message+' '+e.sourceId+':'+e.lineNumber)});
   win.webContents.on('render-process-gone',(e,d)=>{log('stopped: '+d.reason);if(d.reason!=='clean-exit')win.reload()});
+  // Bug pictures (F2, js/game/report.js): the whole window as it is, kept in one folder beside the app, and copied for pasting
+  const pics=()=>{
+    for(const d of[path.dirname(app.getPath('exe')),app.getPath('userData')])try{const f=path.join(d,'Bug pictures');fs.mkdirSync(f,{recursive:true});fs.accessSync(f,fs.constants.W_OK);return f}catch(e){}
+    throw Error('no folder for bug pictures')
+  };
+  ipcMain.handle('snap',async()=>(await win.webContents.capturePage()).toJPEG(92));
+  ipcMain.handle('keep',(e,name,bytes)=>{
+    const file=path.basename(String(name)).replace(/[^\w .()-]/g,'');
+    if(!/\.jpg$/.test(file)||bytes.length>2e7)throw Error('not a bug picture');
+    const b=Buffer.from(bytes);
+    fs.writeFileSync(path.join(pics(),file),b);
+    try{clipboard.writeImage(nativeImage.createFromBuffer(b))}catch(e){log('clipboard: '+e.message)}
+    return true
+  });
+  ipcMain.on('pics',()=>{try{shell.openPath(pics())}catch(e){log(e.message)}});
   ipcMain.on('full',full);ipcMain.on('update',play);ipcMain.on('discord',(e,q)=>discord&&discord.show(q));ipcMain.on('quit',()=>{session.defaultSession.flushStorageData();app.quit();stop()}); // see stop()
   play();
 });
