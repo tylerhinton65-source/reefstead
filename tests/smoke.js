@@ -1473,6 +1473,19 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const old=(r,it)=>{F.load({v:1,story:1,ox:1,kit:1,time:.5,best:0,b:[['pod',0,0,.7,0],['turbine',-46,-2,0,0]],l:[],told:1,res:{iron:99,sand:99,copper:99},base:{m:[['roomS',-6,2,0,A,0,{}],['roomS',12,12,0,B,0,{}]],f:[],it,food:0},pw:{v:2,r}});go(1);return F.base.m},far=[out('pylon',10,38)];
     m=old(1,far);want(m[0].pg!=m[1].pg,'a new pylon reaches 40 m');m=old(0,far);want(m[0].pg==m[1].pg&&m[1].pg.on,'an old base lost its power');const d=JSON.parse(JSON.stringify(F.dump()));want(d.pw.r&&d.pw.w,'the old reach is not saved');F.load(d);go(1);want(F.base.m[0].pg==F.base.m[1].pg&&F.base.m[1].pg.on,'an old base lost its power the second time');
     return{c,fail:wrong.join(', ')}`);
+  // from inside every dome you can walk up to a hatch in any side and use it
+  await run('dome hatches inside',`const bad=[],DX=[0,1,0,-1],DZ=[1,0,-1,0];
+    for(const t of['domeS','domeM','domeC','domeL','canteenC']){
+      const w=ROOMS.PIECES[t].w,i=-7,k=4,c=w>>1,X=(i+(w-1)/2)*5,Z=(k+(w-1)/2)*5;let y=-99;for(let a=-9;a<10;a+=3)for(let b=-9;b<10;b+=3)y=Math.max(y,F.H(X+a,Z+b)+.6);
+      for(let d=0;d<4;d++){
+        const hi=i+(d==1?w-1:d==3?0:w==2?d/2:c),hk=k+(d==0?w-1:d==2?0:w==2?(d-1)/2:c);
+        F.load({v:1,story:1,ox:1,kit:1,dm:1,time:.5,best:0,b:[['pod',60,60,.7,0]],l:[],told:1,base:{m:[[t,i,k,0,y,0,{[hi+','+hk+','+d]:'hatch'}]],f:[],it:[]},pw:{v:2}});F.podOut();D.on=true;D.dry=true;D.feet=y;D.v.set(0,0,0);
+        let far=0;const x=hi*5,z=hk*5;for(let r=-2;r<2.4;r+=.1)if(F.canStand(x+DX[d]*r,z+DZ[d]*r,y))far=r;
+        D.p.set(x+DX[d]*far,y+1.62,z+DZ[d]*far);D.yaw=Math.atan2(-DX[d],-DZ[d]);D.pit=-.1;go(.5);const L=D.look;
+        if(!L||L.e!='hatch'||L.d!=d)bad.push(t+' side '+d+' from '+far.toFixed(1)+' yaw '+D.yaw.toFixed(1)+' d'+(L&&L.d)+': '+(L&&(L.e||Object.keys(L))))
+      }
+    }
+    return{fail:bad.join(', ')}`);
   // a mine without power blinks red until it gets power
   await run('mine without power',`const wrong=[],want=(ok,t)=>ok||wrong.push(t),q=DEPOSITS.L[0].spots[0],put=t=>{F.load({v:1,story:1,ox:1,kit:1,time:.5,best:0,b:[['pod',0,0,.7,0],['mine',q.x,q.z,0,0],...t],l:[],told:1,res:{iron:99,sand:99,copper:99},pw:{v:2,r:1}});F.podOut();D.p.set(q.x+12,F.H(q.x,q.z)+5,q.z);go(1.2);return document.getElementById('under').textContent};
     let s=put([]);want(MINELIGHT.dark().length==1,'no warning light');want(/mine has no power/.test(s),'no line: '+s);F.draw();s=put([['turbine',q.x-14,q.z,0,0]]);want(!MINELIGHT.dark().length&&!/mine has/.test(s),'it warns with power');return{fail:wrong.join(', ')}`);
@@ -2427,8 +2440,14 @@ want(!INV.slots.includes('seeds')&&!INV.THINGS.seeds,'seeds are still carried: '
     key('KeyZ',{ctrlKey:true});want(P().links.length==n-1,'undo did nothing');key('KeyY',{ctrlKey:true});want(P().links.length==n,'redo did nothing');X.move(['oxygen'],'atlantis');want(X.checks().length==1,'no warning without oxygen');
     X.choose(['round','tvt']);X.place('harbor');want(at('round')=='harbor'&&at('tvt')=='harbor'&&!X.sel.size,'the picked ones did not go into the box');const t=X.words(),was=JSON.stringify(P());X.move(['domeM'],'shelf');X.read(t);want(JSON.stringify(P())==was,'the file came back different');X.read('hello');X.read('{"v":1,"layers":[]}');want(JSON.stringify(P())==was,'a wrong file changed the tree');
     X.close();want(SAVES.paused(),'the pause menu is gone');X.open();want(at('bridge')=='wreck','it was not kept');key('Escape');want(X.el.hidden,'Escape did not close it');had==null?localStorage.removeItem(X.KEY):localStorage.setItem(X.KEY,had);G.dev=dev;SAVES.resume();want(same()==n0,'a game was changed');return{pieces:Object.keys(P().at).length,fail:wrong.join('; ')}`);
-  await run('discord lines',`const p=D.p.clone(),was=[D.boat,base.m],hid=ATLANTIS.hid,L=()=>DISCORD.line(),at=(k,x)=>{D.p.set(k.PLAN.at[0]+x,0,k.PLAN.at[1]);return L()};D.boat=false;ATLANTIS.hid=false;const temple=at(ATLANTIS,0);ATLANTIS.hid=hid;const ship=at(GALLEON,80);D.p.set(0,20,0);base.m=[];const sea=L();base.m=[{}];const city=L();D.boat=true;const boat=L();
-    [D.boat]=was;base.m=was[1];D.p.copy(p);SAVES.pause();const rest=L();SAVES.resume();const all=[temple,ship,sea,city,boat,rest];return{fail:new Set(all).size!=6?'two places say the same: '+all.join(' | '):!document.getElementById('mDiscord').hidden?'the switch shows outside the Windows app':0}`);
+  await run('discord lines',`const p=D.p.clone(),was=[D.boat,base.m,city.time,ATLANTIS.hid],L=()=>DISCORD.line(),people=[...COLONY.L],bad=[],want=(name,got,re)=>re.test(got)||bad.push(name+': '+got);
+    const at=(t,x)=>{const b=PLACES.sites.find(b=>b.t==t);D.p.set(b.x+x,0,b.z);return L()};D.boat=false;ATLANTIS.hid=false;city.time=.4;CLOCK.step(1);
+    for(const b of PLACES.sites)want(b.t,at(b.t,0),/^Poking around (a shipwreck|something strange)$/);want('galleon',at('galleon',20),/shipwreck/);for(const b of NOOKKIT.L){D.p.set(b.x,0,b.z);want(b.id,L(),/trireme|longship/.test(b.id)?/shipwreck/:/^Poking around something strange$/)}
+    ATLANTIS.hid=true;want('hidden city',at('atlantis',0),/Somewhere deep|storm/);ATLANTIS.hid=was[3];
+    const far=new THREE.Vector3(0,20,0);D.p.copy(far);base.m=[];want('sea',L(),/^Somewhere deep, low on air$/);city.time=.95;want('night',L(),/storm/);city.time=.4;
+    base.m=[{}];const dry=D.dry;D.dry=true;COLONY.L.length=0;want('base',L(),/^Building a base under the sea$/);COLONY.L.push({},{},{});want('city',L(),/^Running a city of 3 under the sea$/);COLONY.L.length=0;COLONY.L.push(...people);D.dry=dry;
+    D.boat=true;want('boat',L(),/out of office/);[D.boat,base.m,city.time]=was;D.p.copy(p);SAVES.pause();want('pause',L(),/Packing|./);SAVES.resume();
+    if(!document.getElementById('mDiscord').hidden)bad.push('the switch shows outside the Windows app');return{fail:bad.join(' | ')}`);
   await run('pause menu',`LOOT.toggle(true);SAVES.pause();SAVES.held();return{fail:document.getElementById('jr').hidden?0:'the journal covers the pause menu'}`);
   await run('music player',`SAVES.pause();SAVES.held();const s=[...document.querySelectorAll('#juke .songs button')];for(const b of s){b.click();if(!SAVES.held())return{fail:'a song started the game'}}
     const seen=new Set;document.querySelector('#juke .next').click();const round=SOUND.track();s[0].click();SOUND.skip(99);for(let i=0;i<SOUND.tracks.length;i++){seen.add(SOUND.song);document.querySelector('#juke .next').click()}
