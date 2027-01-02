@@ -987,7 +987,8 @@ const partCard=()=>{
 /* Nothing is built right in front of a hatch, or over one (Tyler, Jan 2 2027: "I think i built a coridor right over my hatch, dont let me
    do that"), and no hatch goes where something stands right outside */
 const ATHATCH='There is a hatch right here. Use another side, or take the hatch out first';
-const shutIn=q=>!q.top&&q.d<4&&cm.has(key(q.i+DX[q.d],q.k+DZ[q.d],q.m.l))?'Something is built right outside. A hatch needs open water':'';
+// (the open water inside a quay is its own, and stays fine)
+const shutIn=q=>!q.top&&q.d<4&&(o=>o&&!QUAY.own(o,q.m)&&!QUAY.own(q.m,o))(cm.get(key(q.i+DX[q.d],q.k+DZ[q.d],q.m.l)))?'Something is built right outside. A hatch needs open water':'';
 function fitStruct(t,i,k,l,r,skip,up=0,wait=false){
   const me={t,i,k,l,r:r%4},L=cellsOf(me),touch=[],mine=q=>QUAY.own(q,skip),near=q=>q&&!mine(q)&&touch.push(q);
   let side=false,under=false,back='',corner=false;
