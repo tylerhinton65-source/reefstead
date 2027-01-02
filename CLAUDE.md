@@ -24,6 +24,7 @@ A calm, first-person 3D city builder under the sea. You swim, build rooms piece 
 - No build step. Open `index.html` through any web server, for example `python3 -m http.server`.
 - `node tests/smoke.js shots` plays the PC version without a graphics card and fails on any error. Run it before every merge, and look at the pictures it saves in `shots/`. A word after `pc` runs only the steps with it in their name (`node tests/smoke.js shots pc life`). Don't run the phone version (Tyler, Dec 30 2026); it only runs if you write `phone` instead of `pc`.
 - `node tests/kinds.js` measures every model without a browser, for the kinds of mistakes Tyler kept finding: torn corners, shapes that are inside out, blinking, loose parts, see-through backs. Run it on your part after any change to a model (`node tests/kinds.js items only=sofa`; the parts are listed at its top). Something wrong on purpose: `accept`, after looking.
+- `node tests/live.js [home|galleon|city…]` plays the game and lists what only shows while it runs: animals in walls or in the ground, colonists in furniture, messages that flash, flicker or repeat. It is a list to look at, it never fails. Run it on your part after changing how animals or people move, or what the screen says.
 - Look at anything new on Low as well as on High, on the PC.
 - GitHub Pages serves the `main` branch, so whatever is on `main` is live.
 

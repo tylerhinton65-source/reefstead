@@ -115,7 +115,8 @@ const PLACES_=['outpost','galleon','wreck','harbor','babylon','bones','arch','ca
 const SCENES={
   home:s=>`WATCH.round(0,0,45,${s});WATCH.round(40,-30,30,${s})`,
   ...Object.fromEntries(PLACES_.map(t=>[t,s=>`const b=PLACES.sites.find(b=>b.t=='${t}');if(!b)return 'no such place';WATCH.round(b.x,b.z,PLACES.list[b.t].r*.8,${s},8);WATCH.round(b.x,b.z,PLACES.list[b.t].r*.4,${s},14)`])),
-  city:s=>`FATHOM.STARTS&&0;WATCH.step(${s})`
+  city:s=>`FATHOM.setDev(true);SHOWCASE.open();SHOWCASE.view();for(const h of[.3,.45,.6,.75,.92]){city.time=h;WATCH.at='city at '+h;WATCH.step(${s})}`,
+  first:s=>`SAVES.fresh(JSON.parse(JSON.stringify(STARTS[1].s)),'watch');menuUp=false;$('menu').hidden=true;for(const h of[.3,.5,.7,.92]){city.time=h;WATCH.at='first at '+h;WATCH.step(${s})}`
 };
 (async()=>{
   await new Promise(r=>srv.listen(0,r));
@@ -138,7 +139,7 @@ const SCENES={
   console.log('the game is up');
   const go=async(name,js)=>{const t=Date.now();let v;try{v=await p.evaluate(`(async()=>{WATCH.at=${JSON.stringify(name)};WATCH.clock(1);try{${js}}finally{WATCH.clock(0)}})()`)}catch(e){errs.push(name+': '+String(e.stack||e).slice(0,600))}console.log(name,Date.now()-t,'ms',v||'')};
   const START="menuUp=false;SAVES.fresh(JSON.parse(JSON.stringify(STARTS[0].s)),'watch');menuUp=false;$('menu').hidden=true;WATCH.step(1);if(!D.on)FATHOM.diveIn();";
-  if(ONLY!='none'){await go('start',START);for(const n in SCENES)if(n!='city'&&(!ONLY||new RegExp(ONLY).test(n)))await go(n,SCENES[n](SECS))}
+  if(ONLY!='none'){await go('start',START);for(const n in SCENES)if((!ONLY||new RegExp(ONLY).test(n)))await go(n,SCENES[n](SECS))}
   const F=await p.evaluate('WATCH.found'),all=await p.evaluate('WATCH.all||{}');
   for(const k of Object.keys(F).sort()){const w=all[k.replace(/^\w+ \| /,'').replace(/( \(many\))? @ .*/,'')];console.log(k,(w?'of '+w+' ':'')+JSON.stringify(F[k]))}
   for(const e of errs)console.log('ERROR',e);
