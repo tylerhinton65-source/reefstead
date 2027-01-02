@@ -650,15 +650,30 @@ ITEMS.kcorn={n:'Corner counter',w:.75,d:KD,h:1.35,mk(k){
     for(let i=0;i<4;i++)k.sp(.034,.18+S(i*2.1)*.045*(i<3),.94+(i>2?.035:0),.14+C(i*2.1)*.045*(i<3),['#e08a35','#e3c04a','#e08a35','#cf4a35'][i],0,1,.92,1,12)
   })
 }};
+/* a flat sheet of brushed steel, lit as if it bulged a little: the soft light and dark bands across it are what makes steel look like steel.
+   a, b: from where to where across, on a front that reaches from -w to w */
+function sheetOf(k,a,b,y0,y1,w,m,c){
+  const p=[],q=[],I=[],n=Math.max(1,Math.round((b-a)/w*5));
+  for(let i=0;i<=n;i++){
+    const x=a+(b-a)*i/n,t=x/w*.62;
+    for(const y of[y0,y1]){p.push(x,y,0);q.push(S(t),.1,C(t))}
+    if(i)I.push(i*2-2,i*2,i*2-1,i*2-1,i*2,i*2+1)
+  }
+  const g=new T.BufferGeometry;
+  g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+  g.setAttribute('normal',new T.Float32BufferAttribute(q,3));
+  g.setIndex(I);
+  k.add(g,c,0,m,METAL)
+}
 ITEMS.kfrid={n:'Fridge',w:.75,d:KD,h:2,fridge:1,mk(k){
-  // in the green and brass of the kitchen. The upper door is glass, so you see what is in store
-  const C0=KF,IN='#eef4f2',ICE='#dff6ff';
+  // stainless steel, so nobody takes it for a cupboard (Tyler, Jan 1 2027). The upper door is glass, so you see what is in store
+  const C0='#cbd8de',SIDE='#b3c1c8',GRIP='#7d888d',IN='#eef4f2',ICE='#dff6ff';
   board(k,.72,.1,.5,0,.05,-.07,INK,SATIN,.02);
   // the box: back, sides, top and the drawer part below
-  board(k,.74,.02,.58,0,.11,-.07,KC,SATIN,.02);
-  board(k,.74,.62,.58,0,.42,-.07,KC,SATIN,.03);
-  for(const s of[-1,1])board(k,.04,1.26,.58,s*.35,1.34,-.07,KC,SATIN,.03);
-  board(k,.74,.06,.58,0,1.95,-.07,KC,SATIN,.03);
+  board(k,.74,.02,.58,0,.11,-.07,SIDE,METAL,.02);
+  board(k,.74,.62,.58,0,.42,-.07,SIDE,METAL,.03);
+  for(const s of[-1,1])board(k,.04,1.26,.58,s*.35,1.34,-.07,SIDE,METAL,.03);
+  board(k,.74,.06,.58,0,1.95,-.07,SIDE,METAL,.03);
   board(k,.7,1.24,.03,0,1.34,-.34,IN,SATIN,.01);
   for(const s of[-1,1])k.bx(.006,1.2,.5,s*.327,1.33,-.07,IN,0,0,0,0,SATIN);
   k.bx(.65,.006,.5,0,.736,-.07,IN,0,0,0,0,SATIN);
@@ -667,19 +682,26 @@ ITEMS.kfrid={n:'Fridge',w:.75,d:KD,h:2,fridge:1,mk(k){
   k.bx(.56,.01,.03,0,1.908,.12,ICE,1);
   for(const s of[-1,1])k.bx(.008,1.1,.014,s*.32,1.33,.14,ICE,.9);
   // the glass door in its frame, and two drawers under it
-  trim(k,0,1.335,.222,.6,1.13,.065,.045,C0,SATIN);
-  trim(k,0,1.335,.24,.588,1.118,.008,.03,BRASS,METAL);
+  trim(k,0,1.335,.222,.6,1.13,.065,.045,C0,METAL);
+  trim(k,0,1.335,.24,.588,1.118,.008,.03,GRIP,METAL);
   k.gl(new T.BoxGeometry(.6,1.13,.008),k.m(0,1.335,.24));
-  for(const[y,h]of[[.555,.28],[.255,.28]])board(k,.73,h,.045,0,y,.245,C0,SATIN,.02);
-  k.pipe([[.285,1.12,.265],[.285,1.13,.31],[.285,1.54,.31],[.285,1.55,.265]],.0115,BRASS);
-  for(const y of[.62,.32])k.pipe([[-.14,y,.265],[-.14,y,.305],[.14,y,.305],[.14,y,.265]],.0095,BRASS);
+  for(const[y,h]of[[.555,.28],[.255,.28]])board(k,.73,h,.045,0,y,.245,C0,METAL,.02);
+  k.pipe([[.285,1.12,.265],[.285,1.13,.31],[.285,1.54,.31],[.285,1.55,.265]],.0135,GRIP);
+  for(const y of[.62,.32])k.pipe([[-.14,y,.265],[-.14,y,.305],[.14,y,.305],[.14,y,.265]],.0115,GRIP);
+  // the steel itself: both drawers, round the glass, and the sides
+  const F=k.m(0,0,.2685);
+  for(const y of[.555,.255])sheetOf(k,-.352,.352,y-.127,y+.127,.36,F,C0);
+  const D=k.m(0,0,.2555);
+  for(const e of[-1,1])sheetOf(k,Math.min(e*.302,e*.36),Math.max(e*.302,e*.36),.725,1.945,.36,D,C0);
+  for(const[a,b]of[[.708,.768],[1.902,1.962]])sheetOf(k,-.36,.36,a,b,.36,D,C0);
+  for(const e of[-1,1])sheetOf(k,-.27,.27,.13,1.96,.3,k.m(e*.3715,0,-.07,0,e*PI/2),SIDE);
   // how cold it is in there
   k.bx(.13,.05,.004,-.2,1.9335,.2685,INK);
   k.bx(.05,.014,.003,-.215,1.9335,.271,'#8ff0ff',1);
   k.bx(.01,.01,.003,-.162,1.9335,.271,'#7dffb0',1);
   for(const y of[1.02,1.32,1.61])k.bx(.64,.012,.42,0,y,-.1,'#cfe3e6',0,0,0,0,SATIN);
   k.fine(()=>{
-    for(const y of[1.02,1.32,1.61])k.bx(.64,.016,.006,0,y,.112,BRASS,0,0,0,0,METAL);
+    for(const y of[1.02,1.32,1.61])k.bx(.64,.016,.006,0,y,.112,STEEL,0,0,0,0,METAL);
     // what is in store: fish on ice, a melon, greens, bottles, a cake and boxes
     soft(k,.34,.05,.24,-.12,.77,-.06,'#eafcff',{r:.02,puff:.012,n:2});
     for(const i of[0,1])k.at(-.16+i*.1,.815,-.05,.3+i*.25,()=>{k.sp(.035,0,0,0,i?'#e58b5a':'#7fa9b8',0,.7,.62,2.4,12);k.add(new T.ConeGeometry(.032,.05,4),i?'#c96f42':'#638c9c',0,k.m(0,0,-.1,-PI/2,0,0,.35,1,1))});
