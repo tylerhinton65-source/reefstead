@@ -602,7 +602,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
       game({...tn,gd:{s:'town',v:5},base:{...w2,it:[...w2.it,pad]}});go(1);want(/dorm. You have 0 beds for 10/.test(TOWN.grow()[0])&&X.wants(ROUND.now('dorm')),'no word about beds: '+TOWN.grow());
       game({...tn,gd:{s:'town',v:5},base:{...w2,it:[...w2.it,pad]},res:{iron:0,sand:0,copper:0}});go(1);want(/Gather \\d+ more iron/.test(TOWN.grow()[0]),'no word about ore: '+TOWN.grow());
       game({...tn,gd:{s:'town',v:5},base:{...w2,it:[...w2.it,pad,...bk(10)]}});go(1);want(/oxygen/.test(TOWN.grow()[0]),'no word about air: '+TOWN.beds()+TOWN.grow());
-      const tm=city.time;city.time=.97;want(COLONY.night()&&TOWN.young()&&!GUESTS.late(),'a new base waits for the morning');city.time=tm;
+      const tm=city.time;city.time=.97;want(COLONY.night()&&TOWN.young()&&GUESTS.late(),'a boat comes at night');city.time=tm;
       const t0=TOWN.TUNE.town;TOWN.TUNE.town=6;go(1);want(X.at=='carrier','the town is big enough, but '+X.at);TOWN.TUNE.town=t0}
     game({...open,tree:3,gd:undefined,lt:{v:2,got:[],made:['pack-galleon','pack-wreck','scooter']}});{const h=TOWN.headline();want(h&&/first monorail station/.test(h[0]),'nothing to build with the carrier pack: '+h);F.G.said.topwreck=901;want(!TOWN.headline(),'it never lets go')}
 
