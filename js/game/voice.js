@@ -166,7 +166,7 @@ function say(n){
   if(ONCE[n]||LORE.is(n))G.said[n]=1;
   rank=r;
   queue=null;
-  const t=line(n);
+  const t=KEYHINTS.spoken(line(n));
   free=now+2.2+t.length*.068;
   el.firstChild.textContent=LORE.title(n);
   el.lastChild.textContent=t;
