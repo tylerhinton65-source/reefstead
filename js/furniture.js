@@ -515,6 +515,17 @@ ITEMS.tv={n:'Television',w:1.8,d:.5,h:1.5,power:1,mk(k){
 
 /* ---------- kitchen: one ready-made wall, and single pieces .75 wide that line up with each other ---------- */
 const KD=.75,KC=PINE,KF='#527b6b',KT=STONE;
+/* the tiled wall behind a worktop, w wide and h high, laid like bricks. A ledge closes the top, and the gap behind it:
+   a line of grout up there stood clear of the tiles and flickered like a row of teeth (Tyler, Jan 2 2027) */
+function splash(k,w,h){
+  const G='#b9c4bd',n=Math.round(w/.25),m=Math.round(h/.115),q=h/m;
+  k.bx(w,h,.018,0,.9+h/2,-.35,'#e6ebe4',0,0,0,0,SATIN);
+  k.bx(w,.016,.036,0,.9+h+.008,-.353,'#f1f4ee',0,0,0,0,SATIN);
+  k.fine(()=>{
+    for(let j=1;j<m;j++)k.bx(w,.004,.004,0,.9+j*q,-.34,G);
+    for(let j=0;j<m;j++)for(let i=0;i<n;i++)k.bx(.004,q,.004,-w/2+(j%2?(i+.5)*w/n:i*w/n+.002),.9+(j+.5)*q,-.34,G)
+  })
+}
 /* cupboards under a worktop, w wide. fronts: a letter for each: d door, w drawers, n nothing */
 function base(k,w,fronts,o={}){
   const zf=.29;
@@ -527,12 +538,7 @@ function base(k,w,fronts,o={}){
   k.bx(w-.01,.09,.56,0,.045,-.05,INK);
   if(o.sink)holedTop(k,0,w,.7,-.01,KT);
   else if(!o.bare)board(k,w,.04,.7,0,.88,-.01,KT,SATIN,.012);
-  k.bx(w,.46,.018,0,1.13,-.35,'#e6ebe4',0,0,0,0,SATIN);
-  k.fine(()=>{ // tiles, laid like bricks
-    for(let j=0;j<5;j++)k.bx(w,.004,.004,0,.905+j*.115,-.34,'#b9c4bd');
-    const n=Math.round(w/.25);
-    for(let j=0;j<4;j++)for(let i=0;i<n;i++)k.bx(.004,.112,.004,-w/2+(i+(j%2?.5:.02))*w/n,.963+j*.115,-.34,'#b9c4bd')
-  });
+  splash(k,w,o.up||.46);
   const fw=w/fronts.length;
   [...fronts].forEach((f,i)=>{
     const x=-w/2+fw*(i+.5);
@@ -565,12 +571,16 @@ const BOWL={w:.5,d:.36,z:.03,low:.735};
 function basin(k,x){
   const{w,d,z,low}=BOWL,a=w/2,b=d/2,zt=-.245;
   sleeve(k,x,z,[[a+.022,b+.022,.072,.899],[a+.02,b+.02,.07,.905],[a+.012,b+.012,.062,.908],[a+.003,b+.003,.053,.906],[a-.002,b-.002,.048,.898]],STEEL,METAL);
-  sleeve(k,x,z,[[a-.002,b-.002,.048,.899],[a-.006,b-.006,.05,low+.05],[a-.012,b-.012,.052,low+.022],[a-.03,b-.03,.05,low+.005],[a-.055,b-.055,.04,low]],'#8d9ba0',METAL,1);
-  k.to(.03,.005,x,low-.003,z,STEEL,0,PI/2,0,TAU,20);
-  k.cy(.026,.026,.004,x,low-.003,z,INK,0,18);
+  // straight walls, one tight bend and a flat floor, each lit by itself. Shiny steel bent the light into odd shapes down there
+  const A=a-.014,B=b-.014,f='#9ba8ad';
+  sleeve(k,x,z,[[a-.002,b-.002,.048,.899],[A+.002,B+.002,.05,low+.022]],f,SATIN);
+  sleeve(k,x,z,[[A+.002,B+.002,.05,low+.022],[A-.005,B-.005,.046,low+.006],[A-.02,B-.02,.036,low]],f,SATIN);
+  k.add(new T.ShapeGeometry(rr(new T.Shape,0,0,A*2-.039,B*2-.039,.0365),6),'#a7b4b9',0,k.m(x,low,z,-PI/2),SATIN);
+  k.to(.032,.005,x,low+.003,z,STEEL,0,PI/2,0,TAU,20);
+  k.cy(.03,.03,.004,x,low+.002,z,INK,0,18);
   // the tap: a foot, a body, one smooth bow, and a lever that grows out of the body
   k.la([[0,0],[.034,0],[.034,.006],[.025,.012],[.022,.02],[.021,.1],[.018,.108],[0,.108]],x,.9,zt,STEEL,0,20,METAL);
-  tube(k,[[x,1,zt],[x,1.12,zt],[x,1.19,zt+.012],[x,1.24,zt+.06],[x,1.25,zt+.11],[x,1.225,zt+.165],[x,1.175,zt+.185],[x,1.145,zt+.187]],.0125,STEEL,{n:12,seg:34,kind:METAL});
+  tube(k,[[x,1,zt],[x,1.12,zt],[x,1.19,zt+.012],[x,1.24,zt+.06],[x,1.25,zt+.11],[x,1.225,zt+.165],[x,1.175,zt+.185],[x,1.145,zt+.187]],.0125,STEEL,{n:10,seg:24,kind:METAL});
   k.cy(.0155,.0145,.03,x,1.135,zt+.187,STEEL,0,14);
   k.cy(.013,.013,.03,x+.03,.965,zt,STEEL,0,14,0,0,PI/2);
   k.sp(.0145,x+.045,.965,zt,STEEL,0,1,1,1,12);
@@ -595,16 +605,46 @@ function upper(k,w,n,y,z){
   for(let i=0;i<n;i++){const x=-w/2+w/n*(i+.5);board(k,w/n-.016,.58,.02,x,y,z+.17,CREAM,SATIN,.008);k.fine(()=>{trim(k,x,y,z+.18,w/n-.14,.44,.01,.007,OAT,SATIN);handle(k,x+(i%2?-1:1)*(w/n/2-.09),y-.22,z+.18,.05)})}
   k.bx(w-.1,.012,.03,0,y-.306,z+.08,GLOW,.95)
 }
+/* one face of folded steel: its corners from the bottom left, seen from the front. Lit like sheetOf, but in satin: this close to the lamps, shiny steel goes white */
+function fold(k,P,c){
+  const V=P.map(q=>new T.Vector3(...q)),U=V[1].clone().sub(V[0]).normalize(),N=U.clone().cross(V[3].clone().sub(V[0])).normalize(),p=[],q=[],I=[];
+  for(let i=0;i<=2;i++){
+    const t=(i-1)*.45;
+    for(const[a,b]of[[0,1],[3,2]]){
+      p.push(...V[a].clone().lerp(V[b],i/2).toArray());
+      q.push(...N.clone().multiplyScalar(C(t)).addScaledVector(U,S(t)).toArray())
+    }
+    if(i)I.push(i*2-2,i*2,i*2-1,i*2-1,i*2,i*2+1)
+  }
+  const g=new T.BufferGeometry;
+  g.setAttribute('position',new T.Float32BufferAttribute(p,3));
+  g.setAttribute('normal',new T.Float32BufferAttribute(q,3));
+  g.setIndex(I);
+  k.add(g,c,0,null,SATIN)
+}
+/* the hood over the hob: a lip, a folded canopy and a square chimney, flat against the wall. It stays clear of what hangs beside it */
+function hood(k,x){
+  const F='#8b9aa2',E='#7c8b93',w=.3,c=.115,z0=-.38,z1=.08,z2=-.15,y0=1.665,y1=1.84,y2=2.2;
+  board(k,w*2,.05,z1-z0,x,y0-.025,(z0+z1)/2,F,SATIN,.006);
+  for(const[a,za,ya,b,zb,yb]of[[w,z1,y0,c,z2,y1],[c,z2,y1,c,z2,y2]]){
+    fold(k,[[x-a,ya,za],[x+a,ya,za],[x+b,yb,zb],[x-b,yb,zb]],F);
+    fold(k,[[x+a,ya,za],[x+a,ya,z0],[x+b,yb,z0],[x+b,yb,zb]],E);
+    fold(k,[[x-a,ya,z0],[x-a,ya,za],[x-b,yb,zb],[x-b,yb,z0]],E)
+  }
+  k.bx(c*2,.006,z2-z0,x,y2,(z0+z2)/2,E,0,0,0,0,SATIN);
+  k.bx(w*2-.06,.004,z1-z0-.06,x,y0-.051,(z0+z1)/2,'#6d797e',0,0,0,0,SATIN);
+  for(const e of[-1,1])k.bx(.1,.006,.05,x+e*.15,y0-.054,z1-.1,GLOW,.95);
+  k.fine(()=>{for(let i=0;i<3;i++)k.cy(.007,.007,.006,x+.16+i*.03,y0-.025,z1+.002,INK,0,10,PI/2)})
+}
 ITEMS.kitchen={n:'Kitchen wall',w:2.8,d:.8,h:2.3,cook:1,power:1,mk(k){
-  k.at(-1.05,0,-.02,0,()=>base(k,.7,'w'));
-  k.at(-.35,0,-.02,0,()=>{base(k,.7,'d',{sink:1});basin(k,0)});
-  k.at(.35,0,-.02,0,()=>{base(k,.7,'n');cooker(k,0);pan(k,.15,.915,-.15);k.fine(()=>kettle(k,-.15,.915,.12))});
-  k.at(1.05,0,-.02,0,()=>base(k,.7,'dd'));
+  k.at(-1.05,0,-.02,0,()=>base(k,.7,'w',{up:.69}));
+  k.at(-.35,0,-.02,0,()=>{base(k,.7,'d',{sink:1,up:.69});basin(k,0)});
+  k.at(.35,0,-.02,0,()=>{base(k,.7,'n',{up:.69});cooker(k,0);pan(k,.15,.915,-.15);k.fine(()=>kettle(k,-.15,.915,.12))});
+  k.at(1.05,0,-.02,0,()=>base(k,.7,'dd',{up:.69}));
   k.at(-1.05,0,0,0,()=>upper(k,.7,2,1.9,-.21));
   k.at(-.35,0,0,0,()=>upper(k,.7,2,1.9,-.21));
   // the hood over the hob, and open shelves
-  k.la([[.33,1.62],[.33,1.68],[.16,1.8],[.15,2.2]],.35,0,-.2,STEEL,0,4,METAL);
-  k.bx(.3,.01,.2,.35,1.618,-.2,GLOW,.95);
+  hood(k,.35);
   for(const y of[1.62,1.92])board(k,.66,.03,.24,1.05,y,-.26,OAK,WOOD,.01);
   k.fine(()=>{
     for(let i=0;i<4;i++)mug(k,.82+i*.13,1.636,-.24,[CREAM,CLAY,SAGE,OCHRE][i]);
@@ -641,8 +681,10 @@ ITEMS.kcorn={n:'Corner counter',w:.75,d:KD,h:1.35,mk(k){
   // both backs are tiled, so it fits a left or a right corner once turned
   base(k,.75,'d');
   k.bx(.018,.46,.7,-.362,1.13,-.01,'#e6ebe4',0,0,0,0,SATIN);
+  k.bx(.024,.016,.7,-.362,1.368,-.01,'#f1f4ee',0,0,0,0,SATIN);
   k.fine(()=>{
-    for(let j=0;j<5;j++)k.bx(.004,.004,.7,-.351,.905+j*.115,-.01,'#b9c4bd');
+    for(let j=1;j<4;j++)k.bx(.004,.004,.7,-.351,.9+j*.115,-.01,'#b9c4bd');
+    for(let j=0;j<4;j++)for(let i=0;i<3;i++)k.bx(.004,.115,.004,-.351,.9575+j*.115,-.335+(i+(j%2?.5:1))*.225,'#b9c4bd');
     board(k,.4,.17,.24,-.06,.99,-.14,BIRCH,WOOD,.06);
     k.bx(.3,.006,.004,-.06,1.01,-.017,WALNUT);
     k.sp(.012,-.06,.97,-.012,WALNUT,0,1,1,1,8);

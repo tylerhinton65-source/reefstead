@@ -596,5 +596,5 @@ function light(k){
   hose(k,[[0,-.02,-.246],[.03,-.06,-.27],[.09,-.12,-.24],[.13,-.165,-.16],[.09,-.172,-.09],[.035,-.17,-.13],[.03,-.12,-.21],[0,-.02,-.246]],.0045,YELLOW,{n:7,l:60});
   k.o=o
 }
-return{PART,builder,tank,fins,light,turn,loft,box,hose,skin,bolt}
+return{PART,builder,tank,fins,light,turn,loft,box,hose,skin,bolt,worn,noise,smin}
 })();

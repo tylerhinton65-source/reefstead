@@ -1,7 +1,7 @@
 /* ---------- Getting ready: effects first, then the menu, then the small pictures ---------- */
 // The graphics card has to prepare every effect before the first picture. Doing that inside a frame freezes
 // the whole browser, so ask for all of them at once and let the page breathe until they are done.
-const SPARE=[...UNDERCOAT.spare,...MINELIGHT.spare,...CRAG.spare,mLeaf,mPane,mGhost,...HOME.spare,...MAKING.spare,...DEPOT.mats,...OUTSIDE.spare,...POWER.mats,...LEAKS.mats,...TROUBLE.mats,...RUINS.spare,...VEIL.spare,...MAGPIE.spare,...FLATTOP.spare,...PAINTED.spare,...CHIMES.spare,...BONES.spare,...UNDER.spare,...PORT.spare,...EDEN.spare,...LAZY.spare,...WONDERS.spare,...WEATHER.spare,...WAYPOINTS.spare]; // looks that only turn up later in play
+const SPARE=[...UNDERCOAT.spare,...MINELIGHT.spare,...CRAG.spare,mLeaf,mPane,mGhost,...HOME.spare,...MAKING.spare,...DEPOT.mats,...OUTSIDE.spare,...POWER.mats,...LEAKS.mats,...TROUBLE.mats,...CURRENTS.spare,...RUINS.spare,...VEIL.spare,...MAGPIE.spare,...FLATTOP.spare,...PAINTED.spare,...CHIMES.spare,...BONES.spare,...UNDER.spare,...PORT.spare,...EDEN.spare,...LAZY.spare,...WONDERS.spare,...WEATHER.spare,...WAYPOINTS.spare]; // looks that only turn up later in play
 const spareG=(()=>{const k=new Kit;k.bx(1,1,1,0,0,0,'#ffffff');return k.geo()})();
 const breathe=()=>new Promise(r=>setTimeout(r,30));
 // about how many times longer an effect takes than a small one, so the bar moves evenly. Measured with the Windows compiler

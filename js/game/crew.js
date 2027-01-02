@@ -32,6 +32,10 @@ st.textContent=`#crew{position:fixed;inset:0;z-index:7;background:#03202cb0;disp
 #crew [hidden]{display:none!important}#crew [data-h]{cursor:help}#crew .folk [data-h]{cursor:pointer}
 @media(max-width:820px){#crew{padding:8px}#crew .body{padding:12px}#crew .jobs{grid-template-columns:repeat(2,minmax(0,1fr))}#crew .job.rest{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between}#crew .every{flex-wrap:wrap}
 #crew ul.many{grid-template-columns:repeat(4,minmax(0,1fr))}#crew ul.folk:not(.many){grid-template-columns:repeat(3,minmax(0,1fr))}}`;
+st.textContent+=`
+#bCrew.hey{animation:crewhey 1.3s ease-in-out infinite}
+@keyframes crewhey{50%{box-shadow:0 0 0 1.5px #03161d,0 0 0 4px var(--gold),0 0 0 12px #f2cf8640,0 0 34px 8px #f2cf86b3}}
+@media(prefers-reduced-motion:reduce){#bCrew.hey{animation:none;box-shadow:0 0 0 4px var(--gold)}}`;
 document.head.append(st);
 const box=el('div');
 box.id='crew';
@@ -232,14 +236,21 @@ function draw(){
     if(d)put(d,COLONY.doing(c))
   }
 }
+// somebody lives here, or wants to
+const any=()=>!!(COLONY.here||GUESTS.busy);
 function toggle(v=!open){
-  if(v&&!COLONY.here&&!GUESTS.busy)return;
+  if(v&&!any())return;
+  const was=open;
   open=v;
   box.hidden=!v;
   STORIES.shut();
   tell();
-  if(!v)return;
-  INV.toggle(false,true);
+  if(!v){
+    if(was)INV.left('crew');
+    return
+  }
+  G.said.crew=1;
+  INV.host('crew'); // it lies under the tabs of the inventory
   if(WILDS.open)WILDS.toggle(false);
   if(!$('jr').hidden)LOOT.toggle(false);
   if(document.pointerLockElement)document.exitPointerLock();
@@ -252,7 +263,9 @@ addEventListener('keydown',e=>{
   if(e.code=='Escape'&&open)toggle(false)
 });
 function step(dt){
-  const show=(COLONY.here||GUESTS.busy)&&G.story,ask=GUESTS.ask.length>0;
+  const show=any()&&G.story,ask=GUESTS.ask.length>0,hey=ask&&!COLONY.here&&!G.said.crew&&!coarse;
+  // the first time somebody asks, the button at the side says so until you have looked
+  if(btn.classList.contains('hey')!=hey)btn.classList.toggle('hey',hey);
   if(btn.classList.contains('asking')!=ask)btn.classList.toggle('asking',ask);
   if(btn.hidden==show)btn.hidden=!show;
   if(!open)return;
@@ -263,5 +276,5 @@ function step(dt){
   if(COLONY.here!=!!rows.length||who.length!=COLONY.L.length||who.some(q=>!COLONY.L.includes(q.c)))build();
   draw()
 }
-return{toggle,step,icon,hint,get open(){return open}}
+return{toggle,step,icon,hint,any,get open(){return open}}
 })();

@@ -296,7 +296,7 @@ function survive(dt){
   else{
     if(G.dev)G.air=mx;else G.air-=dt*LOOT.n.use;
     // no word before 30 seconds (Tyler, Dec 28 2026). The dial turns yellow at LOWAIR
-    if(G.air<=30&&G.warn<2){G.warn=2;SOUND.warn();say('30 seconds of air left'+(PONY.on()&&PONY.n?'. Use your pony tank':subAir()))}
+    if(G.air<=30&&G.warn<2){G.warn=2;SOUND.tone(330,.05,.01,1.2);say('30 seconds of air left'+(PONY.on()&&PONY.n?'. Use your pony tank':subAir()))}
     if(G.air<10&&G.warn<3){G.warn=3;SOUND.warn();say('Ten seconds of air left')}
     if(G.air<=0&&!PONY.save())blackout()
   }
@@ -351,7 +351,7 @@ function storyGoal(){
     const near=!D.on||GUIDE.home(140),
       // a new piece can take the place of your only door, long after the step about doors
       shut=near&&base.m.length&&!['room','door'].includes(GUIDE.at)&&FIX.sealed().length?[FIX.NODOOR()+FIX.HOWDOOR(),100]:null,
-      // mending something can wait until you are back: far out it would hide what you came for
+      // a fuse box can wait until you are back: far out it would hide what you came for
       first=LEAKS.goal()||(near||GUIDE.home(300))&&TROUBLE.goal()||NEEDS.urgent()||shut||TECH.hunt()||GUIDE.goal(near)||near&&TOOLBAR.goal(w);
     if(first)return first;
     // what to build next is for when you are at home. Out exploring, only what you can do out there

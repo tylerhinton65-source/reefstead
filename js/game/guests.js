@@ -40,6 +40,8 @@ function step(dt){
   slow=.5;
   yes=yes.filter(id=>!lives(id));
   ask=ask.filter(id=>!lives(id));
+  // PAM says where to look, once she has nothing else to say
+  if(first()&&ask.length&&!G.said.movein&&!G.said.moveintouch&&VOICE.quiet())VOICE.say(coarse?'moveintouch':'movein');
   if(ask.length||BELL.trip)return;
   if(yes.length)return send();
   if(G.dev||rest||!room()){timer=0;return}
@@ -49,7 +51,7 @@ function step(dt){
   if(!ask.length)return;
   ask.forEach(id=>FOLK.ready(who(id)));
   SOUND.found();
-  say(`${names(ask)} would like to live here. ${coarse?'Tap the people button':'Press T'} to say yes or no`);
+  if(!first())say(`${names(ask)} would like to live here. ${coarse?'Tap the people button':'Press T'} to say yes or no`);
   save()
 }
 // the boat brings whoever you accepted: by day, and as many as there are beds for
@@ -71,6 +73,8 @@ function answer(id,ok){
   SOUND.play('map');
   save()
 }
+// nobody lives here yet and you have never opened the people panel: PAM points at it, and its button glows (crew.js; Tyler, Jan 2 2027)
+const first=()=>!COLONY.here&&!G.said.crew;
 // what is going on, in one line: for the goal, the dock and the panel. '' when nobody has asked
 function word(){
   if(ask.length)return`${names(ask)} would like to live here. ${coarse?'Tap the people button':'Press T'} to say yes or no.`;
