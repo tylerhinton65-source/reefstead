@@ -690,6 +690,7 @@ function walk(dt){
       p[a]+=D.v[a]*dt/n;
       if(!canStand(p.x,p.z,D.feet,hopY)||railing(a=='x'?o:p.x,a=='z'?o:p.z,p.x,p.z,D.feet)){p[a]=o;D.v[a]*=.2}else{const g=floorAt(p.x,p.z,D.feet);if(g!=null)D.feet=clamp(mix(D.feet,g,Math.min(1,dt/n*14)),g-.2,g+.8)}
     }
+    BODIES.player(p,D.feet,dt);
     const g=floorAt(p.x,p.z,D.feet);
     if(g!=null)D.feet=clamp(mix(D.feet,g,Math.min(1,dt*14)),g-.2,g+.8); // never far behind on steep steps
     const on=PERCH.at(p.x,p.z,D.feet),up=hopStep(dt,true,on,on?2.6:4.4);

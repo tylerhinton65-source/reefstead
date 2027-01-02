@@ -61,7 +61,7 @@ function foot(k){
   note((X,Y,Z)=>{const q=X*X+Z*Z;return Y>b&&Y<.02&&q<(R+3)**2&&q>17*17},-R-3,R+3,-R-3,R+3);
   ring(k,0,17.3,LOW,{t:1});
   ring(k,WELL,R-.1,0,{t:.6});
-  for(let j=1;j<4;j++){ring(k,IN,R-.7,j*UP,{t:.5});inside(k,()=>bandRing(k,IN-.02,j*UP-.5,.48,0,TAU,small?40:80))}
+  for(let j=1;j<4;j++){ring(k,IN,R-.7,j*UP,{t:.5});inside(k,()=>put(k,sweep([[IN-.02,j*UP-.02],[IN-.02,j*UP-.5]],0,TAU,small?40:80,{band:1}),PALE,42))}
 }
 function galleries(k){
   // columns and railings all the way up. The railing is open in front of each wing

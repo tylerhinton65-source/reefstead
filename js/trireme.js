@@ -134,8 +134,8 @@ function horse(outside){
     for(const s of[-1,1])for(let i=0;i<5;i++){const z=-1.2+i*.6,[y,w,h]=girth(z);put(k,new T.ConeGeometry(.09,.36,6),GOLD,GILT,s*(w+.06),y-.78,z,PI)}
     // the mane: boards, cut like waves. Ears, eyes, nostrils and a mouth
     const M=smooth(NECK,small?3:5);
-    M.forEach((s,i)=>{if(i<2||i>M.length-3)return;const y=s[1]+(s[4]+.16)*C(s[5]),z=s[2]-(s[4]+.16)*S(s[5]);const o=k.o;k.o=o.clone().multiply(k.m(0,y,z,-s[5]+.25,0,0));box(k,.2,.72+.12*S(i*1.3),.36,0,.14,0,i%2?WINE:'#c8453f',.04,PAINT);k.o=o});
-    for(let i=0;i<4;i++){const o=k.o;k.o=o.clone().multiply(k.m(0,13.2-.17*i,4.62+.32*i,.75+.1*i,0,0));box(k,.2,.6-.07*i,.3,0,.06,0,i%2?WINE:'#c8453f',.04,PAINT);k.o=o}
+    M.forEach((s,i)=>{if(i<2||i>M.length-3)return;const y=s[1]+(s[4]+.16)*C(s[5]),z=s[2]-(s[4]+.16)*S(s[5]);const o=k.o;k.o=o.clone().multiply(k.m(0,y,z,-s[5]+.25,0,0));box(k,.2+i%2*.012,.72+.12*S(i*1.3),.36,0,.14,0,i%2?WINE:'#c8453f',.04,PAINT);k.o=o});
+    for(let i=0;i<4;i++){const o=k.o;k.o=o.clone().multiply(k.m(0,13.2-.17*i,4.62+.32*i,.75+.1*i,0,0));box(k,.224+i%2*.012,.6-.07*i,.3,0,.06,0,i%2?WINE:'#c8453f',.04,PAINT);k.o=o}
     for(const s of[-1,1]){
       const o=k.o;k.o=o.clone().multiply(k.m(s*.38,13.1,4.62,-.12,s*.3,-s*.16));
       put(k,sweep([[.03,0],[.2,.16],[.21,.4],[.1,.75],[0,.95]],0,TAU,small?8:14,{round:1}).scale(1,1,.55),HIDE,PLANK);

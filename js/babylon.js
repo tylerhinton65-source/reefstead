@@ -873,7 +873,14 @@ function nameAt(x,y,z){
   if(Math.abs(a)<16&&b>PLAN.gate&&b<PLAN.street+4)return'The Processional Way';
   if(harbor(a,b))return'The old harbor';
 }
-const api={ISLE,shoreAt,nameAt,PLAN,TIERS,HOLES,R,HALL,SHAFT,TOP,PORTAL,LOOKS,HUES,GREENS,ground,calm,tint,near,street,lush,solid,LOOP,LEN,loopD,loopAt,parts,toWorld,toLocal,guest,green,falls,quiet,turning,lamps:guest.lamps,plants:guest.plants,more:[],made:false,site:null,
+// how high the mountain reaches over a spot in the world, or -999: known at once, for the schools of fish (js/game/fish.js)
+function mount(x,z){
+  const[a,b]=toLocal(x,z);
+  let y=-999;
+  for(const q of[...LOW,...TIERS,PORTAL])if(inBox(q,a,q.y0+.01,b))y=Math.max(y,q.y1);
+  return y+PLAN.y
+}
+const api={mount,ISLE,shoreAt,nameAt,PLAN,TIERS,HOLES,R,HALL,SHAFT,TOP,PORTAL,LOOKS,HUES,GREENS,ground,calm,tint,near,street,lush,solid,LOOP,LEN,loopD,loopAt,parts,toWorld,toLocal,guest,green,falls,quiet,turning,lamps:guest.lamps,plants:guest.plants,more:[],made:false,site:null,
   WELL,LOW,inner:[...TIERS,...LOW].map(q=>[-q.x+.5,q.x-.5,q.y0,q.y1-.5,q.z0+.5,q.z1-.5]).concat([[-PORTAL.x+.5,PORTAL.x-.5,PORTAL.y0,PORTAL.y1-.5,PORTAL.z0,PORTAL.z1-7]]),
   kit:{BASE,GL,BRICK,PALE,DARK,BLUE,DEEP,SKYB,WHITE,YEL,merlon,parapet,daisies,flat,plant,heap,outline,arch,DIRS,canal,panel,spot:(x,y,z)=>[x,y+PLAN.y-ground(...PLAN.at,0),z],bed0:(a,b)=>{const[x,z]=toWorld(a,b);return ground(x,z,0)-PLAN.y}}};
 PLACES.list.babylon={
