@@ -66,10 +66,22 @@ const chosen=q=>{
 };
 // what can be done at place i: pick, plant, or nothing
 const can=(q,i)=>FARMING.ripe(q.s[i])?'pick':q.s[i]?'':'plant';
+/* What you just did decides where the ring goes next (Tyler, Jan 1 2027: "can it just move to slots with plants in them if youre picking crops, and
+   just go to empty ones if you are clearly planting?"). `did` is that: {q,i,w,t,seen}. With none of that kind left, the ring rests for a
+   moment, so quick presses never start something else. Looking away from the plot for AWAY seconds, doing nothing for LONG, or R, starts afresh */
+const REST=1,AWAY=1.2,LONG=20;
+let did=null;
+const now=()=>U.uT.value;
+const note=(q,a)=>{did={q,i:a.i,w:a.w,t:now(),seen:now()}};
 /* The closest place where there is something to do, even if you only look at the side of the plot. `only`: just this kind of thing.
    With nothing to do anywhere, the plant you look at */
 function aim(q,only){
   if(!q||!q.s)return null;
+  if(!only&&did&&did.q==q){
+    const a=aim(q,did.w);
+    if(a)return a;
+    if(mode||now()-did.t<REST)return{q,i:did.i,w:'',d:0,rest:true}
+  }
   let a=null,b=null;
   q.s.forEach((s,i)=>{
     const d=miss(q,i),w=can(q,i);
@@ -120,6 +132,7 @@ function one(q,a){
 // E or a tap: one place, and if you keep holding, the next ones follow
 function act(q){
   const a=aim(q);
+  if(a&&a.rest)return true;
   if(!a||!a.w){
     if(!q||!q.s||!q.crop)return false;
     PLANTER.open(q);
@@ -136,7 +149,7 @@ function act(q){
   }
   mode=a.w;
   next=WAIT;
-  one(q,a);
+  if(one(q,a))note(q,a);
   return true
 }
 // the first seed of a kind you just chose, even if you look at something ripe
@@ -145,12 +158,13 @@ function sow(q){
   if(!a)return;
   mode='plant';
   next=WAIT;
-  one(q,a)
+  if(one(q,a))note(q,a)
 }
 // takes everything out: what is ripe goes in your backpack, the rest goes back to the base as seeds
 function clear(q){
   q.s.forEach((s,i)=>{if(FARMING.ripe(s))one(q,{w:'pick',i})});
   flush();
+  did=null;
   FARMING.empty(q);
   FARMING.yours(q);
   job=null
@@ -238,12 +252,21 @@ function pouch(){
 /* ---- every frame ---- */
 function step(dt){
   const q=D.look&&D.look.it,ok=!!q&&!!q.s&&!menuUp&&!bp&&!hold&&!D.card&&!PLANTER.on&&D.on,down=held||keys.KeyE;
-  at=ok?aim(q):null;
   if(!down)mode='';
+  if(did){
+    if(ok&&q==did.q)did.seen=now();
+    else if(now()-did.seen>AWAY)did=null;
+    if(did&&now()-did.t>LONG)did=null
+  }
+  at=ok?aim(q):null;
   if(mode&&ok&&(next-=dt)<=0){
     const a=aim(q,mode),c=chosen(q);
     // only what you look at, or the whole plot would be done from one spot
-    if(a&&a.d<.3&&(mode=='pick'||left(c))){one(q,a);swept=true;next=EVERY}
+    if(a&&a.d<.3&&(mode=='pick'||left(c))){
+      if(one(q,a))note(q,a);
+      swept=true;
+      next=EVERY
+    }
   }
   if(sum&&(quiet-=dt)<0)flush();
   const mark=at&&at.w&&(D.dry||q.out);
@@ -266,7 +289,10 @@ function step(dt){
 // true: this press was for the plot, so nothing else should hear it
 function press(){
   const q=D.look&&D.look.it;
-  if(!locked()||!D.dry||TOOLBAR.out()||bp||hold||!q||!q.s||D.card||!verb(q))return false;
+  if(!locked()||!D.dry||TOOLBAR.out()||bp||hold||!q||!q.s||D.card)return false;
+  const a=aim(q);
+  if(a&&a.rest)return true; // a press too many, right after the last one
+  if(!verb(q))return false;
   held=true;
   act(q);
   return true
@@ -292,7 +318,7 @@ function load(s){
   on=false;
   at=sum=null;
   mode='';
-  job=null;
+  job=did=null;
   if(o){
     on=true;
     for(const c of ALL)bag[c]=clamp(Math.floor(+o[c]||0),0,MOST)
