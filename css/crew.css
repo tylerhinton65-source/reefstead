@@ -38,6 +38,9 @@
 #crew .piece:is(:hover,:focus-visible){background:linear-gradient(#1f7682,#114e5d);box-shadow:inset 0 0 0 2px var(--lit),0 0 18px #5ff0dc40}
 #crew .piece img{width:44px;height:42px;object-fit:contain}#crew .piece img:not([src]){visibility:hidden}
 
+/* with somebody asking on top the tubes give up some height, so the page still fits */
+#crew .asks:not([hidden])~.need{--h:clamp(112px,15vh,200px)}
+
 /* ---- who does what ---- */
 #crew .jobs{display:flex;flex-direction:column}
 #crew .strip{display:flex;gap:3px;height:38px;margin:10px 0 8px;border-radius:12px;overflow:hidden}
@@ -65,7 +68,7 @@
 
 /* ---- who asks to come ---- */
 #crew .asks{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 18px;border-radius:18px;background:linear-gradient(#f2cf8626,#f2cf8612),#04222de6;box-shadow:inset 0 0 0 1.5px #f2cf8673}
-#crew .guest{display:grid;grid-template-columns:62px minmax(0,1fr) auto;align-items:center;gap:0 13px;flex:1 1 300px}
+#crew .guest{background:none;box-shadow:none;padding:0;display:grid;grid-template-columns:62px minmax(0,1fr) auto;align-items:center;gap:0 13px;flex:1 1 300px}
 #crew .guest :is(img,i){width:62px;height:62px;border-radius:50%;object-fit:cover;background:radial-gradient(circle at 50% 30%,#2b6473,#041c26);box-shadow:0 0 0 2px #9fb9be8c}
 #crew .guest h3{color:var(--ink)}#crew .guest p{font-size:15px}#crew .guest .do{display:flex;gap:7px}#crew .asks button{min-height:40px;padding:0 15px;font-size:16px;white-space:nowrap}
 #crew .few .asks,#crew .few .guest{display:grid}#crew .few .guest{padding:6px 0}

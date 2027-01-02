@@ -37,6 +37,6 @@ function step(dt){
   if(!G.said[at+'1']){G.said[at+'1']=1;VOICE.say(at)}
 }
 const load=()=>{at='';calm=FIRST;wait=0};
-if(GUIDE.side)for(const s of STEPS)GUIDE.side({id:s.id,say:s.say,tip:s.tip,want:s.want,when:()=>at==s.id});
+for(const s of STEPS)GUIDE.side({id:s.id,say:s.say,tip:s.tip,want:s.want,when:()=>at==s.id});
 return{STEPS,step,load,get at(){return at}}
 })();
