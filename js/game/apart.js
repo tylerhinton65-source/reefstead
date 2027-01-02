@@ -99,6 +99,19 @@ const home={},reef=new Set,weeds=new Set;
     }
   }
   Object.assign(home,sift(L,reef,null,weeds));
+  // no grass comes up through the corals on the big rocks (Tyler, Jan 2 2027)
+  const beds=new Map,size=o=>Math.hypot(o.m.elements[0],o.m.elements[1],o.m.elements[2]),at=(x,z)=>Math.floor(x/3)+','+Math.floor(z/3);
+  for(const{im,L}of decor)if(im.material!=mFarm||im.geometry==rose)for(const o of L){
+    if(!o.host||o.hid)continue;
+    const r=CRAG.spread(im.geometry)*size(o);
+    for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){
+      const k=at(o.x+i*3,o.z+j*3);
+      (beds.get(k)||beds.set(k,[]).get(k)).push([o.x,o.y,o.z,r])
+    }
+  }
+  for(const{im,L}of decor)if(im.geometry==CRAG.tuft)for(const o of L){
+    if(!o.hid&&beds.get(at(o.x,o.z))?.some(q=>Math.hypot(q[0]-o.x,q[1]-o.y,q[2]-o.z)<q[3]+.12))o.hid=3
+  }
   home.ms=performance.now()-t
 }
 /* ---- the far sea ---- */

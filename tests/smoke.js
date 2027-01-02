@@ -2370,6 +2370,13 @@ want(!INV.slots.includes('seeds')&&!INV.THINGS.seeds,'seeds are still carried: '
       want(S.rooms>20,'the city is not there');want(S.n>=20&&S.n<40,'F8 does not stop it: '+S.n);want(S.same,'something was saved while filming');want(!SHOTS.on&&!F.FILM.on,'it did not end');
       want(base.m.length==0&&F.G.res.iron==S.iron&&D.p.distanceTo(S.x)<1,'your own game did not come back: '+[base.m.length,F.G.res.iron,D.p.distanceTo(S.x)]);want(!document.body.classList.contains('film'),'the screen stayed clear');
       return{fail:shut.join(', ')}`);
+    // after a film the game waits for you, far from home with little air and warmth, and you are how and where you were
+    await run('ready-made shots wait for you',`SAVES.resume();F.load({v:1,story:1,cr:1,boat:1,time:.4,best:0,b:[],l:[],told:1,air:20,p:[-80,-16,60,1]});go(.1);
+      const S=window.WAITS={p:D.p.clone(),air:F.G.air,warm:JSON.stringify(WARM.dump())};document.body.dispatchEvent(new KeyboardEvent('keydown',{code:'F8',bubbles:true}));S.on=F.FILM.on;S.done=SHOTS.film([]);return{}`);
+    await p.evaluate('window.WAITS&&WAITS.done');
+    await run('ready-made shots wait for you, after',`const S=window.WAITS,shut=[],want=(ok,t)=>ok||shut.push(t);if(!S)return{};
+      want(S.on,'no film camera');want(SAVES.paused(),'the game runs on after a film');want(D.p.distanceTo(S.p)<.5&&Math.abs(F.G.air-S.air)<.5&&JSON.stringify(WARM.dump())==S.warm,'not how you were: '+[D.p.distanceTo(S.p),F.G.air,S.air,S.warm,JSON.stringify(WARM.dump())]);
+      SAVES.resume();want(!SAVES.paused()&&document.querySelector('#menu h2').textContent=='Paused','the pause menu keeps the words of the film');return{fail:shut.join(', ')}`);
     // the real video recorder takes a frame the way play() hands it over, with the shot as its second word. The steps above use a stand-in for it
     if(!process.argv[4]||new RegExp(process.argv[4]).test('real recorder')){
       const e=await p.evaluate(`(async()=>{const q=await SHOTS.camera(1e6,320,180);if(!q)return'';try{await q.take(true,SHOTS.LIST[0],0);return (await q.done([])).size>99?'':'an empty film'}catch(e){return String(e)}})()`);
