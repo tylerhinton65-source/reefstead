@@ -17,7 +17,7 @@ const HANDIN='the Lost Cities Society';
 // What each pack opens. on: its short name, for "Collect artifacts from the Magpie". About a fifth of all blueprints each (Tyler, Dec 28 2026), and what belongs together opens together.
 // Each landmark gives a better ride to the next one. The order here is the order the game leads you in
 const PACKS={
-  galleon:{l:'the galleon',on:'the Magpie',opens:['tadpole','quay','silker','lift','round','solarbig','batbig','bigdome','juke','snack1','snack7','popc','cposter','pframe','borne','rugstar'],
+  galleon:{l:'the galleon',on:'the Magpie',opens:['tadpole','quay','lift','round','solarbig','batbig','bigdome','juke','snack1','snack7','popc','cposter','pframe','borne','rugstar'],
     near:75,say:'parts',sign:'Galleon',
     way:'When you like: there is more of that glow in the galleon'},
   wreck:{l:'the sunken aircraft carrier',on:'the Cold Comfort',opens:['minnow','stop','geo','heatbig','bar','gym','mwhale','barc','bar1','bar3','bar7','tread','dumb','pbag','reels','pwall'],
@@ -53,8 +53,11 @@ const MORE={
 // with the survival rules power from the sea and far cables wait as well: the pylon for the Magpie (Tyler, Dec 30 2026), the turbine for the
 // carrier (Jan 1 2027). Without those rules the turbine is the first power there is
 // The first sub and everything for colonists wait for the carrier too (Tyler, Jan 1 2027): the time before it is survival craft, on your own
-const CRAFTED={pylon:'galleon',turbine:'wreck',tadpole:'wreck',quay:'wreck',silker:'wreck',pad:'wreck',dorm:'wreck',dormR:'wreck',dormC:'wreck',
+const CRAFTED={pylon:'galleon',turbine:'wreck',tadpole:'wreck',quay:'wreck',pad:'wreck',dorm:'wreck',dormR:'wreck',dormC:'wreck',
+  // Tyler, Jan 2 2027: big power right after the carrier, one simple tower with it, two more shapes at Atlantis, the other three at the gardens
+  solarbig:'wreck',batbig:'wreck',round:'wreck',oval:'atlantis',long:'atlantis',
   stop:'harbor'}; // the monorail station waits for landmark 4 (Tyler, Jan 1 2027)
+const LATER4=['stop','round','solarbig','batbig']; // came sooner when tree 4 was new. Who has one standing can build more
 const SIZES=/^(c[a-z]+)[SLWF]$/; // curved pieces come in four sizes (js/curved.js), all locked together
 const plain=id=>id.replace(SIZES,'$1');
 const moreOf=id=>G.tree>3?Object.keys(MORE).find(l=>MORE[l].includes(plain(id))):undefined;
@@ -84,12 +87,11 @@ function load(s){
 }
 const dump=()=>had.size?{th:[...had]}:{};
 function settle(){
-  // a station from when the carrier gave it: you can build more of them
-  if(G.craft&&G.tree==4&&base.m.some(m=>m.t=='stop'))had.add('stop');
+  if(G.craft&&G.tree==4)for(const q of[...base.m,...base.it,...city.b])if(LATER4.includes(q.t))had.add(q.t);
   if(!G.craft||G.tree!=3)return;
   for(const q of[...base.m,...base.it,...city.b])if(moreOf4(q.t)||CRAFTED[q.t])had.add(plain(q.t));
   // who has a small sub, or a colonist, keeps what belongs to it
-  if(fleet.some(e=>e.k=='tadpole')||had.has('quay'))['tadpole','quay','silker'].forEach(id=>had.add(id));
+  if(fleet.some(e=>e.k=='tadpole')||had.has('quay'))['tadpole','quay'].forEach(id=>had.add(id));
   if(COLONY.here||had.has('pad'))['pad','dorm','dormR','dormC'].forEach(id=>had.add(id));
   G.tree=4
 }
