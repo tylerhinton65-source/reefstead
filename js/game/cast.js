@@ -485,6 +485,10 @@ function features(r,c,dt,clock,ex,ey){
   r.blink-=dt;
   if(r.blink<-.16)r.blink=1.4+R()*4;
   mouth(r.body,r.u.uFeel.value,r.blink<0?Math.sin(clamp(-r.blink/.16,0,1)*PI):0,open,clock+c.i,lips?Math.min(1,dt*28):s,0,lips);
+  // a broad smile, for somebody who is really glad to see you (`grin`, 0 to 1)
+  r.grin=mix(r.grin||0,c.grin||0,Math.min(1,dt*5));
+  const F=r.body.morphTargetInfluences;
+  F[0]=Math.max(F[0],r.grin);
   if((r.dart-=dt)<0){r.dart=.5+R()*2.2;r.to=c.you?[(R()-.5)*.07,(R()-.5)*.05]:[(R()-.5)*.5,(R()-.6)*.18]}
   r.look[0]=mix(r.look[0],clamp(ex+r.to[0],-.45,.45),s);
   r.look[1]=mix(r.look[1],clamp(ey+r.to[1],-.25,.25),s);

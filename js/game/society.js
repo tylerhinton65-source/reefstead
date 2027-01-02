@@ -195,7 +195,8 @@ function person(dt,d){
   if(!you&&far>40)waved=false;
   c.talk=chat&&VOICE.talking?clock+1:0;
   // delighted: big gestures when you come with a find (Tyler, Jan 2 2027: "have her be excited")
-  c.mood=c.talk?[.95,glad?.6:.45,0,0]:you?[.8,.35,0,0]:null;
+  c.mood=c.talk?[1,glad?.6:.45,0,0]:you?[.8,.35,0,0]:null;
+  c.grin=you?c.talk?.8:.95:0;
   c.says=mix(c.says,c.talk>clock?1:0,Math.min(1,dt*6));
   CAST.pose(c,dt,clock)
 }
