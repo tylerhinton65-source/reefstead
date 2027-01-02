@@ -106,7 +106,7 @@ const sterngap=(z,y,s)=>z>-72?-9:torn(1-Math.hypot(half(z,y)/1.9,(y-11.6)/2.2),r
 const hullGone=(z,y,s)=>Math.max(s>0?gash(z,y):gash2(z,y),sterngap(z,y,s));
 // elevator wells in the flight deck, and hatches between the decks below: [x0,x1,z0,z1, the end where a stair comes up: 0 at z0, 1 at z1]
 const WELL=[[-6,6,38,50],[-6,6,-50,-38]];
-const HATCH={fly:WELL,hang:[[-8.6,-6.2,27,33,0],[-3,3,-30,-22],[-1.2,1.2,-56,-51,1]],crew:[[-1.2,1.2,24,29,1]],low:[]};
+const HATCH={fly:WELL,hang:[[-8.6,-6.2,27,33,0],[-3,3,-30,-22],[-1.2,1.2,-54.3,-49.5,0]],crew:[[-1.2,1.2,24,29,1]],low:[]};
 const inRect=(L,x,z)=>L.some(h=>x>h[0]&&x<h[1]&&z>h[2]&&z<h[3]);
 // the flight deck is widest amidships, and rounds down over the stern
 const edge=(z,s)=>s>0?z>60?mix(14.6,10,ss(60,82,z)):z<-66?mix(14.6,12.4,ss(-66,-82,z)):14.6:z>60?mix(13.6,10,ss(60,82,z)):z<-66?mix(13.6,12.4,ss(-66,-82,z)):13.6;
@@ -247,8 +247,8 @@ function doorway(w,h,dir=1,leaf=1){ // in the middle of the kit's place, the wal
   put(new T.ExtrudeGeometry(f,{depth:.3,bevelEnabled:!small,bevelSize:.02,bevelThickness:.02,bevelSegments:1}),GUN,54,0,0,-.15);
   for(const x of[-1,1])for(const y of[0,1]){const s=new T.Shape;s.moveTo(0,0);s.lineTo(x*-r,0);s.lineTo(0,y?-r:r);put(new T.ExtrudeGeometry(s,{depth:.15,bevelEnabled:false}),WALL,54,x*w/2,y*h,-.075)}
   if(!leaf)return;
-  tilt(-w/2,0,.1*dir,0,-dir*(1.9+hash(k.o.elements[12],k.o.elements[14])*.6),0,()=>{
-    box(w,h-.06,.09,w/2,h/2,0,'#84948f');
+  tilt(-w/2,0,.1*dir,0,-dir*(2.45+hash(k.o.elements[12],k.o.elements[14])*.4),0,()=>{
+    box(w,h-.06,.09,w/2,h/2,0,'#84948f');thing((X,Y,Z)=>X>.1&&X<w&&Y>0&&Y<h&&Math.abs(Z)<.2,w+h); // the open door itself is solid too
     box(w-.35,.06,.13,w/2,h*.2,0,GREY);box(w-.35,.06,.13,w/2,h*.8,0,GREY);
     for(const s of[-1,1])tilt(w/2,h*.5,s*.045,0,s<0?PI:0,0,()=>W.doorWheel(.3,w/2-.16,h*.27));
     for(const y of[.3,h-.3])for(const x of[.12,w-.12])pole([x,y,.04],[x+.16*(x<.5?1:-1),y+.12,.1],.025,.025,PALE,5)
@@ -1141,7 +1141,7 @@ function ready(){ // aft: the pilots' room on one side of the passage, sewing an
   across(-40,P.crew,H+.2,[0],{leaf:0});
   along(1.5,-56,-40,y,H+.1,[-44]);along(-1.5,-56,-40,y,H+.1,[-47]);
   across(-HZ,y,H+.2);
-  ladder(0,-54.15,y,P.hang,1,1.3,.75);
+  ladder(0,-51.15,y,P.hang,-1,1.3,.75); // its foot points down the passage: the other way round nobody could get past it (Tyler, Jan 2 2027)
   for(let r=0;r<4;r++)for(let c=0;c<3;c++)tilt(3.2+c*1.35,y,-53.6+r*1.9,0,0,0,()=>{ // leather seats, facing the board
     pole([0,0,0],[0,.5,0],.07,.07,GUN,6);W.shell([[-.42,.38,.7,.5],[-.1,.41,.68,.5],[.3,.42,.73,.5],[.42,.4,.69,.54]],'#6b4632',47,.4,small?8:16);
     tilt(0,.62,-.36,-PI/2-.18,0,0,()=>{W.shell([[-.05,.38,.12,-.06],[.3,.41,.14,-.08],[.75,.41,.13,-.07],[1.02,.37,.09,-.04]],'#6b4632',47,.4,small?8:16);W.shell([[.82,.31,.07,-.15],[.94,.33,.09,-.17],[1.06,.31,.06,-.13]],WHITE,47,.4,small?8:16)});

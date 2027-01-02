@@ -736,6 +736,7 @@ function inSub(x,y,z){
   if(r>=R)return false;
   if(y<SUB.floor&&y>SUB.floor-.55&&!(x>0&&Math.abs(z+4.5)<3))return true;
   for(const w of[1.2,11.4,23.4])if(Math.abs(z-w)<.24&&Math.hypot(x/.85,(y-.02)/1.32)>1)return true;
+  for(const w of[1.2,11.4,23.4]){const c=C(1.45),s=S(1.45),X=x-.95,Z=z-w-.1,u=X*c+Z*s,v=Z*c-X*s;if(Math.abs(v)<.16&&u>.05&&((u-.85)/.85)**2+((y-.02)/1.32)**2<1)return true} // the open doors
   if(z<-10.4&&z>-18&&Math.abs(x)>.76&&y<.4||z<-19.2)return true;
   if(z>24.4&&z<29.8&&Math.abs(x)>1.32&&y<1.4)return true;
   if(z>16.6&&z<22.9&&Math.abs(x)>1.32&&y<1.7)return true;
