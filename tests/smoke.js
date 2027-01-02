@@ -266,6 +266,13 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
     const ok=()=>{for(const a of O.pts)for(let i=0;i<a.length;i++)if(!isFinite(a[i]))bad++;for(let i=3;i<O.pts[0].length;i+=3)len=Math.max(len,Math.hypot(O.pts[0][i]-O.pts[0][i-3],O.pts[0][i+1]-O.pts[0][i-2],O.pts[0][i+2]-O.pts[0][i-1]))};
     for(let i=0;i<60;i++){keep(18,y,22);F.step(1/30);ok()}const sat=O.state,at=O.p.clone(),lit=L.im.visible;keep(at.x+1.5,at.y+1,at.z+1.5);for(let i=0;i<360;i++){F.step(1/30);keep(at.x+1.5,at.y+1,at.z+1.5);if(O.state=='jet')jet++;ok()}
     const far=O.p.distanceTo(at);F.load(was);go(.2);return{jet,far:+far.toFixed(1),len:+len.toFixed(2),fail:bad?'an arm was lost':sat!='sit'?'it fled from far away':!jet||far<5?'the octopus did not flee':len>.2?'an arm tore: '+len:!lit?'no lionfish':0}`);
+  await run('schools keep out of the mountains',`const was=F.dump(),M=new T.Matrix4,v=new T.Vector3,bad=[];let n=0,small=0;
+    for(const[x,z]of[[246,-144],[268,-323],[74,-136]]){let hit=0;
+      for(let i=0;i<700;i++){D.on=true;D.in=false;D.p.set(x,F.H(x,z)+7,z);D.v.set(0,0,0);D.pit=0;F.G.air=99;D.yaw=i*.008;cam.updateMatrixWorld();F.step(1/20);if(i<60||i%5)continue;
+        for(const s of schools)if(s.im.visible)for(let j=0;j<PERS;j+=3){s.im.getMatrixAt(j,M);v.setFromMatrixPosition(M);n++;if(v.y<F.H(v.x,v.z)||CRAG.solid(v.x,v.y,v.z))hit++}
+        for(const L of minnows)if(L.im.visible)for(let j=0;j<L.f.length;j++){L.im.getMatrixAt(j,M);if(M.getMaxScaleOnAxis()<.03)continue;v.setFromMatrixPosition(M);if(CRAG.solid(v.x,v.y,v.z))small++}}
+      if(hit)bad.push(hit+' school fish in rock at '+x+', '+z)}
+    F.load(was);if(n<3000)bad.push('only '+n+' fish looked at');if(small>150)bad.push(small+' tiny fish in rock');if(bad.length)throw new Error(bad.join('; '));return n+' fish looked at on Ember Ridge and the crest by the boat, none of them in rock'`);
   await run('school fish',`const was=F.dump(),s=schools[5],bad=[],keep=()=>{D.on=true;D.in=false;D.p.set(18,F.H(18,22)+3,22);D.v.set(0,0,0);D.pit=0;F.G.air=99};for(let i=0;i<20;i++){keep();F.step(1/30)}
     for(const q of[...schools,...minnows])for(const g of[q.full,q.best])if(g){if(g.attributes.fi!=q.fi)bad.push('a look without its own strokes');for(const v of g.attributes.position.array)if(!isFinite(v)){bad.push('a broken model');break}}
     const look=d=>{const m=behind(s,5),c=cam.position.clone();cam.position.set(m[0]+d,m[1],m[2]);LEAN.step(9);const g=s.im.geometry;cam.position.copy(c);return g==s.best?'best':g==s.full?'plain':'thin'};
