@@ -9,7 +9,7 @@
    STORES.full(k)     no room left. tell(k): says so
    STORES.small(C)    a sentence for prices above the cap, or ''. C: a price, [iron, sand, copper] */
 const STORES=(()=>{
-const BASE=100; // no piece that opens before the warehouse costs more of anything (smoke step `stores`)
+const BASE=40; // Tyler, Jan 2 2027 (it was 100). No piece that opens before the warehouse costs more of anything (smoke step `stores`)
 const EACH={depotS:75,depot:150};
 const free=()=>!G.story||G.dev;
 let hush=0;
@@ -17,7 +17,7 @@ const cap=()=>base.m.reduce((n,m)=>n+(EACH[m.t]||0),BASE);
 const room=k=>free()?1e9:Math.max(0,cap()-(k=='kelp'?GEAR.S.kelp:G.res[k]||0));
 const full=k=>!room(k);
 const name=k=>RN[k]?.toLowerCase()||HAUL.MATS.find(m=>m.k==k)?.n.toLowerCase()||k;
-const more=()=>base.m.some(DEPOT.is)?'Another warehouse makes room for more':'A warehouse makes room for more';
+const more=()=>base.m.some(DEPOT.is)?'Another warehouse makes room for more':TECH.no('depotS')?'Build something with it. Later a warehouse makes room for more':'A warehouse makes room for more';
 function tell(k){
   const now=performance.now();
   if(now<hush)return;

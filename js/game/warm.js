@@ -222,8 +222,8 @@ function words(){
   if(S.w<TUNE.low&&over)chill=true;
   // what the meter is for, once in a game. In the tutorial `goalfins2` says it, once you have gathered and have your builder: never two things to do at once
   if(bare&&S.w<.8&&!G.said.chilly&&GUIDE.reached('room'))VOICE.say('chilly');
-  if(S.w<=0)return void tell('zero',`You're freezing, and it hurts your health. ${way()}`,40,camped()?'coldercamp':'colder','cold');
-  if(S.w<TUNE.low&&over)return void tell('low',`You're getting very cold. ${way()}`,1e6,camped()?'coldcamp':'cold','cold');
+  if(S.w<=0)return void tell('zero',`You're freezing, and it hurts your health. ${way()}`,40,camped()?'coldercamp':lava()?'colderlava':'colder','cold');
+  if(S.w<TUNE.low&&over)return void tell('low',`You're getting very cold. ${way()}`,1e6,camped()?'coldcamp':lava()?'coldlava':'cold','cold');
   // a word before it goes wrong: evening far from home, or water your wetsuit is not made for
   // not once you are past the Magpie: by then you know (Tyler, Jan 2 2027)
   if(!POWER.yours()&&city.time>.655&&city.time<.8&&suits()<1.5&&!byHome(D.p))return void tell('dusk','Night is coming, and the sea gets cold. Time to swim home to bed',500);
@@ -234,7 +234,12 @@ function words(){
 }
 // a camp you set up close by is the quickest way to warm up
 const camped=()=>CAMP.b&&Math.hypot(CAMP.b.x-D.p.x,CAMP.b.z-D.p.z)<180;
+/* At the carrier the next wetsuit doesn't exist yet (Tyler, Jan 2 2027: "I vote the next upgraded wetsuit happens after the carrier"), so there
+   the warm water over the lava of Hearth Hollow is the place to go and come back from. It starts about 120 m from her */
+const LAVA=FLATS.L[0];
+const lava=()=>CARRIER.calm(D.p.x,D.p.z)>.1&&Math.hypot(LAVA.x-D.p.x,LAVA.z-D.p.z)<330;
 const way=()=>camped()?'Your camp will warm you up':
+  lava()?'The water over the lava is warm'+LEAKS.way(LAVA.x,LAVA.z):
   fleet.length?`Your sub, your ${podWord()} or a heated room will warm you up`:`Your ${podWord()} or a heated room will warm you up`;
 // how fast you swim (NEEDS.slow)
 const pace=()=>!on()||G.dev?1:S.w<=0?TUNE.slow:1;
