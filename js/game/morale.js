@@ -5,13 +5,13 @@
      So a movie theater raises the number the moment it is built. `v` is how much it gives.
      Other files add their own with MORALE.PLACES.push({id,n,pts}): pts() is how many points it gives now, 0 for none, and it is asked
      often, so keep it quick. A bonus for one person goes in TOWN.BONUS instead.
-   Low happiness never hurts anyone. It only decides how many boats a day bring new people: boats(), asked by town.js.
+   Low happiness never hurts anyone. One boat a day brings new people, and this decides how many: seats(), asked by town.js.
    Shown at the top of the panel with your people (crew.js), and in the top bar beside your base's power. */
 const MORALE=(()=>{
 const TUNE={
   life:70,
   fun:30,
-  // from this number on, this many boats a day, and what it is called
+  // from this number on, this many people on the daily boat, and what it is called
   steps:[[0,0,'Settling in'],[50,1,'Content'],[70,2,'Happy'],[85,3,'Very happy']]
 };
 const does=k=>q=>{const d=ITEMS[q.t].does;return!!d&&TOWN.DOES[d]&&d==k};
@@ -37,7 +37,7 @@ function count(){
   now={v:Math.round(life)+fun,life:Math.round(life),fun,open}
 }
 const at=v=>TUNE.steps.reduce((a,s,i)=>v>=s[0]?i:a,0);
-const boats=()=>{count();return(G.craft?2:1)*Math.max(TUNE.steps[at(now.v)][1],TOWN.young()?TOWN.TUNE.young:0)}; // a new base fills up faster (town.js). Longer days bring more boats
+const seats=()=>{count();return Math.max(TUNE.steps[at(now.v)][1],TOWN.young()?TOWN.TUNE.young:0)}; // a new base fills up faster (town.js)
 const word=()=>TUNE.steps[at(now.v)][2];
 // the four parts of daily life: p is how well it goes for everybody, 0 to 1, lost the points it costs, t what is missing in words
 function needs(){
@@ -136,10 +136,10 @@ function step(dt){
   const s=at(now.v);
   if(s>was){
     was=G.said.joy=s;
-    if(COLONY.L.length<COLONY.MOST&&s>1)return say(`Your base is ${word().toLowerCase()} now. ${s==2?'Two':'Three'} boats a day can bring new people`)
+    if(COLONY.L.length<COLONY.MOST&&s>1)return say(`Your base is ${word().toLowerCase()} now. Up to ${s==2?'two':'three'} new people can come on each boat`)
   }
   if(fresh.length)say(`${fresh[0].n}: base happiness is ${now.v} now`)
 }
 const load=()=>{had=null;was=-1;wait=0};
-return{TUNE,PLACES,count,boats,word,lacks,ideas,needs,panel,draw,step,load,get now(){count();return now}}
+return{TUNE,PLACES,count,seats,word,lacks,ideas,needs,panel,draw,step,load,get now(){count();return now}}
 })();

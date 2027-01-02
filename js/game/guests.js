@@ -17,8 +17,8 @@ let ask=[],yes=[],no=[],fed=0,rest=0,timer=0,slow=0;
 const lives=id=>COLONY.L.some(c=>c.w.id==id);
 const names=L=>{const N=L.map(id=>who(id).n);return N.length>1?N.slice(0,-1).join(', ')+' and '+N[N.length-1]:N[0]||''};
 const free=()=>TOWN.vacant();
-// boats come by day. While a new base grows into its first small town they come at night too, so nobody waits for the morning
-const late=()=>COLONY.night()&&!TOWN.young();
+// boats come by day
+const late=()=>COLONY.night();
 const larder=()=>G.easy&&COLONY.here||fed>=TUNE.hold;
 // the next ones in line. Whoever you turned down comes last
 function line(n){

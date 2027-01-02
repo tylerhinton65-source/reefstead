@@ -11,9 +11,9 @@ const TUNE={
   fun:660,
   treat:1100,
   // the size of a small town (Tyler, Dec 29 2026: "lets try to make 10 before the carrier", a trial). Change it here and everything follows:
-  // the step `town` in guide.js, the goals that ask for more beds, how freely boats come, and when trains come up. It was 9
+  // the step `town` in guide.js, the goals that ask for more beds, how full the boats are, and when trains come up. It was 9
   town:10,
-  young:3,      // boats a day until then, however happy they are, as long as everyone has a bed, a shower and a table
+  young:2,      // people on a boat until then, however happy they are, as long as everyone has a bed (and a shower and a table in older games)
   low:.45,      // they go and do something about it here
   shop:.2,      // shopping can wait: until here they only go when they feel like it (outings.js)
   share:{start:.3,bed:.2,clean:.15,fun:.2,table:.15}, // what makes them happy, adds up to 1
@@ -29,8 +29,10 @@ const DOES={
   pool:['fun',.7,34,'Swimming in the pool'],
   shop:['treat',1,24,'Shopping']
 };
-let last=-1,trips=0,day0=0,was=0;
-const over=()=>last==day0&&trips>=Math.max(1,MORALE.boats()); // no more bells today
+let was=0;
+/* One boat a day, and no more (Tyler, Jan 2 2027: "we should definitely not have 6 boats of new people per day haha, should be slower").
+   How happy the base is decides how many people are on it (morale.js). G.said.boat is set once today's has come, so it is in the save */
+const over=()=>!!G.said.boat;
 
 /* ---- the rooms ---- */
 const kitOf=t=>PIECES[t]&&PIECES[t].kit||[];
@@ -259,7 +261,7 @@ function grow(){
   if(beds()<TUNE.town)return make(lodge(),`Next: ${lodge()=='bunks'?'more beds in your dorm':'a dorm'}. You have ${beds()} beds for ${TUNE.town} people`);
   if(!airTown())return make('oxygen',`Next: an oxygen generator, so there is air for ${TUNE.town}`);
   if(!GUESTS.larder()&&base.food<GUESTS.TUNE.food)return[`Next: food in store, ${Math.floor(base.food)} of ${GUESTS.TUNE.food}. Plant and pick more`,ROUND.farm()];
-  const on=BELL.trip||GUESTS.yes.length,wait=on?GUESTS.late()?'They come in the morning':'New people are on their way':over()?'More people can come tomorrow':'Somebody will ask to move in soon',
+  const on=BELL.trip||GUESTS.yes.length,wait=on?GUESTS.late()?'They come in the morning':'New people are on their way':over()?'The next boat can come tomorrow':'Somebody will ask to move in soon',
     p=MORALE.ideas().filter(p=>COST[p.id]&&PN(p.id)&&!short(p.id)).sort((a,b)=>b.v-a.v)[0];
   return[p?`${wait}. Meanwhile: ${p.ask||p.n.toLowerCase()} would cheer them up`:wait,p?p.id:'']
 }
@@ -282,11 +284,11 @@ function next(){
   const fun=has('fun')?'':TECH.no('bar')?'A bar or a gym would make them happier. The plans for those come from the aircraft carrier.':'A bar, a gym, a pool or a movie theater would make them happier.';
   if(n>=COLONY.MOST)return fun||(has('treat')?FULL:TECH.no('shops')?'Everyone is here. The plans for shops come from Farewell Harbor.':'Everyone is here. Shops would give them something nice to look forward to.');
   // from here on: what keeps somebody new from coming. The arrivals dock shows this line too
-  if(!MORALE.boats())return fun||'When they are happier, somebody new will want to come.';
+  if(!MORALE.seats())return fun||'When they are happier, somebody new will want to come.';
   if(stops())return stops();
   if(!GUESTS.larder())return`With ${GUESTS.TUNE.food} food in store, somebody new will want to come.`;
   if(GUESTS.busy||BELL.trip)return GUESTS.word();
-  if(over())return'More people can come tomorrow.'+(MORALE.boats()<3?' A happier base gets more boats a day.':'');
+  if(over())return'The next boat can come tomorrow.'+(MORALE.seats()<3?' The happier your base, the more people are on it.':'');
   return'There is room for somebody new. Somebody will ask to come soon.'
 }
 // what would make them happier, for the goal line: what daily life lacks first, then the two cheapest things to enjoy
@@ -301,7 +303,7 @@ function goal(){
   if(G.dev||!COLONY.here||POWER.dim())return null; // nothing counts in the dark, so power comes first
   if(GUESTS.ask.length)return[GUESTS.word(),100]; // the message about them is easy to miss, and nobody else asks meanwhile
   if(n>=TUNE.town||G.craft)return null; // with the survival rules the town grows as you like, and the panel says what helps
-  if(!MORALE.boats()){
+  if(!MORALE.seats()){
     const v=MORALE.now.v,need=MORALE.TUNE.steps[1][0];
     return[`New people come when happiness is ${need}, and it is ${v}. ${cheer()}`,v/need*100]
   }
@@ -315,7 +317,7 @@ const built=t=>base.m.some(m=>m.t==t)||base.it.some(q=>q.t==t)||city.b.some(b=>b
 function dream(){
   if(G.dev||!COLONY.here)return null;
   const n=COLONY.L.length;
-  if(n<COLONY.MOST&&MORALE.boats()&&!GUESTS.busy&&!BELL.trip&&!over()&&stops())return[stops(),n/COLONY.MOST*100];
+  if(n<COLONY.MOST&&MORALE.seats()&&!GUESTS.busy&&!BELL.trip&&!over()&&stops())return[stops(),n/COLONY.MOST*100];
   const t=BIG.find(t=>COST[t]&&!TECH.no(t)&&!built(t));
   if(!t)return null;
   const lack=short(t);
@@ -340,22 +342,22 @@ function step(dt){
   top='';
   if(!COLONY.here||!D.on)return;
   // a new day
-  if(city.time<was)day0++;
+  if(city.time<was)delete G.said.boat;
   was=city.time;
 }
 // how many more people could live here now
 function room(){
   const n=COLONY.L.length;
-  if(n>=COLONY.MOST||over()||!MORALE.boats()||!air())return 0;
-  return Math.max(0,Math.min(COLONY.MOST-n,vacant(),spare()))
+  if(n>=COLONY.MOST||over()||!MORALE.seats()||!air())return 0;
+  return Math.max(0,Math.min(COLONY.MOST-n,MORALE.seats(),vacant(),spare()))
 }
 // how many more people there is air for
 function spare(){
   const h=POWER.bases.find(h=>h.g.on&&SUPPORT.air(h).make),a=h&&SUPPORT.air(h);
   return!a||a.free||G.easy?99:Math.floor(a.make-a.use)
 }
-const came=()=>{trips=last==day0?trips+1:1;last=day0};
-const load=()=>{MORALE.load();last=-1;trips=0;day0=0;was=0};
+const came=()=>{G.said.boat=1};
+const load=()=>{MORALE.load();was=0};
 
 /* ---- the build list ---- */
 const ABOUT={
