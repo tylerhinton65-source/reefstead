@@ -13,7 +13,7 @@ const WHEN={
   fusewarn:[3,60],fuse:[3,60],currentwarn:[3,60],stormwarn:[3,60],storm:[3,60],stormout:[3,60],stormpower:[3,60],stormover:[2,60],stormfind:[2,60],air:[3,60],blackout:[3,5],nopower:[3,600],
   thirsty:[2,300],waterlow:[2,300],hungry:[2,300],thin:[2,900],nofood:[2,900],power:[2,60],
   hungrybread:[2,300],hungrygrapes:[2,300],map:[2,60],maptouch:[2,60],waypoint:[2,60],waypointtouch:[2,60],coldzone:[2,60],
-  start:[2,60],startboat:[2,60],nightdive:[2,60],colonists:[2,60],alive:[2,60],
+  subdeep:[3,60],start:[2,60],startboat:[2,60],nightdive:[2,60],colonists:[2,60],alive:[2,60],
   movein:[2,60],moveintouch:[2,60],join:[2,60],train:[1,1200],station:[2,300],dock:[2,300],
   mine:[2,240],sub:[2,60],whale:[1,900],ripe:[1,900],
   chilly:[2,60],cold:[2,240],colder:[3,90],coldcamp:[2,240],coldercamp:[3,90],coldlava:[2,240],colderlava:[3,90],warmed:[2,600],dusk:[2,300],shark:[3,45],sharkbump:[3,30],trapfull:[2,240],
