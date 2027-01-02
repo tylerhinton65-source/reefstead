@@ -726,6 +726,8 @@ Object.assign(OFFICE_FX,{
   warm:t=>{[[0,57],[.16,61],[.32,64],[.5,69]].forEach(([d,m])=>soft(t+d,nt(m),.05,1.3,N.fx));swell(t,45,.05,2)},
   dusk:t=>{swell(t,38,.045,6);swell(t+.5,45,.03,5.5);swell(t+1.1,53,.021,5);swell(t+1.8,64,.013,4.5);soft(t+2.2,nt(69),.03,2.4,N.fx);soft(t+3.3,nt(65),.026,2.8,N.fx)},
   grump:t=>{for(const[d,f,f2,len,v]of[[0,78,58,.75,.24],[.95,92,52,.5,.28]]){const w=gain(.6,filt('lowpass',420,1.2,N.fx));osc('sine',17,gain(.4,w.gain),t+d,t+d+len+.2);slide(t+d,'sawtooth',f,f2,v,len,w);slide(t+d,'triangle',f*2.01,f2*2,v*.5,len,w)}for(let i=0;i<5;i++)bub(t+1.35+i*.08,rnd(160,320),.05*(1-i/7),rnd(-.4,.4))},
+  // a shark's bite: a rush of water, the jaws clap shut (two hard clacks, close together), a low thud, bubbles
+  chomp:t=>{puff(t,.1,300,.3,N.fx,1400);for(const[d,v]of[[.085,1],[.115,.55]]){slide(t+d,'square',520,130,.1*v,.05);slide(t+d,'triangle',1500,420,.16*v,.035);puff(t+d,.03,2300,.4*v,N.fx,900)}slide(t+.09,'sine',120,38,.42,.34);puff(t+.1,.2,190,.34,N.fx,70);for(let i=0;i<14;i++)bub(t+.16+i*.05,rnd(200,620),.07*(1-i/16),rnd(-.7,.7))},
   bump:t=>{slide(t,'sine',150,44,.24,.3);puff(t,.12,210,.26,N.fx,80);for(let i=0;i<12;i++)bub(t+.08+i*.05,rnd(200,560),.07*(1-i/14),rnd(-.7,.7))},
   trap:t=>{[0,.11,.3,.38].forEach((d,i)=>bell(t+d,[330,262,349,277][i],.1,N.fx,[[1,1,.12],[2.6,.4,.06]],.6));for(let i=0;i<4;i++)bub(t+.45+i*.09,rnd(300,620),.04,rnd(-.4,.4));soft(t+.75,nt(67),.05,.5,N.fx);soft(t+.9,nt(74),.05,.9,N.fx)},
   faint:t=>{slide(t,'sine',220,55,.09,2.6);slide(t,'triangle',331,82,.03,2.6);[.2,.45,1.3,1.55,2.7,2.95].forEach((d,i)=>slide(t+d,'sine',64,40,.22*(1-i*.12),.2))},

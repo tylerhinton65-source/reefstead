@@ -29,12 +29,12 @@ const KINDS=['water','food'],WORD={water:'thirsty',food:'hungry'};
 /* ---- tools ---- cost: iron, sand, copper */
 const PALE='#e9efe9',STEEL='#aebbc0';
 /* The multitool came with the pod: used, a bit battered, and it cuts ore from the first minute. You hold it, and later it rides on the
-   scooter's nose. Parts are added to it: cutter head and lamp head are blueprints in loot.js. Its shapes are in js/gearkit.js. */
+   scooter's nose. Parts are added to it: the lamp head is a blueprint in loot.js, and so was the cutter head. Its shapes are in js/gearkit.js. */
 const PART=GEARKIT.PART;
 // the same parts for the pictures in the build list, stood up and bigger
 const pose=(...L)=>k=>{const o=k.o;k.o=o.clone().multiply(k.m(0,.3,0,0,.9,0,2,2,2));for(const p of L)PART[p](k);k.o=o};
 const TOOLS={
-  multi:{n:'Multitool',cost:[0,0,0],w:.7,d:.7,h:.6,txt:'It cuts iron, sand and copper. Better heads for it are out there somewhere.',mk:pose('body','handle','nozzle','spin')}
+  multi:{n:'Multitool',cost:[0,0,0],w:.7,d:.7,h:.6,txt:'It cuts iron, sand and copper. A stronger lamp for it is out there somewhere.',mk:pose('body','handle','nozzle','spin')}
 };
 for(const t in TOOLS){ITEMS[t]=TOOLS[t];COST[t]=TOOLS[t].cost}
 const S={food:1,water:1,t:0,e:{food:0,water:0},lvl:{food:0,water:0},made:new Set}; // made: only the claw from older saves, which still gives one more piece from every lump
@@ -271,8 +271,10 @@ function show(){
 }
 
 /* ---- the next thing to aim for ---- */
-// hunger and thirst go before every other goal
+// hunger and thirst go before every other goal, until the Magpie's pack is open. From then on the meter and PAM's word do (Tyler, Jan 2 2027:
+// "The you are hungry note shouldnt overtake our primary objective")
 function urgent(){
+  if(POWER.yours())return WARM.urgent();
   for(const k of KINDS)if(S[k]<TUNE.low&&!G.dev){
     if(WARM.urgent())break;
     if(D.in&&!D.camp)return[k=='water'?'You need water. Have a drink at the sink':'You need food. Take something from the food locker',S[k]*100];
