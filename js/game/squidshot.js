@@ -1,7 +1,7 @@
 /* ---------- The squid in the sand, a short film of its own ----------
    For YouTube (Tyler, Jan 1 2027: "New squid is REALLY DOPE I LOVE IT!"). A piece of sand, closer, and it has a gold eye. It flares red
-   and swims off. Players call it the squid, in the code it is the octopus (shy.js). 0 in the film camera films it wide, together with the
-   trailer's new shots, and clips.js has it upright. */
+   and swims off. Players call it the squid, in the code it is the octopus (shy.js). 0 in the film camera films it wide,
+   and clips.js has it upright. */
 {
 const V3=(...a)=>new T.Vector3(...a),ease=(a,b,t)=>{const u=clamp((t-a)/(b-a),0,1);return u*u*(3-2*u)};
 const RED=8.2,GO=10,SIDE=.9; // when it flares up, when it leaves, and how far round from its face the camera comes in (its eye is there)
