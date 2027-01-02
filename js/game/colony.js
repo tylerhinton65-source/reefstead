@@ -432,7 +432,7 @@ function travel(c,to,out){
     if(c.p.distanceTo(c.back)<4)G1.push({k:'off',to:c.back.clone()});else c.p.copy(c.back);
     c.back=null
   }
-  if(!G1.length)c.bed=c.sat=null;
+  if(!G1.length)BODIES.free(c);
   if(!c.out&&!out)G1.push({k:'walk',to});
   else if(c.out&&out)G1.push({k:'swim',to});
   else{

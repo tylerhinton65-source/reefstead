@@ -136,6 +136,11 @@ function lie(c,q,i,dt){
   const E=way(c,q,f,L.s,L.t);
   if(L.t>E)L.t=E
 }
+// in no bed and on no chair any more. Without c.laid, whoever sleeps lies flat
+function free(c){
+  c.bed=c.sat=c.laid=null;
+  c.edge=c.over=0
+}
 // back the same way. False when they stand beside the bed again
 function rise(c,dt){
   const L=c.bed;
@@ -147,8 +152,7 @@ function rise(c,dt){
     if(L.t>0)return true
   }
   c.p.copy(L.s);
-  c.bed=null;
-  c.edge=c.laid=0;
+  free(c);
   c.pose='stand';
   return false
 }
@@ -213,5 +217,5 @@ function inside(c){
   const q=cam.position,h=c.pose=='sleep'?.15:c.pose=='sit'?1.2:c.pose=='floor'?.75:1.6*(c.w.size||1);
   return Math.abs(q.y-c.p.y-h)<.42&&Math.hypot(q.x-c.p.x,q.z-c.p.z)<.27
 }
-return{seat,sit,up,side,lie,rise,fins,player,inside,KEEP}
+return{seat,sit,up,side,lie,rise,free,fins,player,inside,KEEP}
 })();
