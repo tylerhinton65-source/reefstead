@@ -181,7 +181,7 @@ function stop(){
 }
 api.due=()=>A.hid&&!api.on&&TECH.target()=='atlantis';
 // it has risen in this game, so the tune shows it again
-const again=()=>!A.hid&&!api.on&&(G.veil===0||G.dev);
+const again=()=>!A.hid&&!api.on&&G.veil===0;
 api.hear=()=>{
   const due=api.due();
   if(heard>0||!due&&!again())return false;
