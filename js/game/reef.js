@@ -115,10 +115,11 @@ function bakeGround(){const{n,d,half,tex}=ground2,F=T.DataUtils.toHalfFloat;for(
    places on the sea floor, and only patches that are in view and have something growing on them are drawn.
    side: how many patches along each edge. all: also draw where no grass grows. */
 const carpets=[];
-const carpet=(geo,mat,n,ts,side,all,ground={h:U.uH,g:U.uG})=>{
+// far: these belong to the wide field of stones (`big` in CARPET), which the effect knows by a third number above 1
+const carpet=(geo,mat,n,ts,side,all,ground={h:U.uH,g:U.uG},far=false)=>{
   geo=weld(geo);
   const a=new Float32Array(n*4),lists=Array.from({length:side*side},()=>[]),g=new T.Group;
-  for(let i=0;i<a.length;i++)a[i]=rnd();
+  for(let i=0;i<a.length;i++)a[i]=rnd()+(far&&i%4==2?1:0);
   for(let i=0;i<n;i++)lists[Math.min(side-1,a[i*4]*side|0)*side+Math.min(side-1,a[i*4+1]*side|0)].push(...a.subarray(i*4,i*4+4));
   for(const l of lists){
     const q=new T.InstancedBufferGeometry;
@@ -182,7 +183,19 @@ const blades=(n,seg,w0)=>{const p=[],nn=[],c=[],mk=[],uv=[],A=col('#0d2c1f'),B=c
  const g=new T.BufferGeometry,f=(k,a,z)=>g.setAttribute(k,new T.Float32BufferAttribute(a,z));f('position',p,3);f('normal',nn,3);f('color',c,3);f('mk',mk,3);f('uv',uv,2);return g};
 const ferns=(()=>{const p=[],nn=[],c=[],mk=[],uv=[],tri=(...v)=>{for(const[x,y,z,u,t]of v){p.push(x,y,z);nn.push(0,1,0);c.push(1,1,1);mk.push(0,25,0);uv.push(u,t)}};for(let b=0;b<7;b++){const a=b/7*6.283+.3,S=Math.sin(a),C=Math.cos(a),n=coarse?6:11,L=.62+.2*hash(b,2),at=t=>[S*L*.62*t*t,L*(1.15*t-.35*t*t),C*L*.62*t*t];for(let i=0;i<n;i++){const t0=i/n,t1=(i+1)/n,q=at(t0),r=at(t1),w=.17*Math.sin(Math.min(1,t0+.12)*PI)*(1-t0*.4)+.012;tri([q[0]-C*.006,q[1],q[2]+S*.006,.5,t0],[q[0]+C*.006,q[1],q[2]-S*.006,.5,t0],[...r,.5,t1]);for(const s of[-1,1])tri([...q,.5,t0],[q[0]+s*C*w+S*.05,q[1]+w*.55,q[2]-s*S*w+C*.05,s*.5+.5,t0+.12],[r[0],r[1],r[2],.5,t1])}}
  const g=new T.BufferGeometry,f=(k,a,z)=>g.setAttribute(k,new T.Float32BufferAttribute(a,z));f('position',p,3);f('normal',nn,3);f('color',c,3);f('mk',mk,3);f('uv',uv,2);return carpet(g,mFern,coarse?260:900,coarse?24:38,4)})();
-const shells=(()=>{const k=new Kit;const st=new T.IcosahedronGeometry(.09,1);st.scale(1,.55,.8);k.add(st,'#a59a86',0,k.m(0,.02,0),8);k.add(new T.SphereGeometry(.05,7,5),'#cfc3ab',0,k.m(.3,.015,.12,0,0,0,1.2,.5,1),8);k.add(new T.SphereGeometry(.075,9,5,0,PI*2,0,PI/2),'#f0c9b4',0,k.m(-.24,.0,.22,0,.6,0,1,.45,1.15),0);k.add(new T.ConeGeometry(.035,.16,8),'#e9dcc4',0,k.m(-.1,.03,-.3,PI/2-.2,1.1),0);return carpet(k.geo(),mShell,coarse?700:2200,coarse?20:26,3,true)})();
+/* Loose stones and shells. Each one appears at its own distance, the small ones close by and the big ones far off, so nothing springs up
+   in front of you (Tyler, Jan 2 2027). Two fields do that for the price of one: many small ones within 14, and a few plainer, bigger ones out to 37 */
+const pebbles=far=>{
+  const k=new Kit,st=far?new T.SphereGeometry(.09,7,4):new T.IcosahedronGeometry(.09,1);
+  st.scale(1,.55,.8);
+  k.add(st,'#a59a86',0,k.m(0,.02,0),8);
+  k.add(new T.SphereGeometry(.05,far?5:6,far?3:4),'#cfc3ab',0,k.m(.3,.015,.12,0,0,0,1.2,.5,1),8);
+  k.add(new T.SphereGeometry(.075,far?6:8,far?2:4,0,PI*2,0,PI/2),'#f0c9b4',0,k.m(-.24,.0,.22,0,.6,0,1,.45,1.15),0);
+  k.add(new T.ConeGeometry(.035,.16,far?4:7,1,true),'#e9dcc4',0,k.m(-.1,.03,-.3,PI/2-.2,1.1),0);
+  return k.geo()
+};
+const shells=carpet(pebbles(false),mShell,coarse?500:1600,coarse?20:30,3,true);
+const farShells=carpet(pebbles(true),mShell,coarse?700:5200,STONES,6,true,undefined,true);
 let farGrass=null; // set by pasture.js
 // how high something in the reef reaches
 const topOf=(d,q)=>{const g=d.im.geometry;if(!g.boundingBox)g.computeBoundingBox();return q.m?1e9:q.y+g.boundingBox.max.y*q.s};

@@ -347,7 +347,7 @@ function step(dt){
   HERDS.step();
   CRAG.step();
   const low=D.on||!!ride;
-  shells.visible=ferns.visible=low;
+  shells.visible=farShells.visible=ferns.visible=low;
   PASTURE.g.visible=low||!coarse;
   baseStep(dt,t);
   POWER.step(dt,t);
