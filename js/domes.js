@@ -109,8 +109,7 @@ function porch(k,Q,o){
     loop(k,F,.075,PEARL,0,8,15);
     k.fine(()=>loop(k,angles(IN,null,64).slice(0,-1).map(t=>{const[x,y]=ringAt({...IN,w:IN.w+.36,h:IN.h+.36,r:IN.r+.18},t);return[x,y,wall0(x,Math.max(y,0),.23)]}),.02,COR,.3,5));
     const from=Math.min(wall0(.85,0,0),wall0(-.85,0,0))-.6; // the boards start under the floor of the room
-    k.bx(1.72,.05,HALF-from,0,-.03,(HALF+from)/2-.02,'#ab7547',0,0,0,0,16);
-    k.bx(1.2,.03,.05,0,2.33,Z-.5,WARM,.95)
+    k.bx(1.72,.05,HALF-from,0,-.03,(HALF+from)/2-.02,'#ab7547',0,0,0,0,16)
   }));
 }
 /* a hatch in the middle of the roof (js/game/lid.js): a collar on top of the glass, a lid with a wheel, and a short ladder that hangs

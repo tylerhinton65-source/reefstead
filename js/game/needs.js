@@ -162,7 +162,7 @@ function act(q){
   return true
 }
 
-/* ---- the multitool: in your hand, or on the scooter's nose while that is out ---- */
+/* ---- the multitool: in your hand, or on the scooter's nose while that is out and has its mining head (GEAR.digs) ---- */
 const rig=(()=>{
   const g=new T.Group,P={};
   for(const p in PART){
@@ -191,7 +191,7 @@ function tool(t){
   P.handle.visible=on!=nose&&HANDS.holds;
   P.spin.rotation.z=t*.5+(rig.turn+=busy?.35:0);
   g.position.x=busy?Math.sin(t*70)*.0025:0;
-  g.visible=G.story&&!TOOLBAR.out()&&TOOLBAR.held!='none'&&TOOLBAR.held!='seeds'
+  g.visible=G.story&&!TOOLBAR.out()&&TOOLBAR.held!='none'&&TOOLBAR.held!='seeds'&&GEAR.digs()
 }
 // a separate copy to hang on a wall: the body, 0.5 long, pointing along +z
 const model=()=>{const g=new T.Group;for(const p of['body','handle','nozzle','spin']){const m=new T.Mesh(rig.P[p].geometry,mHull);m.castShadow=true;g.add(m)}return g};
