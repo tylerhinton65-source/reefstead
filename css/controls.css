@@ -72,3 +72,6 @@ body.rekeyed :is(#bCrew,#bLog,#bMap)::before{content:attr(data-key)}body.pad :is
 .sub-big #vox{font-size:22px;max-width:min(760px,calc(100vw - 24px))}.sub-big #ofSay{font-size:clamp(25px,2.7vw,32px)}.sub-big #vox b{font-size:15px}
 .sub-huge #vox{font-size:29px;max-width:min(960px,calc(100vw - 24px))}.sub-huge #ofSay{font-size:clamp(32px,3.5vw,42px);max-width:min(1050px,92vw)}.sub-huge #vox b{font-size:18px}
 .sub-off :is(#vox,#ofSay:not(.mind)){display:none}
+#help p .keyed{display:inline}
+#menu #mControls .bind{padding-right:3px}
+body:has(#menu:not([hidden]) #mControls:not([hidden])) #version{display:none}

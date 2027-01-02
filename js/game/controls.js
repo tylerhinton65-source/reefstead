@@ -453,7 +453,7 @@ function helpText(){
   const h=$('help'),p=document.createElement('p');
   h.replaceChildren(p);
   if(D.on&&!coarse){
-    p.textContent='Click the water to look around. At a sub dock, press E to build a submarine.';
+    p.textContent='Click the water to look around. At a sub dock, press E to build a submarine. Other keys, and a controller: see Controls.';
     h.append(...KEYS.map(([k,t])=>{
       const s=document.createElement('span'),b=document.createElement('kbd');
       b.textContent=k;
