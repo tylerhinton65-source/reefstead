@@ -168,7 +168,7 @@ NEAR.L.push(()=>{
   regrow();
   let bs=0;
   const see=(o,tall,again)=>{
-    if(Math.abs(o.x-D.p.x)>KELP.reach||Math.abs(o.z-D.p.z)>KELP.reach||o.cut||o.gone)return;
+    if(Math.abs(o.x-D.p.x)>KELP.reach||Math.abs(o.z-D.p.z)>KELP.reach||o.cut||o.gone||o.gold)return; // golden kelp: silk.js
     const v=NEAR.score(o.x,clamp(D.p.y,o.y+.6,o.y+tall*o.s),o.z,KELP.reach);
     if(v>bs&&!feetL.some(b=>Math.hypot(b.x-o.x,b.z-o.z)<b.r)){bs=v;aim={o,tall,again}}
   };
