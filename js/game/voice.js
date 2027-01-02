@@ -32,7 +32,7 @@ const ONCE={chilly:1,dusk:1,whale:1,iron:1,mine:1,sub:1,station:1,train:1,dock:1
 const BREATH=()=>GUIDE.early?.35:1.5; // seconds of quiet between two lines. On the boat, before the first dive, one follows the other quickly (Tyler, Dec 31 2026)
 const AFTER=30; // and how long jokes stay away after a step of the tutorial
 const LESSON=/^(goal|signal|moveit)/;
-const PATIENT=/^(windows$|minesalso$|company$|alive$|relic$|parts|heatoff$|chillybase$)/; // these wait as long as it takes, one after the other
+const PATIENT=/^(windows$|minesalso$|minewire$|company$|alive$|relic$|parts|heatoff$|chillybase$)/; // these wait as long as it takes, one after the other
 const NAMES={on:'on',text:'words only',off:'off'},KEY='reefstead-voice';
 let mode='on',now=0,free=0,lastTalk=-99,lastJoke=-REST,queue=null,lesson=null,lastLesson=-99,greet=null,bags={},told={},was=null,game=null,rank=0,speaking=null,later=[],cur='';
 try{const v=localStorage.getItem(KEY);if(NAMES[v])mode=v}catch(e){}
@@ -254,7 +254,7 @@ function step(dt){
   if(n.stops>o.stops)say('station');
   if(n.docks>o.docks)say('dock');
   if(n.life&&!o.life)say('alive');
-  if(n.mines>o.mines)say('mine');
+  if(n.mines>o.mines&&MINES.list().every(MINES.fed))say('mine');
   if(n.subs>o.subs&&!G.dev)say('sub');
   // the map, early on, and waypoints the first time it is open. Somebody who found out alone isn't told
   if(n.map){

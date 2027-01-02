@@ -21,7 +21,7 @@ const along=(L,t)=>{
   const[a,b]=[L[i-1],L[i]];
   return mix(a[1],b[1],sst(a[0],b[0],t))
 };
-/* A round limb along a path. at(t): the middle, rad(t,a): how thick it is there (or [across, deep] for a flat one), tone(t,a): how light. T: where its rings sit.
+/* A round limb along a path. at(t): the middle, rad(t,a): how thick it is there (or [across, deep] for a flat one), tone(t,a): how light, or a colour. T: where its rings sit.
    Its rings stand square to the path, so it stays round where it bends */
 const A=new T.Vector3,B=new T.Vector3,D=new T.Vector3,X=new T.Vector3,Z=new T.Vector3;
 function limb(k,at,rad,tone,nu,rings,kind=SKIN,glow=.04){
@@ -37,7 +37,10 @@ function limb(k,at,rad,tone,nu,rings,kind=SKIN,glow=.04){
   sheet(k,nu,n,(u,v)=>{
     const i=Math.round(v*n),f=F[i],a=-(Math.round(u*nu)%nu)/nu*TAU,r=rad(rings[i],a),x=S(a)*(r[0]??r),z=C(a)*(r[1]??r);
     return[f.p[0]+f.x[0]*x+f.z[0]*z,f.p[1]+f.x[1]*x+f.z[1]*z,f.p[2]+f.x[2]*x+f.z[2]*z]
-  },(u,v)=>light(tone(rings[Math.round(v*n)],-u*TAU)),kind,glow)
+  },(u,v)=>{
+    const c=tone(rings[Math.round(v*n)],-u*TAU);
+    return c.isColor?c:light(c)
+  },kind,glow)
 }
 // rings of a limb with a round end: n along it, and the last few close together where it rounds off. w: how much of it is the end
 const round=(n,w,fine)=>[...Array.from({length:n},(_,i)=>i/n*(1-w)),1-w,...(fine?[1-w*.5,1-w*.16]:[1-w*.25]),1];
@@ -369,6 +372,38 @@ function springs(k,hi){
   }
 }
 
+/* Ember tubes, the orange sponges of Ember Ridge (Tyler, Jan 2 2027: "super cool! can we up the graphics a bit?"). They bend, swell and
+   narrow under a flared lip, with furrows up their sides, dark as coal at the foot and hot gold in the mouth. In their own colours */
+const HOT=['#2a1216','#7c2018','#e8481c','#ff8a2c','#ffd265','#fff0b0'].map(c=>new T.Color(c)),ember=x=>{
+  const i=Math.min(4,Math.max(0,Math.floor(x)));
+  return q.copy(HOT[i]).lerp(HOT[i+1],Math.min(1,Math.max(0,x-i)))
+};
+function embers(k,hi){
+  for(let i=0;i<(hi?6:3);i++){
+    const a=i*2.4,o=i?.1+.09*Math.sqrt(i):0,h=(i?.3:.62)+.28*hash(i,5),r=.052+.02*hash(i,6),x=S(a),z=C(a),sd=i*1.7+1,nu=hi?i?9:12:5,turn=.16*(hash(i,8)-.5);
+    const p=t=>{
+      const e=o+h*(i?.3*t-.2*t*t+.13*t*t*t*t:.09*S(t*3)-.13*t*t*t*t),w=turn*S(t*2.4);
+      return[x*e+z*w,-.12+(h+.12)*t,z*e-x*w]
+    };
+    const lump=(t,b)=>1+.1*S(b*2+sd)+.07*S(b*3+t*5+sd*2);
+    const at=t=>p(t<=1?t:1-.3*(t-1));
+    const rad=(t,b)=>t<=1?r*along([[0,1.05],[.22,.82],[.5,1.04],[.78,.84],[.94,1.2],[1,1.24]],t)*lump(t,b):r*mix(.98,0,sst(1.15,2,t))*lump(1,b);
+    const tone=(t,b)=>{
+      // a gold rim, orange just inside it, and the hottest light deep down
+      if(t>1)return ember(hi?t<1.3?2.75:mix(3.3,4.9,sst(1.5,2,t)):4.4);
+      const groove=hi?.3*C(b*(i?3:4)+sd+t*3)*sst(.1,.3,t)*(1-sst(.8,.95,t)):0;
+      return ember(hi?.15+2.2*sst(.12,.85,t)+1.2*sst(.94,1,t)+groove:.1+2.35*sst(.05,.95,t))
+    };
+    if(!hi){
+      limb(k,at,rad,tone,nu,[.05,.95,2],0,.4);
+      continue
+    }
+    // the mouth is a skin of its own, because it shines more
+    limb(k,at,rad,tone,nu,i?[0,.28,.58,.93,1]:[0,.18,.38,.6,.8,.95,1],SKIN,.34);
+    limb(k,at,rad,tone,nu,i?[1,1.15,2]:[1,1.15,1.6,2],SKIN,.75)
+  }
+}
+
 /* ---- thin branches ---- */
 // Red whip coral: bendy stems that fork into long fingers, pale at the ends
 function brush(k,hi){
@@ -474,4 +509,4 @@ function pipes(k,low){
   }
 }
 return{tubes,air,barrel,fingers,stag,scroll,table,anemone,worms,crust,limb,light,
-  toadstool,stair,elkhorn,trumpets,springs,brush,whips,pen,feather,brackets,pipes}})();
+  toadstool,stair,elkhorn,trumpets,embers,springs,brush,whips,pen,feather,brackets,pipes}})();

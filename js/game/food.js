@@ -7,6 +7,7 @@
    - The window opens at a kitchen, a stove, a fridge, a food crate (every farm dome has one) and the food in a warehouse. Put food in, take it out, eat.
    - Cooking needs a kitchen or a stove with power: SECS for each piece. It goes on while you walk away, and what is done waits under
      "Completed" in every kitchen (`ready`) until you take it (Tyler, Jan 1 2027). What goes in leaves the stores when you press the button.
+   - Kelp Yourself, the canteen's counter, serves at once, as if it was cooked before you came (`quick`; Tyler, Jan 2 2027).
    Numbers to play with are in RULES. Saved as `fd`. */
 const FOOD=(()=>{
 const MAX=20,BOTTLES=3,SIP=.5,SECS=3;
@@ -295,18 +296,30 @@ const raw=k=>bag[k]+store[k];
 // how many of a dish there is enough for
 // What is in the pan already has left the stores
 const able=k=>Math.min(...Object.entries(RULES[k].uses).map(([c,n])=>Math.floor(raw(c)/n)));
+const quick=q=>!!q&&(q.t=='food1'||q.t=='food7');
 function cook(k,n=1){
-  if(pan&&pan.k!=k)return;
+  const now=quick(at),cold=RULES[k].cold;
+  if(!now&&pan&&pan.k!=k)return;
   n=Math.min(n,able(k));
   if(n<1)return;
+  if(now&&cold){
+    // a drink's worth of water for each glass, as many as the tap has
+    let w=0;
+    while(w<n&&pour(at,1))w++;
+    if(!w)return say(dryTap(at));
+    n=w
+  }
   // what you carry goes in first
   for(const[c,m]of Object.entries(RULES[k].uses))for(let i=0;i<m*n;i++){
     if(bag[c])bag[c]--;
     else{settle();store[c]--;base.food-=worth(c)}
   }
-  if(pan)pan.n+=n;
+  if(now){
+    ready[k]+=n;
+    if(!cold)GUIDE.note('cooked',n)
+  }else if(pan)pan.n+=n;
   else pan={k,n,t:0,q:at};
-  SOUND.play(RULES[k].cold?'pour':'fry');
+  SOUND.play(cold?'pour':now?'stored':'fry');
   done()
 }
 // what can't be finished goes back where it came from
@@ -497,10 +510,10 @@ function amount(id,k,most,off,label,f){
   return[row,go]
 }
 function meal(k,on){
-  const r=RULES[k],n=able(k),busy=pan&&pan.k==k,most=n,a=card(k),dry=r.cold&&!flows(at);
-  const off=!on&&!r.cold||dry||most<1||pan&&!busy;
+  const r=RULES[k],n=able(k),pot=quick(at)?null:pan,busy=pot&&pot.k==k,most=n,a=card(k),dry=r.cold&&!flows(at);
+  const off=!on&&!r.cold||dry||most<1||pot&&!busy;
   a.className=n?GUIDE.wants('cook')&&!r.cold?'want':'':'none';
-  a.append(el('p','',busy?`${r.cold?'Pressing':'Cooking'}, ${pan.n} to go`:pan&&n?'The stove is busy':dry&&n?'Needs water from the tap':play?needs(r):plenty(r)));
+  a.append(el('p','',busy?`${r.cold?'Pressing':'Cooking'}, ${pot.n} to go`:pot&&n?'The stove is busy':dry&&n?'Needs water from the tap':play?needs(r):plenty(r)));
   const[row,go]=amount(k,k,most,off,n=>`${r.how} ${n}${busy?' more':''}`,n=>cook(k,n));
   const f=el('div','foot');
   f.append(go);
@@ -565,7 +578,7 @@ function draw(){
   if(kitchen){
     // what is done, and what is still on the stove
     const done1=IDS.filter(k=>ready[k]),[t,all]=group('Completed',pan?`${pan.n} ${name(pan.k,pan.n)} to go`:'',done1.map(finished),
-      pan?'The first one is almost done. You can walk away, it goes on without you.':'Nothing yet. What you cook waits here until you take it.');
+      pan?'The first one is almost done. You can walk away, it goes on without you.':quick(at)?'Nothing yet. Everything here is ready the moment you ask for it.':'Nothing yet. What you cook waits here until you take it.');
     if(done1.length){
       all.classList.add('slim','two');
       for(const c of all.children)slim(c);

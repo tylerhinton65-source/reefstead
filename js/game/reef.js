@@ -65,8 +65,10 @@ const CORALS=[],keepCoral=()=>{const d=decor.at(-1);CORALS.push([d.im.geometry,d
  scatter(table(14),mRock,140,(x,z,y)=>y>-12&&fbm(x*.06+15,z*.06+3)>.56,[.6,1.7],['#d9a45f','#c4738a','#7aa6a0','#b7a24c'],1,260,table(34),2);decor.at(-1).im.geometry.userData.crown='table';
  const fanG=q=>kit(k=>{
   // a branch starts where the one before it ends, and a hair inside it
+  // the sheet is cupped and a little wavy: a flat one is only a ragged line when you swim past its edge
+  const cup=(x,y)=>.24*x*x+.13*Math.sin(x*2.1+y*1.7)*y-.1*y;
   const fan=(x,y,z,a,l,d)=>{
-    const X=x+Math.sin(a)*l,Y=y+Math.cos(a)*l,Z=Math.sin(d*3+a)*.08,r=q?.007+.009*d:.02+.018*d;
+    const X=x+Math.sin(a)*l,Y=y+Math.cos(a)*l,Z=cup(X,Y)+Math.sin(d*3+a*2)*.09,r=q?.007+.009*d:.02+.018*d;
     k.st([x-Math.sin(a)*r*.6,y-Math.cos(a)*r*.6,z],[X,Y,Z],r,W,q?6:3,.12);
     if(d)for(const e of[-.5,0,.5])fan(X,Y,Z,a+e*(.9+hash(d,e)*.3),l*.7,d-1)
   };
