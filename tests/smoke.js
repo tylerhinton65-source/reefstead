@@ -1470,6 +1470,17 @@ const srv=http.createServer((q,r)=>{const f=path.join(ROOT,decodeURIComponent(q.
       }
     }
     return{fail:bad.join(', ')}`);
+  // nothing is built in front of a hatch, no hatch goes against a building, and no furniture ends up inside other furniture
+  await run('hatch kept clear',`const bad=[],want=(ok,t)=>ok||bad.push(t);let y=-99;for(let a=-16;a<16;a+=3)for(let b=-9;b<10;b+=3)y=Math.max(y,F.H(-25+a,25+b)+.6);
+    const at=m=>{F.load({v:1,story:1,ox:1,kit:1,dm:2,time:.5,best:0,b:[['pod',60,60,.7,0]],l:[],told:1,res:{iron:99,sand:99,copper:99},base:{m,f:[],it:[['plantp',-25,y,25,0,0,0,0]]},pw:{v:2}});F.podOut()};
+    at([['domeC',-6,4,0,y,0,{'-4,5,1':'hatch'}]]);want(/hatch/.test(F.fitStruct('hall',-3,5,0,1).bad||''),'a corridor fits over the hatch');want(!F.fitStruct('hall',-7,5,0,1).bad,'no corridor on the free side: '+F.fitStruct('hall',-7,5,0,1).bad);
+    want(/hatch/.test(F.fitStruct('hall',-3,5,0,0).bad||''),'a corridor fits across the hatch');
+    at([['domeC',-6,4,0,y,0,{}],['hall',-3,5,0,y,0,{}]]);setWall({m:F.base.m[0],i:-4,k:5,d:1,e:'solid'},'hatch');want(F.base.m[0].w['-4,5,1']!='hatch','a hatch against a corridor');
+    at([['domeC',-6,4,0,y,0,{'-4,5,1':'hatch'}],['hall',-3,5,0,y,0,{}]]);want(edge(F.base.m[0],-4,5,1)=='door','an older save: no way through the corridor over the hatch');dropModule(F.base.m[1]);want(edge(F.base.m[0],-4,5,1)=='hatch','an older save: the hatch is not back');
+    at([['domeC',-6,4,0,y,0,{}]]);const q=F.base.it[0];takeItem(q);addItem({t:'oxygen',x:q.x+.3,y,z:q.z,r:0,out:0,crop:0,age:0});want(inside2(q),'Undo puts it inside the generator');
+    for(const s of[1,2,3]){at([['domeC',-6,4,0,y,0,{}]]);const P=FURNISH.plan(F.base.m[0],'cook',s);for(const q of P){F.base.it.length=0;F.base.it.push(...P.filter(o=>o!=q));want(!inside2(q),q.t+' stands inside something')}F.base.it.length=0}
+    F.load(JSON.parse(JSON.stringify(STARTS[0].s)));const I=[...F.base.it];for(const q of I){F.base.it.splice(F.base.it.indexOf(q),1);want(q.out||!inside2(q),'ready-made save: '+q.t+' inside something');F.base.it.push(q)}const m=F.base.m[0];want(m.t=='domeL'&&ROUND.sides(m).every(p=>m.w[p.i+','+p.k+','+p.d]),'ready-made save: bare glass');
+    return{fail:bad.join(', ')}`);
   // a mine without power blinks red until it gets power
   await run('mine without power',`const wrong=[],want=(ok,t)=>ok||wrong.push(t),q=DEPOSITS.L[0].spots[0],put=t=>{F.load({v:1,story:1,ox:1,kit:1,time:.5,best:0,b:[['pod',0,0,.7,0],['mine',q.x,q.z,0,0],...t],l:[],told:1,res:{iron:99,sand:99,copper:99},pw:{v:2,r:1}});F.podOut();D.p.set(q.x+12,F.H(q.x,q.z)+5,q.z);go(1.2);return document.getElementById('under').textContent};
     let s=put([]);want(MINELIGHT.dark().length==1,'no warning light');want(/mine has no power/.test(s),'no line: '+s);F.draw();s=put([['turbine',q.x-14,q.z,0,0]]);want(!MINELIGHT.dark().length&&!/mine has/.test(s),'it warns with power');return{fail:wrong.join(', ')}`);
@@ -1980,7 +1991,7 @@ want(!INV.slots.includes('seeds')&&!INV.THINGS.seeds,'seeds are still carried: '
     at([]);want(ROUND.first()=='domeC'&&ROUND.now('dorm')=='dormC','a new game builds '+ROUND.first());D.p.set(-25,y0+4,45);D.yaw=0;D.pit=-.15;D.v.set(0,0,0);F.beginPart('domeC');for(let n=0;n<4;n++)F.step(1/30);want(F.bp&&!F.bp.bad,'it does not go down: '+(F.bp&&F.bp.bad));F.placePart();F.cancel();
     const m0=B.m[0];want(m0&&ROUND.sides(m0).length==8&&ROUND.sides(m0).every(p=>edge(m0,p.i,p.k,p.d)=='solid'),'its walls are not solid');
     at([['domeC',-6,2,0,y0,0,{'-5,2,2':'hatch'}],['hall',-7,3,0,y0,1,{}],['hall',-5,5,0,y0,0,{}],['hall',-3,3,0,y0,1,{}],['dormC',-10,2,0,y0,0,{}],['domeL',-2,2,0,y0,0,{}],['domeC',-6,6,0,y0,0,{}]]);for(let n=0;n<3;n++)F.step(1/30);
-    const d=B.m[0];want(edge(d,-6,3,3)=='door'&&edge(d,-4,3,1)=='door'&&edge(d,-5,4,0)=='door','not joined in the middle');want(F.fitStruct('hall',-6,1,0,0).bad||!F.fitStruct('hall',-5,1,0,0).bad,'the hatch side');want([0,1,2,3].every(e=>edge(d,-6,2,e)!='door'),'a door at a corner');want(!FIX.sealed().length,'no way in');
+    const d=B.m[0];want(edge(d,-6,3,3)=='door'&&edge(d,-4,3,1)=='door'&&edge(d,-5,4,0)=='door','not joined in the middle');want(!F.fitStruct('hall',-6,1,0,0).bad&&/hatch/.test(F.fitStruct('hall',-5,1,0,0).bad||''),'the hatch side');want([0,1,2,3].every(e=>edge(d,-6,2,e)!='door'),'a door at a corner');want(!FIX.sealed().length,'no way in');
     const S=.25,z0=15+5-hatchOff(d,-5,2)[0]-5,x0=-25,zz=10-hatchOff(d,-5,2)[0],seen=new Set(['0,0']),Q=[[0,0]],got=new Set;want(canStand(x0,zz,y0),'you cannot stand behind the hatch');
     while(Q.length){const[a,b]=Q.pop();got.add(cellAt(x0+a*S,y0+.2,zz+b*S)?.m);for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){const n=(a+u)+','+(b+v);if(!seen.has(n)&&canStand(x0+(a+u)*S,zz+(b+v)*S,y0)){seen.add(n);Q.push([a+u,b+v])}}}
     want(B.m.every(m=>got.has(m)),'cannot walk to '+B.m.filter(m=>!got.has(m)).map(m=>m.t));
