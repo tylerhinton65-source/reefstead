@@ -2,9 +2,14 @@
    A jellyfish squeezes its bell, shoots forward the way the bell points, and glides while the bell opens again. When it is
    high enough it rests and sinks, then swims up once more. Arms and tentacles trail behind and swing out in a turn.
    `jw` tells the graphics card where each one is in its stroke and which way its tentacles are dragged (jelly in reef.js).
-   JELLIES.step(dt,t) every frame. */
+   JELLIES.step(dt,t) every frame.
+   They sting a diver who swims into one (Tyler, Jan 2 2027: "I think running into a jellyfish should sting you", "nothing crazy"), only in
+   games with the survival rules. One that drifts into you does nothing, they stay away from your home, and those in the Lantern Cave are harmless. */
 const JELLIES=(()=>{
 const jw=jelly.geometry.attributes.jw,UP=new T.Vector3(0,1,0);
+const STING=.1,AGAIN=5,HOME9=32; // of your health, seconds until the next one can, and metres they keep from your home
+const glow=new T.Color;
+let numb=0,stung=0;
 const u=new T.Vector3,w=new T.Vector3,at=new T.Vector3,q=new T.Quaternion,spin=new T.Quaternion,size=new T.Vector3,m=new T.Matrix4;
 // is a landmark or a wall here? Gives the way out of it in w, or false
 function shut(p,r){
@@ -18,9 +23,43 @@ function shut(p,r){
   }
   return false
 }
+// somebody in open water, who can be stung
+const diver=()=>G.craft&&D.on&&!D.in&&!D.dry&&!D.sub&&!ride&&!D.deck&&!D.camp&&!G.out&&!SWIMMERS.inside&&!PARADE.on&&!FILM.on;
+// p: where it is drawn. The bell, and the arms and tentacles that hang under it
+function sting(j,p){
+  const s=j.s,c=D.p;
+  if(numb>0||w.copy(c).sub(p).lengthSq()>(s*3+1)**2)return;
+  const along=clamp(w.dot(j.u),-2.3*s,.45*s);
+  w.addScaledVector(j.u,-along);
+  const d=w.length()||.01;
+  // only if you swim into it
+  if(d>s*.85+.3||D.v.dot(w)>-.5*d)return;
+  numb=AGAIN;
+  j.lit=1;
+  stung++;
+  w.divideScalar(d);
+  D.v.addScaledVector(w,-D.v.dot(w)+2.6);
+  SOUND.play('sting');
+  bubble(c.x,c.y-.3,c.z,6,.3);
+  WARM.hurt(STING,'That jellyfish was one sting too many.',.6);
+  if(!G.said.sting){
+    G.said.sting=1;
+    say('Ouch! Jellyfish sting if you swim into them. Go round')
+  }
+}
+// your home is no place for them: their own spot moves out of the way, and they swim after it
+function clear(j){
+  const b=podB(),bx=b?.x??b?.g?.position.x,bz=b?.z??b?.g?.position.z,x=j.x-bx,z=j.z-bz,d=Math.hypot(x,z);
+  if(d<HOME9+13){
+    j.x+=(x/(d||1)||1)*3;
+    j.z+=z/(d||1)*3
+  }
+  return Math.hypot(j.p.x-bx,j.p.z-bz)<HOME9
+}
 // look where it is going now and then, and choose where to go next
 function choose(j,t){
   const p=j.p,c=cam.position;
+  const off=clear(j);
   if((j.turn-=1)<0){
     j.turn=14+R()*22;
     j.head+=(R()-.5)*2.6
@@ -31,6 +70,7 @@ function choose(j,t){
   j.want=Math.min(54,Math.max(low+1.5,j.y+Math.sin(t*.05+j.o)*3));
   if(p.y>j.want+1.4)j.rest=true;
   else if(p.y<j.want-1.4||p.y<low)j.rest=false;
+  if(off)j.rest=false; // no resting on the way out
   j.out=shut(p,j.s+1);
   if(j.out)j.head=Math.atan2(w.x,w.z);
   // stone, a hull or a wall ahead: turn round
@@ -136,6 +176,8 @@ function hall(dt,t){
 }
 function step(dt,t){
   hall(dt,t);
+  numb-=dt;
+  const you=diver();
   let seen=0;
   for(const[i,j]of jelly.userData.L.entries()){
     if(i>=jelly.userData.most)break;
@@ -143,11 +185,14 @@ function step(dt,t){
     at.copy(j.p);
     giveWay(j,at,dt);
     partWays(domes,at,j.s+.4);
+    if(you)sting(j,at);
     ball.center.copy(at);
     ball.radius=j.s*4+3;
     if(!viewF.intersectsSphere(ball))continue; // out of view: left out of the picture
     jelly.setMatrixAt(seen,m.compose(at,j.q,size.setScalar(j.s)));
-    jelly.setColorAt(seen,j.c);
+    // it lights up when it has stung
+    j.lit=Math.max(0,(j.lit||0)-dt*1.1);
+    jelly.setColorAt(seen,j.lit?glow.copy(j.c).multiplyScalar(1+1.6*j.lit):j.c);
     jw.setXYZ(seen,j.ph,j.dx,j.dz);
     seen++
   }
@@ -158,4 +203,4 @@ function step(dt,t){
   jw.needsUpdate=true;
   jelly.material.uniforms.fd.value=scene.fog.density
 }
-return{step,shut,cave,kin}})();
+return{step,shut,cave,kin,diver,get stung(){return stung},rested(){numb=0}}})();
