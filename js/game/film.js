@@ -3,12 +3,14 @@
        brings you back to exactly where you were. Air, hunger, the tutorial and finds all wait meanwhile, and nothing the
        camera passes counts as discovered. It starts from open water or from inside your rooms.
    F9  only clears the screen: you play on as normal, for rides, driving a sub and the office.
+   FILM.play(pose)  the game shows something by itself (veil.js): the same safety, but pose() says where the camera is, {p,yaw,pit}, and no key does
+       anything until FILM.stop() brings the diver back. FILM.scene is pose meanwhile. FILM.drop() ends it on the spot, when another game is opened.
    FILM.on is true while the camera flies. FILM.was is then where the diver really is: saving uses it (dump in main.js). */
 const FILM=(()=>{
 const FAST=3,SLOWEST=.5,QUICKEST=60,HIGHEST=62+70; // metres a second, and how far up in the air it goes
 const held=new Set,p=new T.Vector3,v=new T.Vector3,to=new T.Vector3,ahead=new T.Vector3,glide=new T.Vector3;
 let sunset=false,pace=5,yaw=0,pit=0,wantYaw=0,wantPit=0,gliding=false,lamp=true,clean=false;
-const F={on:false,was:null,go,stop,camera,tidy,clear,get clean(){return clean}};
+const F={on:false,was:null,scene:null,go,play,drop,stop,camera,tidy,clear,get clean(){return clean}};
 
 const note=document.createElement('div');
 note.id='filmnote';
@@ -27,10 +29,8 @@ function clear(on=!clean){
   if(on)tell('Clear screen. Press F9 to bring everything back.',4)
 }
 
-function go(){
-  if(F.on)return;
-  if(!D.on||ride||D.sub||D.in||podGo||SHIP.go||D.climb||G.out)
-    return say(ride||D.sub?'The film camera starts while you swim or walk. To film from in here, press F9 for a clear screen.':'Swim out into the water first, then press F8 for the film camera.');
+// the diver waits here: everything is put away, and where they were is kept
+function leave(){
   cancel();
   select(null);
   if(D.card)closeCard();
@@ -45,21 +45,42 @@ function go(){
   G.tgt=null;
   beam.m.visible=beam.b.visible=false;
   F.was={p:D.p.clone(),yaw:D.yaw,pit:D.pit};
+  D.v.set(0,0,0);
+  F.on=true
+}
+function go(){
+  if(F.on)return;
+  if(!D.on||ride||D.sub||D.in||podGo||SHIP.go||D.climb||G.out)
+    return say(ride||D.sub?'The film camera starts while you swim or walk. To film from in here, press F9 for a clear screen.':'Swim out into the water first, then press F8 for the film camera.');
+  leave();
   p.copy(cam.position);
   v.set(0,0,0);
-  D.v.set(0,0,0);
   yaw=wantYaw=D.yaw;
   pit=wantPit=D.pit;
   gliding=sunset=false;
   held.clear();
-  F.on=true;
   look();
   if(SHOTS.on)return;
   tell('Film camera. 0 films the shots the trailer still needs to one video file, the number of a shot films only that one.\nP takes pictures for Steam, all by itself. Enter takes one of what you see. R films upright clips for TikTok, Shorts and Reels.\nOr by hand: W A S D to fly, mouse to look, Space up, C down, Shift faster.\nWheel changes the speed. G keeps gliding by itself. N day or night, T sunset. L lamp.\nV a sub swoops past, B a sub races the train, X another sub.'+(cues()?' J dolphin roll, K whale, U sea lion, O the fish that live here. Comma brings killer whales, again at the surface and one jumps. Period brings manatees. / a swordfish, again a sailfish. ; barracudas.':'')+'\nF8 when you are done. This text goes away before you record.',11)
 }
+function play(pose){
+  if(F.on)return;
+  leave();
+  F.scene=pose;
+  p.copy(pose().p);
+  D.p.copy(p);
+  look();
+  settle(pose().yaw)
+}
+function drop(){
+  F.on=sunset=false;
+  F.was=F.scene=null;
+  look()
+}
 function stop(){
   if(!F.on)return;
   F.on=sunset=false;
+  F.scene=null;
   FLYBY.end();
   look();
   note.classList.remove('on');
@@ -69,8 +90,11 @@ function stop(){
   D.v.set(0,0,0);
   F.was=null;
   keysOff();
-  // the ground back home at once, not a square at a time
-  for(let i=0;i<40;i++)WILDS.update(1/60,0,D.p,{on:true,yaw:D.yaw,fast:true});
+  settle(D.yaw)
+}
+// the ground round the diver at once, not a square at a time
+function settle(yaw){
+  for(let i=0;i<40;i++)WILDS.update(1/60,0,D.p,{on:true,yaw,fast:true});
   restTune(4)
 }
 
@@ -93,8 +117,9 @@ function camera(dt){
   const q=Math.hypot(p.x,p.z);
   if(q>WILDS.EDGE){p.x*=WILDS.EDGE/q;p.z*=WILDS.EDGE/q}
   p.y=clamp(p.y,UNDER.open(p)||BELOW.open(p)?-1e4:H(p.x,p.z)+.35,HIGHEST);
-  if(SHOTS.pose){
-    const q=SHOTS.pose();
+  const own=F.scene||SHOTS.pose;
+  if(own){
+    const q=own();
     p.copy(q.p);
     yaw=wantYaw=q.yaw;
     pit=wantPit=q.pit;
@@ -139,6 +164,12 @@ addEventListener('keydown',e=>{
   if(AQUA.on)return AQUA.key(e);
   if(NIGHT.on)return NIGHT.key(e);
   if(menuUp||SAVES.paused()||e.target.tagName=='INPUT')return;
+  if(F.scene){ // nothing to press while the game shows something
+    if(e.code=='F3'||e.code=='F11'||e.altKey||e.metaKey)return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    return
+  }
   if(SHOTS.on){ // a ready-made shot is being filmed: only stopping it works
     if(e.code=='F3'||e.code=='F11'||e.altKey||e.metaKey)return;
     e.stopImmediatePropagation();
@@ -202,7 +233,7 @@ addEventListener('mousemove',e=>{
   if(AQUA.on)return;
   if(!mine()&&!SHOTS.on)return;
   e.stopImmediatePropagation();
-  if(SHOTS.on||!locked())return;
+  if(F.scene||SHOTS.on||!locked())return;
   wantYaw-=clamp(e.movementX,-150,150)*.0016;
   wantPit=clamp(wantPit-clamp(e.movementY,-150,150)*.0016,-1.45,1.45)
 },true);
@@ -215,6 +246,7 @@ addEventListener('wheel',e=>{
   if(!mine())return;
   e.stopImmediatePropagation();
   e.preventDefault();
+  if(F.scene)return;
   pace=clamp(pace*Math.exp(-clamp(e.deltaY,-120,120)*.0018),SLOWEST,QUICKEST);
   tell('Speed '+pace.toFixed(1),1)
 },{capture:true,passive:false});

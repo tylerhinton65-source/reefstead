@@ -5,21 +5,25 @@
    G.veil         1: this game still hides the city, 0: it was revealed. Not there: a game from before, where it always showed.
    ATLANTIS.hid   what everything else asks. True while the city is not there. Dev mode and the film camera always show it.
    VEIL.due()     the tune would reveal it now. VEIL.hear(): the tune was played (chimes.js). VEIL.step(dt,t) every frame.
-   VEIL.show()    dev mode: go to the ring and watch it, as often as you like. It changes nothing in the game.
-   The diver is carried from the ring to a seat over the edge of the chasm (drift), the sea goes dark (dusk) and the day comes back with the city.
+   VEIL.noon      the time of day the scene is shown at, whatever the clock says.   VEIL.show()  dev mode: watch it, as often as you like.
+   It is a cutscene of about 12 seconds (Tyler, Jan 2 2027: "that should be a cutscene ... so you dont miss it"). The camera is FILM.play, so air,
+   warmth, sharks and everything else that could harm the diver wait, and afterwards they are exactly where they were. The sea goes dark (dusk)
+   and the day comes back with the city. Once it has risen, the same tune at the ring shows it again; that changes nothing in the game.
    VEIL.no(x,z,r) why nothing can be built here, or ''. VEIL.T: seconds into the scene, below 0 before it starts. */
 const VEIL=(()=>{
 const A=ATLANTIS,P=A.PLAN,[X0,Z0]=P.at,TAU=PI*2,K=WILDS.kit;
 const REACH=228;        // the city and its two outer rocks end here
-const DEEP=112;         // how far below its place the city starts
+const DEEP=88;          // how far below its place the city starts
 const HEIGHT=86;        // its highest roof over its own ground
-const ANSWER=9.6;       // seconds between the last note and the first light: the whale sings first
-const WAIT=4;           // the light stands this long before the city moves, longer when the city is not made yet
-const RISE=15,WAKE=10.5,LIT=9,END=22; // seconds: how long it rises, when its lamps start and how long they take, and the end of it all
+const ANSWER=4.8;       // seconds between the last note and the scene: the ring wakes and the whale sings first
+const WAIT=1.5;         // the light stands this long before the city moves
+const RISE=7,WAKE=4.4,LIT=3.6,END=10.8; // seconds: how long it rises, when its lamps start and how long they take, and the end of it all
+const SPEAK=3.6,NAME=7.6; // when PAM has something to say, and when the city gets its name
+const BLACK=.5;         // the screen goes dark this long before the scene and before you are back
 const ring=PLACES.sites.find(b=>b.t=='ring'),site=A.site;
 const far=(x,z)=>Math.hypot(x-X0,z-Z0);
 let T0=0,heard=0,forced=false,last=null,seenAt=0;
-const api={on:false,T:-1};
+const api={on:false,T:-1,noon:null,get soon(){return heard>0}};
 
 /* ---- the garden ---- the corals of oases.js, a square of the sea at a time */
 const BEDS=[
@@ -133,15 +137,15 @@ const mSilt=new T.ShaderMaterial({
   }`
 });
 // how far the ring of light has run, by the time the scene has taken
-const reach=t=>mix(6,REACH+14,ss(1.2,WAIT+5.5,t)*.6+.4*clamp((t-1.2)/(WAIT+4.3),0,1));
+const reach=t=>mix(6,REACH+14,ss(.3,WAIT+2.6,t)*.6+.4*clamp((t-.3)/(WAIT+2.2),0,1));
 {
   const p=[],a=[];
   for(let i=0;i<N;i++){
     const w=R()*TAU,r=6+Math.sqrt(R())*(i%3?150:205),x=Math.sin(w)*r,z=Math.cos(w)*r;
-    let t=1.2;
-    while(reach(t)<r&&t<12)t+=.2;
+    let t=.3;
+    while(reach(t)<r&&t<6)t+=.1;
     p.push(x,Math.max(-6,H(X0+x,Z0+z)-P.y)+1,z);
-    a.push(t+R()*2.5,5+R()*4,14+R()*20,R())
+    a.push(t+R()*1.5,3+R()*2.5,14+R()*20,R())
   }
   const q=new T.BufferGeometry;
   q.setAttribute('position',new T.Float32BufferAttribute(p,3));
@@ -165,17 +169,25 @@ function set(v){
 function stop(){
   api.on=forced=false;
   api.T=-1;
+  api.noon=null;
   T0=heard=0;
   g.visible=false;
   RUINS.sink=0;
   RUINS.wake=null;
-  RUINS.rising=false
+  RUINS.rising=false;
+  if(FILM.scene)FILM.drop();
+  curtain(0);
+  words('')
 }
 api.due=()=>A.hid&&!api.on&&TECH.target()=='atlantis';
+// it has risen in this game, so the tune shows it again
+const again=()=>!A.hid&&!api.on&&(G.veil===0||G.dev);
 api.hear=()=>{
-  if(!api.due()||heard>0)return false;
+  const due=api.due();
+  if(heard>0||!due&&!again())return false;
   heard=ANSWER;
-  return true
+  forced=!due;
+  return due
 };
 api.no=(x,z,r=0)=>A.hid&&far(x,z)<REACH+4+r?'The ground hums here, as if something sleeps under it. Better leave it be':'';
 // in the scene the goal line has better things to say
@@ -197,58 +209,77 @@ api.load=s=>{
 };
 api.dump=()=>G.veil==null?{}:{veil:G.veil?1:0};
 
+/* ---- the picture ---- dark bars, and words on them. It lies over everything but the menus */
+const css=document.createElement('style');
+css.textContent=`#rise{position:fixed;inset:0;z-index:60;pointer-events:none;overflow:hidden;--bar:11vh}#rise[hidden]{display:none}
+#rise>i{position:absolute;left:0;right:0;height:var(--bar);background:#000}#rise>i:nth-child(1){top:0}#rise>i:nth-child(2){bottom:0}
+#rise>u{position:absolute;inset:0;background:#000;opacity:0;will-change:opacity}
+#rise>p{position:absolute;left:0;right:0;bottom:calc(var(--bar) + 5vh);margin:0;padding:0 20px;text-align:center;color:#fdf3dc;font-size:clamp(22px,3.1vw,42px);font-weight:600;letter-spacing:.5px;text-shadow:0 2px 14px #000c,0 0 3px #000a;opacity:0;transition:opacity .7s}
+#rise>p.on{opacity:1}#rise>p.name{font-size:clamp(44px,8vw,112px);letter-spacing:.16em;text-indent:.16em;color:#ffe2a0}
+#dock.cut{z-index:61;pointer-events:none;bottom:calc(5.5vh - 26px)}#dock.cut>:not(#vox){display:none!important}`;
+document.head.append(css);
+const film=document.createElement('div');
+film.id='rise';
+film.className='cut';
+film.hidden=true;
+film.innerHTML='<i></i><i></i><u></u><p role="status"></p>';
+document.body.append(film);
+const[bar0,bar1,black,text]=film.children;
+function curtain(k){ // how black it is, 0 to 1
+  black.style.opacity=k.toFixed(3);
+  bar0.hidden=bar1.hidden=!FILM.scene;
+  film.hidden=!FILM.scene&&k<=0
+}
+let said='';
+function words(t,big){
+  if(t==said)return;
+  said=t;
+  text.className=t?'on'+(big?' name':''):'';
+  if(t)text.textContent=t
+}
+/* The camera, in the city's own space: low over the garden before the gate, then back and up over the avenue as the towers come. */
+const AT=[[0,-16,17,226,0,16,0],[4.2,-20,27,214,2,20,-6],[END,-27,45,196,4,21,-18]]; // second, where, looking at
+const eye=new T.Vector3,aim=new T.Vector3,cut={p:new T.Vector3,yaw:0,pit:0},q0=Math.cos(P.ry),q1=Math.sin(P.ry);
+function pose(){
+  // one smooth curve through all three
+  const t=clamp(T0/END,0,1),m=AT[1][0]/END,L=[(t-m)*(t-1)/m,t*(t-1)/(m*(m-1)),t*(t-m)/(1-m)],at=j=>AT[0][j]*L[0]+AT[1][j]*L[1]+AT[2][j]*L[2];
+  const put=(v,x,y,z)=>v.set(X0+x*q0+z*q1,P.y+y,Z0-x*q1+z*q0);
+  put(eye,at(1),at(2),at(3));
+  put(aim,at(4),at(5),at(6));
+  // stone on stone: the ground shakes while it comes
+  const k=ss(WAIT,WAIT+1.5,T0)*(1-ss(WAIT+RISE*.7,WAIT+RISE,T0))*.16,s=U.uT.value;
+  eye.y=Math.max(eye.y,H(eye.x,eye.z)+3);
+  cut.p.copy(eye);
+  aim.sub(eye);
+  cut.yaw=Math.atan2(-aim.x,-aim.z)+.02*k*Math.sin(s*31);
+  cut.pit=Math.atan2(aim.y,Math.hypot(aim.x,aim.z))+.03*k*Math.sin(s*37+1);
+  cut.p.y+=k*Math.sin(s*29);
+  return cut
+}
+// not in the middle of something else. The tune is played while you swim, so this hardly ever waits
+const free=()=>D.on&&!D.in&&!D.dry&&!ride&&!G.out&&!menuUp&&!FILM.on&&!podGo&&!SHIP.go&&!VISIT.go&&!CAMP.go&&!D.camp&&!D.climb&&!PARADE.on;
 function begin(){
+  const play=forced;
   api.on=true;
   A.hid=true;
-  T0=0;
-  api.T=0;
-  last=null;
-  ferry=0;
+  if(play)set(true); // the garden first
+  forced=play;
+  T0=api.T=0;
+  named=spoke=false;
+  api.noon=.42;
   RUINS.wake=0;
   RUINS.sink=DEEP;
   g.visible=true;
-  if(!FILM.on)say(forced?'Watch the garden':'Look! Something is happening out there')
+  SEALIFE.leave(END+2);
+  $('dock').classList.add('cut');
+  FILM.play(pose);
+  curtain(1);
+  words('Something is rising out of the sand')
 }
-// the diver turns toward the light, unless the player looks round by hand
-function look(dt){
-  if(!D.on||D.sub||D.in||FILM.on||T0>TO)return;
-  if(last==='own'||last!=null&&Math.abs(D.yaw-last)+Math.abs(D.pit-seenAt)>1e-4){last='own';return}
-  const a=angle(Math.atan2(D.p.x-X0,D.p.z-Z0)-D.yaw),k=Math.min(1,dt*1.7)*ss(0,.8,T0);
-  D.yaw+=a*k;
-  D.pit+=(-.05-D.pit)*k;
-  last=D.yaw;
-  seenAt=D.pit
-}
-/* The current takes the diver along from the ring to a front seat over the edge of the chasm. Any swimming of your own lets go of it.
-   In a sub, or far from the ring, you just watch from where you are. */
-const SEAT=234,FROM=1.6,TO=WAIT+7; // metres from the middle of the city, and the seconds it takes you
-const seat=new T.Vector3,start=new T.Vector3;
-const KEYS=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'];
-const swims=()=>D.cruise||Math.abs(D.jx)+Math.abs(D.jy)>.3||KEYS.some(k=>keys[k]);
-let own=0; // seconds of swimming
-let ferry=0; // 0: not yet, 1: on the way, 2: over
-function drift(dt){
-  if(ferry==2||T0<FROM)return;
-  if(!ferry){
-    const d=far(D.p.x,D.p.z);
-    if(!D.on||D.sub||D.in||D.dry||FILM.on||d<SEAT+20||d>430){ferry=2;return}
-    ferry=1;
-    start.copy(D.p);
-    seat.set(X0+(D.p.x-X0)/d*SEAT,P.y+30,Z0+(D.p.z-Z0)/d*SEAT);
-    say('A warm current takes you along')
-  }
-  const u=clamp((T0-FROM)/(TO-FROM),0,1),k=u*u*(3-2*u);
-  own=swims()?own+dt:0;
-  if(D.sub||D.in||FILM.on||own>.35||u==1){ferry=2;return}
-  D.p.lerpVectors(start,seat,k);
-  // up first, then across, so nothing is in the way
-  D.p.y=mix(start.y,seat.y,ss(0,.3,u));
-  D.p.y=Math.max(D.p.y,H(D.p.x,D.p.z)+4);
-  D.v.set(0,0,0)
-}
+let named=false,spoke=false,back=0; // back: how dark it still is when you are yourself again
 /* The sea goes dark, so that its lights show, and the day comes back with the city. Everything here is worked out anew each frame. */
 function dusk(){
-  const k=ss(.3,3.4,T0)*(1-ss(WAIT+WAKE+3,WAIT+END-1,T0));
+  const k=.55+.45*ss(0,1.4,T0)-ss(WAIT+WAKE+.6,END-1.2,T0);
   api.dim=k;
   for(const c of[scene.fog.color,U.uFog.value,U.uTop.value,U.uDeep.value])c.multiplyScalar(1-.66*k);
   sun.intensity*=1-.72*k;
@@ -256,88 +287,91 @@ function dusk(){
   U.uSun.value*=1-.7*k;
   U.uDay.value*=1-.75*k;
   U.uGlow.value*=1+.9*k;
-  scene.fog.density*=1-.3*ss(.3,3.4,T0)*(1-ss(WAIT+END-2,WAIT+END,T0))
+  scene.fog.density*=.7
 }
 // whoever is over the garden is carried up, so nobody ends up inside a wall
 function carry(dt){
-  if(T0<1.5)return;
-  const top=P.y-RUINS.sink+HEIGHT+5,up=p=>{if(far(p.x,p.z)<REACH&&p.y<top)p.y=Math.min(top,p.y+dt*Math.max(5,(top-p.y)*.6))};
-  if(D.on&&!D.in&&!D.sub)up(D.p);
+  const top=P.y-RUINS.sink+HEIGHT+5,up=p=>{if(far(p.x,p.z)<REACH&&p.y<top)p.y=Math.min(top,p.y+dt*Math.max(5,(top-p.y)*3))};
+  if(forced)return;
+  if(FILM.was)up(FILM.was.p);
   for(const e of fleet)up(e.s.p)
 }
 function finish(){
   const play=forced;
+  FILM.stop();
+  $('dock').classList.remove('cut');
   stop();
   set(hidden());
+  back=1;
   if(!play)save()
 }
 api.step=(dt,t)=>{
   if(!api.on&&A.hid!==hidden())set(hidden());
   // get the city ready in good time, well before the last note
   RUINS.due=api.on||heard>0||api.due();
-  if(heard>0&&(heard-=dt)<=0){
-    heard=0;
-    // sea lions playing in front of your eyes would be in the way
-    SEALIFE.leave(WAIT+END+4);
-    begin()
+  if(back>0)curtain(back=Math.max(0,back-dt/.9));
+  if(heard>0){
+    // it waits for the city when that is not made yet, and for you
+    const go=(forced||RUINS.ready)&&free();
+    heard=Math.max(go?0:BLACK,heard-dt);
+    if(go)curtain(ss(BLACK,0,heard));
+    if(heard<=0)begin();
+    else return
   }
   if(!api.on)return;
-  const ready=RUINS.ready;
-  if(T0<WAIT||ready){
-    if(T0<WAIT&&T0+dt>=WAIT&&ready){
-      SOUND.rise();
-      RUINS.rising=true;
-      // from here on it is found, whatever happens
-      if(!forced){G.veil=0;save()}
-    }
-    T0=T0+dt>=WAIT&&!ready?WAIT-.001:T0+dt
+  if(!FILM.scene)return finish(); // something else ended it
+  if(T0<WAIT&&T0+dt>=WAIT){
+    SOUND.rise();
+    RUINS.rising=true;
+    // from here on it is found, whatever happens
+    if(!forced){G.veil=0;save()}
   }
+  T0+=dt;
   api.T=T0;
-  const u=clamp((T0-WAIT)/RISE,0,1),up=u*u*u*(u*(6*u-15)+10);
+  const u=clamp((T0-WAIT)/RISE,0,1),up=(1-(1-u)**2)*ss(-.03,.14,u); // quickly at first, then slower and slower
   RUINS.sink=DEEP*(1-up);
   RUINS.wake=clamp((T0-WAIT-WAKE)/LIT,0,1);
-  A.clear=ss(.4,4,T0);
+  A.clear=ss(0,1.4,T0);
   const at=reach(T0),gone=ss(WAIT+RISE*.78,WAIT+RISE+1,T0);
   // when the last lamps come on, the light runs out over the city once more
-  const E=T0-WAIT-WAKE-LIT+2,flare=ss(0,.5,E)*ss(4.5,.8,E);
+  const E=T0-WAIT-WAKE-LIT+1.4,flare=ss(0,.4,E)*ss(3,.6,E);
   fold(at);
   pillar.forEach((m,i)=>{
-    m.scale.y=.05+.95*ss(0,1.6,T0);
-    m.material.uniforms.k.value=(i?1.1:2.1)*(ss(0,1.2,T0)*(1-gone)+.8*flare);
+    m.scale.y=.3+.7*ss(0,.9,T0);
+    m.material.uniforms.k.value=(i?1.1:2.1)*(ss(-.4,.5,T0)*(1-gone)+.8*flare);
     m.material.uniforms.fd.value=scene.fog.density*.7
   });
-  const w=E>0?6+E*62:at;
+  const w=E>0?6+E*80:at;
   hoop.position.y=E>0?12:0;
   hoop.scale.set(w,16,w);
-  hoop.material.uniforms.k.value=2.4*ss(1.2,2,T0)*ss(REACH+13,REACH*.7,w);
+  hoop.material.uniforms.k.value=2.4*ss(.3,.8,T0)*ss(REACH+13,REACH*.7,w);
   hoop.material.uniforms.fd.value=scene.fog.density*.7;
   uS.uAge.value=T0;
-  uS.uK.value=ss(1.2,3,T0)*(1-ss(WAIT+RISE-1,WAIT+END-3,T0));
-  drift(dt);
-  look(dt);
+  uS.uK.value=ss(.3,1.2,T0)*(1-ss(WAIT+RISE-1.5,WAIT+RISE+1,T0));
   carry(dt);
   dusk();
-  // the city gets its name when its lamps come on
-  if(!forced&&!FILM.on&&!site.seen&&T0>WAIT+WAKE+3){
-    site.seen=true;
-    placeCard({place:site})
+  curtain(Math.max(ss(BLACK+.2,0,T0),ss(END-BLACK,END,T0)));
+  if(!spoke&&T0>SPEAK)spoke=VOICE.say('atlantisrises')||true;
+  if(T0>NAME-.8&&!named)words('');
+  if(!named&&T0>NAME){
+    named=true;
+    words('Atlantis',true);
+    SOUND.play('place');
+    if(!forced)site.seen=true
   }
-  if(T0>WAIT+END)finish()
+  if(T0>END-.7)words('');
+  if(T0>END)finish()
 };
-/* Dev mode: the big moment again, seen from the ring. */
+/* Dev mode: the big moment again. Afterwards you are at the ring. */
 api.show=()=>{
   const a=Math.atan2(X0-ring.x,Z0-ring.z),x=ring.x+Math.sin(a)*24,z=ring.z+Math.cos(a)*24;
   stop();
-  forced=true;
-  SEALIFE.leave(WAIT+END+4);
-  api.on=true;
-  set(true);
   D.p.set(x,Math.max(ring.y+15,H(x,z)+9),z);
   D.v.set(0,0,0);
   D.yaw=a+PI;
   D.pit=.06;
-  for(let i=0;i<40;i++)WILDS.update(1/60,0,D.p,{on:true,yaw:D.yaw,fast:true});
-  begin()
+  forced=true;
+  heard=BLACK
 };
 return api
 })();
