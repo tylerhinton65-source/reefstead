@@ -149,7 +149,7 @@ Tyler, Dec 29 2026: "place a mine in the biome with the unique resource and have
 - What you own is one shared pool either way. A warehouse is what lets the mine drones fly (Mines, above). `goal` suggests the small one once a mine runs.
 - **Shelves** (`rackiron racksand rackcopper rackfood`, and the short `binsiron binssand binscopper`): the bins fill up as you own more (`FULL`), and the plate says the number. They work in any room.
 - **Delivery station** (`dbay`, `sbay`): a crate comes down through the glass after each delivery (`landed`).
-- **Little drones:** opening a crate out in the sea sends one home with the case (`DEPOT.send`, called by `loot.js` through `X.send`). It replaced the balloon. It goes to the nearest warehouse, else a free roof, else your boat or pod. It finds its way round walls (`steer`), and when it can't get out it lets go in bubbles. They are never saved.
+- **Little drones:** opening a crate out in the sea sends one home with the case (`DEPOT.send`, called by `loot.js` through `X.send`). It replaced the balloon. It goes to the nearest warehouse, else a free roof, else your boat or pod. It finds its way round walls (`steer`), and when it can't get out it lets go in bubbles. From a narrow room with a roof it starts in the water above instead (Tyler, Jan 2 2027: it swam round and round in the submarine). They are never saved.
 
 ## Building goes up right away
 Everything you place is there at once, paid from the stores (Tyler, Dec 25 2026). For a while it started as an outline that somebody had to build; `oldOutlines` in `controls.js` turns those in old saves into the real thing.
