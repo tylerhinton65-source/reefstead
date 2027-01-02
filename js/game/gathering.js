@@ -52,7 +52,7 @@ document.addEventListener('keydown',e=>{
   if(e.code=='KeyJ')api.roll();
   if(e.code=='KeyK')api.whale();
   if(e.code=='KeyU')SEALIFE.hello();
-  if(e.code=='KeyO')LOCALS.near();
+  if(e.code=='KeyO')(LOCALS.near(),WILDS.regionAt(cam.position.x,cam.position.z)?.id=='ember'&&FLASHFISH.near());
   if(e.code=='Comma')api.orcas();
   if(e.code=='Period')MANATEES.near();
   if(e.code=='Slash')api.spear();

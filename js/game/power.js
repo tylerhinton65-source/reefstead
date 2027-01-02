@@ -552,7 +552,11 @@ function dim(){
 }
 /* Once the guide is done nothing asked for power before a night any more, and a town that grows had its heaters off nearly every night (the
    scripted player, Dec 30 2026). So with the survival rules the goal line asks in the afternoon, like the guide does (`evening` in guide.js) */
+/* Once the Magpie's pack is open you know how power works: no goal asks for panels or batteries any more, and a dark base is your own doing
+   (Tyler, Jan 2 2027: "i deserve to be burned here haha"). What goes wrong is still said, by PAM and at the bottom of the screen */
+const yours=()=>!!G.craft&&TECH.tree()&&TECH.opened('galleon');
 function dusk(cost){
+  if(yours())return null;
   if(!G.craft||GUIDE.at||city.time<.42||city.time>.68)return null;
   if(!grids.some(g=>g.rooms&&g.on&&g.own.some(q=>WARM.isHeat(q.t))&&nightLack(g)>0))return null;
   const t=late()?grids.some(g=>g.rooms&&mean(g)<g.use)?sun():store():'turbine',c=cost(t);
@@ -562,7 +566,7 @@ function goal(cost){
   const has=t=>city.b.filter(b=>b.t==t).length;
   if(!base.m.length)return cost(ROUND.first());
   if(!city.b.some(b=>isGen(b.t))&&!base.m.some(m=>m.old))return cost(first());
-  if(grids.some(g=>g.rooms&&!g.on))return dim();
+  if(grids.some(g=>g.rooms&&!g.on))return yours()?null:dim();
   if(!base.it.some(q=>ITEMS[q.t].grow))return cost(ROUND.farm());
   if(!has('dock')&&!TECH.no('quay'))return cost('quay');
   if(TECH.no('stop')||!has('station')&&COLONY.L.length<TOWN.TUNE.town)return null; // a train is for a town, not for one room
@@ -603,5 +607,5 @@ const most=f=>Math.max(0,...grids.filter(g=>g.rooms).map(f));
 const store=()=>!TECH.no('batbig')&&most(nightLack)>STORE*3?'batbig':'battery';
 const sun=()=>!TECH.no('solarbig')&&most(g=>g.use-mean(g))>SUN.solar*MEAN*2?'solarbig':'solar';
 const nightLack=g=>(g.use-g.old-g.gen.reduce((a,b)=>a+(SUN[b.t]?0:makes(b.t,b.x,b.z)),0))*NIGHT-holds(g.bat);
-return{keep,kw,charged,pace,skip,under,at:()=>D.on&&!D.sub&&!ride&&!D.in?(q=>q&&kin(q))(here())||null:null,cell,nightLack,dusk,mean,store,sun,first,word,dim,dark:mDark,mats:[mPaneOff,mLeafOff],isBat,isSun:t=>!!SUN[t],HEAD,step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){return aimText},get bases(){return bases},get ends(){return ends},dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
+return{yours,keep,kw,charged,pace,skip,under,at:()=>D.on&&!D.sub&&!ride&&!D.in?(q=>q&&kin(q))(here())||null:null,cell,nightLack,dusk,mean,store,sun,first,word,dim,dark:mDark,mats:[mPaneOff,mLeafOff],isBat,isSun:t=>!!SUN[t],HEAD,step,on,uses,makes,isGen,flow,note,holdText,cardText,itemText,roomOn,gridAt,baseAt,goal,plan,get aimText(){return aimText},get bases(){return bases},get ends(){return ends},dump:dumpP,load:loadP,RANGE,get grids(){return grids},wire}
 })();

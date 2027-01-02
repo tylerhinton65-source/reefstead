@@ -190,7 +190,7 @@ addEventListener('keydown',e=>{
   if(e.code=='KeyJ'&&cues())GATHER.roll();
   if(e.code=='KeyK'&&cues())GATHER.whale();
   if(e.code=='KeyU'&&cues())SEALIFE.hello();
-  if(e.code=='KeyO'&&cues())LOCALS.near();
+  if(e.code=='KeyO'&&cues())(LOCALS.near(),WILDS.regionAt(cam.position.x,cam.position.z)?.id=='ember'&&FLASHFISH.near());
   if(e.code=='Comma'&&cues())GATHER.orcas();
   if(e.code=='Period'&&cues())MANATEES.near();
   if(e.code=='Slash'&&cues())GATHER.spear();
