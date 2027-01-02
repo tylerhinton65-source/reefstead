@@ -34,7 +34,11 @@ function hull(){
     const h=O.hull(HULL,add);
     O.deck(h,add,DECK,-10.2,10.2,[[-.8,-5.4,.8,-2.6]]);
     // every plank lies over the one below it: a row of ledges along the side
-    for(const s of[-1,1])for(let j=2;j<9;j++){const P=[];for(let i=0;i<=(small?12:26);i++){const z=mix(-12.4,12.4,i/(small?12:26)),y=mix(keel(z),gun(z),j/9);P.push([s*(half(z,y)+.02),y,z])}k.pipe(P,.045,j%3?DARKOAK:OAK)}
+    for(const s of[-1,1])for(let j=2;j<9;j++){
+      const P=[];
+      for(let i=0;i<=(small?12:26);i++){const z=mix(-12.4,12.4,i/(small?12:26)),y=mix(keel(z),gun(z),j/9);P.push([s*(half(z,y)+.02),y,z])}
+      k.pipe(P,.045,j%3?DARKOAK:OAK)
+    }
     // stem and stern, up into the dragon and its tail
     TRIREME.loft(k,small,NECK,{c:OAK,n:small?10:18});
     k.pipe([[0,2.2,12.2],[0,3.6,12.95],[0,5,13.35]],.36,DARKOAK);
@@ -51,7 +55,11 @@ function dragon(){ // his head, looking out over the bow
     jaw([[0,11.1,14.6,.36,.24,-.42],[0,10.85,15.2,.32,.17,-.36],[0,10.62,15.9,.24,.13,-.2],[0,10.62,16.4,.16,.1,.1],[0,10.66,16.5,.05,.04,0]],OAK);
     // a long red tongue, and teeth
     k.pipe([[0,11.05,15],[0,10.98,15.8],[.04,11.02,16.6],[.1,10.85,17.3],[.06,10.6,17.6]],.075,RED);
-    for(const s of[-1,1])for(let i=0;i<5;i++){const z=15.35+i*.3;put(k,new T.ConeGeometry(.055,.26,6),CREAM,PAINT,s*(.31-i*.035),11.24-i*.02,z,PI);if(i<4)put(k,new T.ConeGeometry(.05,.22,6),CREAM,PAINT,s*(.26-i*.035),10.92-i*.05,z)}
+    for(const s of[-1,1])for(let i=0;i<5;i++){
+      const z=15.35+i*.3;
+      put(k,new T.ConeGeometry(.055,.26,6),CREAM,PAINT,s*(.31-i*.035),11.24-i*.02,z,PI);
+      if(i<4)put(k,new T.ConeGeometry(.05,.22,6),CREAM,PAINT,s*(.26-i*.035),10.92-i*.05,z)
+    }
     for(const s of[-1,1]){
       // brow, eye, nostril, ear and a whisker of gold
       ball(.21,s*.36,11.78,14.95,CREAM,.5,1,1.15);ball(.11,s*.45,11.78,14.98,'#1a1512',.4,1,1);
@@ -63,9 +71,20 @@ function dragon(){ // his head, looking out over the bow
     // spikes down his neck, and rings of gold
     const N=[[12.1,14.4,-.5],[11.75,13.6,-.95],[11,13.05,-1.35],[10.1,12.95,-1.6],[9.1,13.05,-1.65],[8.1,13.2,-1.55],[7.1,13.12,-1.4],[6.1,12.95,-1.25]];
     N.forEach(([y,z,a],i)=>tip(k,0,y,z,a,0,0,()=>put(k,new T.ConeGeometry(.2,.75-.03*i,4).scale(.45,1,1),i%2?RED:'#c8453f',PAINT,0,.2,0)));
-    for(const[i,r]of[[1,.5],[3,.5]]){const n=NECK[i],P=[];for(let j=0;j<=18;j++){const e=j/18*TAU;P.push([C(e)*(n[3]+.06),n[1]+S(e)*(n[4]+.06)*C(n[5]),n[2]-S(e)*(n[4]+.06)*S(n[5])])}k.pipe(P,.07,GOLD)}
+    for(const[i,r]of[[1,.5],[3,.5]]){
+      const n=NECK[i],P=[];
+      for(let j=0;j<=18;j++){const e=j/18*TAU;P.push([C(e)*(n[3]+.06),n[1]+S(e)*(n[4]+.06)*C(n[5]),n[2]-S(e)*(n[4]+.06)*S(n[5])])}
+      k.pipe(P,.07,GOLD)
+    }
     // carved bands that wind round him
-    for(const s of[0,PI]){const P=[];for(let i=0;i<=30;i++){const t=i/30*4.9,a=Math.min(4,Math.floor(t)),f=t-a,p=NECK[a].map((v,q)=>mix(v,NECK[a+1][q],f)),e=t*2.6+s;P.push([C(e)*(p[3]+.02),p[1]+S(e)*(p[4]+.02)*C(p[5]),p[2]-S(e)*(p[4]+.02)*S(p[5])])}k.pipe(P,.05,s?OCHRE:RED)}
+    for(const s of[0,PI]){
+      const P=[];
+      for(let i=0;i<=30;i++){
+        const t=i/30*4.9,a=Math.min(4,Math.floor(t)),f=t-a,p=NECK[a].map((v,q)=>mix(v,NECK[a+1][q],f)),e=t*2.6+s;
+        P.push([C(e)*(p[3]+.02),p[1]+S(e)*(p[4]+.02)*C(p[5]),p[2]-S(e)*(p[4]+.02)*S(p[5])])
+      }
+      k.pipe(P,.05,s?OCHRE:RED)
+    }
     add(rod([0,11.45,14.6],[0,11.3,16.7],.42));
     k.o=o
   },20)
@@ -84,11 +103,23 @@ function things(){
     box(k,1.7,.6,3,0,DECK+.2,.4,DARKOAK,.1,PLANK);add(boxAt(0,DECK+.2,.4,1.7,.7,3));
     k.st([-6.4,12.6,0],[6.3,12.1,-.1],.18,OAK,8);O.sail(-.1,12.3,.15,12.4,8.8,RED,CREAM,29,2);
     put(k,sweep([[0,-.3],[.12,-.2],[.2,0],[.12,.2],[0,.3]],0,TAU,10,{round:1}),GOLD,GILT,-.2,14.4,-.3);
-    tip(k,-.2,14.75,-.3,0,.4,0,()=>{const q=new T.Shape;q.moveTo(0,0);q.lineTo(1.9,.15);q.quadraticCurveTo(1.7,.7,1.1,.95);q.lineTo(0,.85);q.closePath();put(k,new T.ExtrudeGeometry(q,{depth:.05,bevelEnabled:false}),GOLD,GILT)});
+    tip(k,-.2,14.75,-.3,0,.4,0,()=>{
+      const q=new T.Shape;
+      q.moveTo(0,0);
+      q.lineTo(1.9,.15);
+      q.quadraticCurveTo(1.7,.7,1.1,.95);
+      q.lineTo(0,.85);
+      q.closePath();
+      put(k,new T.ExtrudeGeometry(q,{depth:.05,bevelEnabled:false}),GOLD,GILT)
+    });
     for(const s of[-1,1])for(const z of[-6.8,6.6])k.st([-.2,13.2,-.25],[s*(half(z,gun(z))-.1),gun(z),z],.035,'#b99a64',4);
     k.st([-.2,13.8,-.3],[0,5.4,13.2],.035,'#b99a64',4);k.st([-.2,13.8,-.3],[0,5,-13.3],.035,'#b99a64',4);
     // sea chests they sat on to row, oars laid down the middle and some still out
-    for(let i=0;i<(small?6:12);i++){const s=i%2?1:-1,z=-7+Math.floor(i/2)*2.4;if(Math.abs(z)<1.6||z>5.6)continue;tip(k,s*1.45,DECK+.1,z,0,(hash(i,2)-.5)*.3,0,()=>{box(k,.55,.42,.95,0,.22,0,tone(OAK,i,.14),.04,PLANK);for(const e of[-1,1])box(k,.58,.44,.07,0,.22,e*.3,'#6f7a7d',.01,BRONZE)})}
+    for(let i=0;i<(small?6:12);i++){
+      const s=i%2?1:-1,z=-7+Math.floor(i/2)*2.4;
+      if(Math.abs(z)<1.6||z>5.6)continue;
+      tip(k,s*1.45,DECK+.1,z,0,(hash(i,2)-.5)*.3,0,()=>{box(k,.55,.42,.95,0,.22,0,tone(OAK,i,.14),.04,PLANK);for(const e of[-1,1])box(k,.58,.44,.07,0,.22,e*.3,'#6f7a7d',.01,BRONZE)})
+    }
     for(const s of[-1,1])for(let i=0;i<(small?6:11);i++){
       if(hash(i,s+20)<.3)continue;
       const z=-7.6+i*1.5,y=gun(z)-.62,x=half(z,y),cut=hash(i,s+30)>.75?.5:1,l=4.6*cut,a=.52+(hash(i,s)-.5)*.15,f=(hash(i,s+7)-.5)*.6,e=[s*(x+C(a)*l),y-S(a)*l,z+f*cut];
@@ -100,7 +131,10 @@ function things(){
     k.st([-2.1,4.2,-10.6],[-2.9,-.4,-11.6],.14,DARKOAK,8);box(k,.12,2.5,.95,-2.75,.4,-11.4,OAK,.04,PLANK);k.st([-2.1,4.1,-10.6],[-1.1,4,-10.5],.08,DARKOAK,6);
     // treasure under a torn cover, and barrels
     chest(k,.2,DECK+.05,-8,.4);
-    for(const[x,z,l]of[[-1.2,3.4,0],[-1.1,4.6,0],[1.15,3.3,1]])tip(k,x,DECK+(l?.4:.05),z,l?PI/2:0,0,l?.4:0,()=>{put(k,sweep([[0,0],[.33,0],[.42,.35],[.42,.65],[.33,1],[0,1]],0,TAU,small?10:16,{round:1}),OAK,PLANK);for(const y of[.2,.8])put(k,sweep([[.375,-.05],[.41,-.05],[.41,.05],[.375,.05]],0,TAU,small?10:16),'#6f7a7d',BRONZE,0,y)});
+    for(const[x,z,l]of[[-1.2,3.4,0],[-1.1,4.6,0],[1.15,3.3,1]])tip(k,x,DECK+(l?.4:.05),z,l?PI/2:0,0,l?.4:0,()=>{
+      put(k,sweep([[0,0],[.33,0],[.42,.35],[.42,.65],[.33,1],[0,1]],0,TAU,small?10:16,{round:1}),OAK,PLANK);
+      for(const y of[.2,.8])put(k,sweep([[.375,-.05],[.41,-.05],[.41,.05],[.375,.05]],0,TAU,small?10:16),'#6f7a7d',BRONZE,0,y)
+    });
     horn(add)
   },20)
 }
@@ -120,7 +154,15 @@ function horn(add){ // it hangs in a frame on the bow, as long as a man
   for(let i=0;i<R;i++)for(let j=0;j<N;j++){const a=i*(N+1)+j,b=a+N+1;ix.push(a,b,a+1,a+1,b,b+1, a,a+1,b,a+1,b+1,b)}
   const H=k.o;k.o=H.clone().multiply(k.m(x,y,z));
   k.add(geom(p,n,u,ix),(X,Y)=>X<-.2?'#f3e6c6':X<.5?'#cda873':'#8a5f36',0,null,PAINT);
-  for(const v of[.04,.3,.62,.97]){const r=mix(.045,.31,v**1.4)+.018;c.getPoint(v,f);c.getTangent(v,t);const o=k.o;k.o=o.clone().multiply(new T.Matrix4().compose(f,new T.Quaternion().setFromUnitVectors(e,t),new T.Vector3(1,1,1)));put(k,new T.TorusGeometry(r,.032,6,small?12:22),GOLD,GILT);k.o=o}
+  for(const v of[.04,.3,.62,.97]){
+    const r=mix(.045,.31,v**1.4)+.018;
+    c.getPoint(v,f);
+    c.getTangent(v,t);
+    const o=k.o;
+    k.o=o.clone().multiply(new T.Matrix4().compose(f,new T.Quaternion().setFromUnitVectors(e,t),new T.Vector3(1,1,1)));
+    put(k,new T.TorusGeometry(r,.032,6,small?12:22),GOLD,GILT);
+    k.o=o
+  }
   k.o=H
 }
 function around(o){
@@ -132,11 +174,27 @@ function around(o){
   }
   // shields, an axe and helmets on the sand
   [[5.8,1.4,RED,CREAM,2],[-6.2,-2,TEAL,OCHRE,4],[6.6,9,OCHRE,'#26353a',3],[-5.6,8.4,CREAM,TEAL,2]].forEach(([x,z,a,b,n],i)=>shield(x,g(x,z)+.08,z,-PI/2+(hash(i,1)-.5)*.5,(hash(i,2)-.5)*.5,i,a,b,n,1.15));
-  tip(k,6.4,g(6.4,5)+.5,4.2,.5,.6,.5,()=>{k.st([0,-.8,0],[0,.9,0],.045,OAK,7);const q=new T.Shape;q.moveTo(.03,-.12);q.lineTo(.45,-.32);q.quadraticCurveTo(.56,0,.42,.3);q.lineTo(.03,.1);q.closePath();put(k,new T.ExtrudeGeometry(q,{depth:.04,bevelEnabled:false}),'#8a9698',BRONZE,0,.75,-.02)});
-  for(const[x,z,r]of[[4.9,10.4,1],[-5,-9,2.4]])tip(k,x,g(x,z)-.03,z,.2,r,0,()=>{put(k,sweep([[.24,0],[.25,.1],[.2,.26],[.09,.36],[0,.38]],0,TAU,small?10:18,{round:1}),'#8a9698',BRONZE);for(let i=0;i<4;i++){const a=i*PI/2;k.pipe([[S(a)*.255,.08,C(a)*.255],[S(a)*.2,.28,C(a)*.2],[0,.4,0]],.02,GOLD)}for(const s of[-1,1])k.add(new T.TorusGeometry(.075,.022,6,14),GOLD,0,k.m(s*.09,-.01,.24),GILT)});
+  tip(k,6.4,g(6.4,5)+.5,4.2,.5,.6,.5,()=>{
+    k.st([0,-.8,0],[0,.9,0],.045,OAK,7);
+    const q=new T.Shape;
+    q.moveTo(.03,-.12);
+    q.lineTo(.45,-.32);
+    q.quadraticCurveTo(.56,0,.42,.3);
+    q.lineTo(.03,.1);
+    q.closePath();
+    put(k,new T.ExtrudeGeometry(q,{depth:.04,bevelEnabled:false}),'#8a9698',BRONZE,0,.75,-.02)
+  });
+  for(const[x,z,r]of[[4.9,10.4,1],[-5,-9,2.4]])tip(k,x,g(x,z)-.03,z,.2,r,0,()=>{
+    put(k,sweep([[.24,0],[.25,.1],[.2,.26],[.09,.36],[0,.38]],0,TAU,small?10:18,{round:1}),'#8a9698',BRONZE);
+    for(let i=0;i<4;i++){const a=i*PI/2;k.pipe([[S(a)*.255,.08,C(a)*.255],[S(a)*.2,.28,C(a)*.2],[0,.4,0]],.02,GOLD)}
+    for(const s of[-1,1])k.add(new T.TorusGeometry(.075,.022,6,14),GOLD,0,k.m(s*.09,-.01,.24),GILT)
+  });
   // the kelp has taken her in: a wall of it round about, and three that grew up through the deck
   const greens=['#8c9e3d','#a3a83f','#6f8f3f'];
-  for(let i=0;i<(small?8:18);i++){const a=2.1+hash(i,60)*2.9,r=15+hash(i,61)*6,x=S(a)*r*.8,z=C(a)*r;for(let j=0;j<3;j++)grow('gkelp',x+S(j*2.1)*.9,g(x,z)-.4,z+C(j*2.1)*.9,.7+hash(i,j)*.75,greens[(i+j)%3])}
+  for(let i=0;i<(small?8:18);i++){
+    const a=2.1+hash(i,60)*2.9,r=15+hash(i,61)*6,x=S(a)*r*.8,z=C(a)*r;
+    for(let j=0;j<3;j++)grow('gkelp',x+S(j*2.1)*.9,g(x,z)-.4,z+C(j*2.1)*.9,.7+hash(i,j)*.75,greens[(i+j)%3])
+  }
   for(const[x,z,s]of[[-.2,-4,.8],[.3,-4.6,1],[.1,-3.4,.65],[-3.4,-9,1.1],[3.4,-7.4,1.2]])grow('gkelp',x,g(x,z)-.3,z,s,greens[1]);
   for(let i=0;i<(small?14:44);i++){const s=i%2?1:-1,z=-13+hash(i,31)*26,x=s*(3+hash(i,32)*3.4);sprig(x,g(x,z)-.06,z,hash(i,33),hash(i,34),.9)}
   for(let i=0;i<(small?3:9);i++){v.set((hash(i,41)-.5)*3,DECK+.1,-9+hash(i,42)*14).applyMatrix4(SHIP);sprig(v.x,v.y,v.z,hash(i,43)*.5,hash(i,44),.55)}

@@ -1,6 +1,6 @@
 /* Furniture, kitchen pieces, plants and wall art. Adds to ROOMS.ITEMS, and replaces the first versions of the older pieces.
    Every piece keeps its save name and its floor size (w, d), so furniture in saved bases stays exactly where it is.
-   Backs are at -z, fronts at +z. Small detail goes in k.fine. Rules are in docs/systems.md, "Furniture". */
+   Backs are at -z, fronts at +z. Small detail goes in k.fine. Rules are in docs/building.md, "Furniture". */
 const FURNITURE=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,{hash,fishShape,coral,blade}=MODELS,{ITEMS,CROPS,leaf,bits:{ring,pill,rr}}=ROOMS;
 // one calm set of colours for the whole house
@@ -54,13 +54,29 @@ function board(k,w,h,d,x,y,z,c,kind=WOOD,r=.02,ry=0){
 const pillow=(k,w,h,x,y,z,c,o={})=>soft(k,w,.13,h,x,y,z,c,{r:.055,puff:.035,pinch:.45,...o});
 const post=(k,x,z,y0,y1,r0,r1,c,kind=WOOD,lean=0)=>k.add(new T.CylinderGeometry(r1,r0,y1-y0,12),c,0,k.m(x,(y0+y1)/2,z,lean*Math.sign(z),0,-lean*Math.sign(x)),kind);
 const mug=(k,x,y,z,c)=>{k.la([[0,.003],[.03,.003],[.036,.02],[.037,.088],[.032,.088],[.031,.07],[0,.07]],x,y,z,c,0,16,SATIN);k.to(.024,.006,x+.045,y+.046,z,c,0,0,0,TAU,10)};
-const pot=(k,x,y,z,r,h,c,kind=15)=>{k.la([[0,.002],[r*.68,.002],[r*.74,.02],[r*.96,h*.86],[r,h*.88],[r*1.02,h],[r*.9,h],[r*.88,h*.88],[0,h*.88]],x,y,z,c,0,28,kind);k.cy(r*.88,r*.88,.012,x,y+h*.89,z,SOIL,0,20)};
-const books=(k,x,y,z,w,sd,H=.24)=>{let q=x;for(let i=0;q<x+w-.05;i++){const t=.022+hash(i,sd)*.026,h=H*(.72+hash(sd,i)*.32),c=[NAVY,CLAY,SAGE,OCHRE,CREAM,PINE,BLUSH,OAT,WALNUT][hash(i*3,sd)*9|0],l=hash(i,sd*2)>.92?.16:0;k.bx(t*.94,h,.165,q+t/2+l*.1,y+h/2,z,c,0,0,0,l,0);if(h>H*.85)k.bx(t*.95,.012,.166,q+t/2+l*.1,y+h*.8,z,BRASS,0,0,0,l,0);q+=t+l*.12}};
+const pot=(k,x,y,z,r,h,c,kind=15)=>{
+  k.la([[0,.002],[r*.68,.002],[r*.74,.02],[r*.96,h*.86],[r,h*.88],[r*1.02,h],[r*.9,h],[r*.88,h*.88],[0,h*.88]],x,y,z,c,0,28,kind);
+  k.cy(r*.88,r*.88,.012,x,y+h*.89,z,SOIL,0,20)
+};
+const books=(k,x,y,z,w,sd,H=.24)=>{
+  let q=x;
+  for(let i=0;q<x+w-.05;i++){
+    const t=.022+hash(i,sd)*.026,h=H*(.72+hash(sd,i)*.32),c=[NAVY,CLAY,SAGE,OCHRE,CREAM,PINE,BLUSH,OAT,WALNUT][hash(i*3,sd)*9|0],l=hash(i,sd*2)>.92?.16:0;
+    k.bx(t*.94,h,.165,q+t/2+l*.1,y+h/2,z,c,0,0,0,l,0);
+    if(h>H*.85)k.bx(t*.95,.012,.166,q+t/2+l*.1,y+h*.8,z,BRASS,0,0,0,l,0);
+    q+=t+l*.12
+  }
+};
 const candle=(k,x,y,z)=>{k.cy(.035,.035,.07,x,y+.035,z,CREAM,0,14);k.sp(.012,x,y+.085,z,'#ffd48a',1,.7,1.5,.7,8)};
 /* four thin strips round a door or a picture. Much cheaper than ring() */
 const trim=(k,x,y,z,w,h,t,d,c,kind)=>{for(const s of[-1,1]){k.bx(w+t*2,t,d,x,y+s*(h+t)/2,z+d/2,c,0,0,0,0,kind);k.bx(t,h,d,x+s*(w+t)/2,y,z+d/2,c,0,0,0,0,kind)}};
 const handle=(k,x,y,z,w=.16)=>{k.pipe([[x-w/2,y,z],[x-w/2,y,z+.03],[x+w/2,y,z+.03],[x+w/2,y,z]],.007,BRASS)};
-const edgePipe=(k,w,d,x,y,z,c)=>{const P=[],r=.07;for(const[sx,sz,a]of[[1,1,0],[-1,1,1],[-1,-1,2],[1,-1,3]])for(let i=0;i<3;i++){const t=a*PI/2+i*PI/4;P.push([x+sx*(w/2-r)+C(t)*r,y,z+sz*(d/2-r)+S(t)*r])}P.push(P[0]);k.pipe(P,.009,c)};
+const edgePipe=(k,w,d,x,y,z,c)=>{
+  const P=[],r=.07;
+  for(const[sx,sz,a]of[[1,1,0],[-1,1,1],[-1,-1,2],[1,-1,3]])for(let i=0;i<3;i++){const t=a*PI/2+i*PI/4;P.push([x+sx*(w/2-r)+C(t)*r,y,z+sz*(d/2-r)+S(t)*r])}
+  P.push(P[0]);
+  k.pipe(P,.009,c)
+};
 
 /* ---------- finer shapes, shared with js/venues.js ---------- */
 // a smooth round tube through points, also when thin. n: how round
@@ -305,7 +321,12 @@ ITEMS.table={n:'Table and chairs',w:2.1,d:1.2,h:.95,act:'Sit',seat:[-.78,.56,0,P
   k.fine(()=>{
     k.cy(.2,.2,.006,0,.769,0,OAT,0,28);
     k.la([[0,.0],[.055,.0],[.07,.05],[.045,.12],[.035,.16],[.042,.17],[0,.17]],0,.772,0,WHITE,0,22,15);
-    for(let i=0;i<7;i++){const a=i*2.4,h=.2+hash(i,3)*.1;k.pipe([[0,.93,0],[S(a)*.03,.93+h*.6,C(a)*.03],[S(a)*.09,.93+h,C(a)*.09]],.004,'#5b7a3a');k.sp(.03,S(a)*.09,.935+h,C(a)*.09,[OCHRE,CLAY,WHITE,BLUSH][i%4],.04,1,.75,1,10);k.sp(.012,S(a)*.09,.957+h,C(a)*.09,'#8a5a2c',0,1,.6,1,6)}
+    for(let i=0;i<7;i++){
+      const a=i*2.4,h=.2+hash(i,3)*.1;
+      k.pipe([[0,.93,0],[S(a)*.03,.93+h*.6,C(a)*.03],[S(a)*.09,.93+h,C(a)*.09]],.004,'#5b7a3a');
+      k.sp(.03,S(a)*.09,.935+h,C(a)*.09,[OCHRE,CLAY,WHITE,BLUSH][i%4],.04,1,.75,1,10);
+      k.sp(.012,S(a)*.09,.957+h,C(a)*.09,'#8a5a2c',0,1,.6,1,6)
+    }
     for(const s of[-1,1]){k.la([[0,.0],[.09,.002],[.125,.018],[.12,.021],[.085,.009],[0,.008]],s*.33,.767,0,s>0?SAGE:CREAM,0,26,15);mug(k,s*.28,.767,s*.19,s>0?TERRA:NAVY)}
   })
 }};
@@ -449,14 +470,22 @@ ITEMS.lampf={n:'Floor lamp',w:.5,d:.5,h:1.75,mk(k){
   // three turned legs with brass feet, a little shelf between them, and a pleated linen shade
   for(let i=0;i<3;i++){
     const a=i/3*TAU+.5,at=(q,y)=>[S(a)*q,y,C(a)*q],q=y=>.215-.17*y/1.28;
-    const leg=(y0,y1,r0,r1,c,kd)=>{const A=new T.Vector3(...at(q(y0),y0)),B=new T.Vector3(...at(q(y1),y1)),d=B.clone().sub(A);k.add(new T.CylinderGeometry(r1,r0,d.length(),12),c,0,new T.Matrix4().compose(A.addScaledVector(d,.5),new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize()),new T.Vector3(1,1,1)),kd)};
+    const leg=(y0,y1,r0,r1,c,kd)=>{
+      const A=new T.Vector3(...at(q(y0),y0)),B=new T.Vector3(...at(q(y1),y1)),d=B.clone().sub(A);
+      k.add(new T.CylinderGeometry(r1,r0,d.length(),12),c,0,new T.Matrix4().compose(A.addScaledVector(d,.5),new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),d.normalize()),new T.Vector3(1,1,1)),kd)
+    };
     leg(.07,.7,.012,.019,OAK,WOOD);
     leg(.7,1.28,.019,.013,OAK,WOOD);
     leg(0,.075,.009,.0135,BRASS)
   }
   k.la([[0,0],[.128,0],[.136,.006],[.136,.016],[.13,.022],[0,.022]],0,.5,0,WALNUT,0,28,WOOD);
   k.la([[0,0],[.05,0],[.056,.01],[.056,.04],[.03,.055],[.012,.06],[.01,.16],[0,.16]],0,1.25,0,BRASS,0,20);
-  const pleats=(r0,r1,h,flip)=>{const g=new T.CylinderGeometry(r1,r0,h,72,1,true),p=g.attributes.position;for(let i=0;i<p.count;i++){const s=i%73%2?.965:1;p.setX(i,p.getX(i)*s);p.setZ(i,p.getZ(i)*s)}if(flip)g.scale(-1,1,1);return g};
+  const pleats=(r0,r1,h,flip)=>{
+    const g=new T.CylinderGeometry(r1,r0,h,72,1,true),p=g.attributes.position;
+    for(let i=0;i<p.count;i++){const s=i%73%2?.965:1;p.setX(i,p.getX(i)*s);p.setZ(i,p.getZ(i)*s)}
+    if(flip)g.scale(-1,1,1);
+    return g
+  };
   k.add(pleats(.24,.165,.31),'#ffdfae',.5,k.m(0,1.55,0),5);
   k.add(pleats(.234,.159,.31,1),'#fff0d2',.7,k.m(0,1.55,0),5);
   for(const[r,y]of[[.24,1.397],[.165,1.703]])k.to(r,.007,0,y,0,WALNUT,0,PI/2,0,TAU,32);
@@ -486,7 +515,10 @@ ITEMS.rug={n:'Rug',w:2.6,d:1.8,h:.03,flat:1,mk(k){
 }};
 ITEMS.rug2={n:'Round rug',w:2,d:2,h:.03,flat:1,mk(k){
   [[.98,OAT],[.9,CREAM],[.72,SAGE],[.62,CREAM],[.4,BLUSH],[.3,CREAM],[.12,SAGE]].forEach(([r,c],i)=>k.cy(r,r,.006,0,.006+i*.0025,0,c,0,48));
-  k.fine(()=>{for(let i=0;i<16;i++){const a=i/16*TAU;k.add(new T.CircleGeometry(.055,14).rotateX(-PI/2).scale(1,1,1.5),PINE,0,k.m(S(a)*.81,.0135,C(a)*.81,0,a),CLOTH)}for(let i=0;i<70;i++){const a=i/70*TAU;k.st([S(a)*.97,.008,C(a)*.97],[S(a+.01)*1.02,.004,C(a+.01)*1.02],.006,OAT,4)}})
+  k.fine(()=>{
+    for(let i=0;i<16;i++){const a=i/16*TAU;k.add(new T.CircleGeometry(.055,14).rotateX(-PI/2).scale(1,1,1.5),PINE,0,k.m(S(a)*.81,.0135,C(a)*.81,0,a),CLOTH)}
+    for(let i=0;i<70;i++){const a=i/70*TAU;k.st([S(a)*.97,.008,C(a)*.97],[S(a+.01)*1.02,.004,C(a+.01)*1.02],.006,OAT,4)}
+  })
 }};
 
 /* ---------- the television. The moving picture is in js/game/home.js ---------- */
@@ -554,10 +586,23 @@ function cooker(k,x){
   k.pipe([[x-.26,.645,.285],[x-.26,.65,.33],[x+.26,.65,.33],[x+.26,.645,.285]],.011,STEEL);
   k.fine(()=>{for(let i=0;i<5;i++){k.cy(.022,.024,.025,x-.24+i*.12,.76,.295,i==2?'#6ff0c0':STEEL,i==2?.9:0,14,PI/2);k.bx(.004,.016,.004,x-.24+i*.12,.765,.31,INK)}});
   board(k,.6,.012,.52,x,.905,-.03,INK,SATIN,.02);
-  for(const[a,b,r]of[[-.15,-.15,.085],[.15,-.15,.105],[-.15,.12,.105],[.15,.12,.075]]){k.to(r,.005,x+a,.912,b,r>.1?'#ff8a4a':'#5b666b',r>.1?.8:0,PI/2,0,TAU,22);k.fine(()=>k.to(r*.55,.004,x+a,.912,b,r>.1?'#ff8a4a':'#5b666b',r>.1?.8:0,PI/2,0,TAU,18))}
+  for(const[a,b,r]of[[-.15,-.15,.085],[.15,-.15,.105],[-.15,.12,.105],[.15,.12,.075]]){
+    k.to(r,.005,x+a,.912,b,r>.1?'#ff8a4a':'#5b666b',r>.1?.8:0,PI/2,0,TAU,22);
+    k.fine(()=>k.to(r*.55,.004,x+a,.912,b,r>.1?'#ff8a4a':'#5b666b',r>.1?.8:0,PI/2,0,TAU,18))
+  }
 }
-const pan=(k,x,y,z)=>{k.la([[0,0],[.095,0],[.11,.02],[.11,.13],[.102,.13],[.1,.02],[0,.02]],x,y,z,CLAY,0,24,SATIN);k.la([[.112,.13],[.1,.142],[.03,.158],[0,.16]],x,y,z,CLAY,0,24,SATIN);k.sp(.015,x,y+.17,z,BRASS,0,1,1,1,10);for(const s of[-1,1])k.to(.026,.007,x+s*.118,y+.1,z,CLAY,0,PI/2,0,TAU,10)};
-const kettle=(k,x,y,z)=>{k.la([[0,0],[.08,0],[.09,.02],[.075,.1],[.045,.135],[0,.14]],x,y,z,CREAM,0,22,SATIN);k.sp(.012,x,y+.15,z,WALNUT,0,1,1,1,8);k.add(new T.TorusGeometry(.065,.008,6,16,PI),WALNUT,0,k.m(x,y+.12,z));k.pipe([[x+.07,y+.05,z],[x+.11,y+.08,z],[x+.125,y+.12,z]],.011,CREAM)};
+const pan=(k,x,y,z)=>{
+  k.la([[0,0],[.095,0],[.11,.02],[.11,.13],[.102,.13],[.1,.02],[0,.02]],x,y,z,CLAY,0,24,SATIN);
+  k.la([[.112,.13],[.1,.142],[.03,.158],[0,.16]],x,y,z,CLAY,0,24,SATIN);
+  k.sp(.015,x,y+.17,z,BRASS,0,1,1,1,10);
+  for(const s of[-1,1])k.to(.026,.007,x+s*.118,y+.1,z,CLAY,0,PI/2,0,TAU,10)
+};
+const kettle=(k,x,y,z)=>{
+  k.la([[0,0],[.08,0],[.09,.02],[.075,.1],[.045,.135],[0,.14]],x,y,z,CREAM,0,22,SATIN);
+  k.sp(.012,x,y+.15,z,WALNUT,0,1,1,1,8);
+  k.add(new T.TorusGeometry(.065,.008,6,16,PI),WALNUT,0,k.m(x,y+.12,z));
+  k.pipe([[x+.07,y+.05,z],[x+.11,y+.08,z],[x+.125,y+.12,z]],.011,CREAM)
+};
 /* a round-cornered sleeve: L is a list of [half width, half depth, corner, y], one ring above the other. Shut: with a floor at the last one */
 function sleeve(k,x,z,L,c,kind,shut){
   const n=6,p=[],ix=[],W=n*4+4;
@@ -598,11 +643,14 @@ function holedTop(k,X,w,d,z,c){
   s.holes.push(new T.Path(P));
   slabOf(k,s,.04,X,.88,z,c,SATIN,{rx:-PI/2,e:.004,n:5})
 }
-function ring2(k,x,y,z,w,d){const o=k.o;k.o=o.clone().multiply(k.m(x,y,z,-PI/2));ring(k,0,0,0,w,d,.04,.016,.008,STEEL,METAL);k.o=o}
 /* wall cupboards. y is their middle */
 function upper(k,w,n,y,z){
   board(k,w-.004,.6,.33,0,y,z,WHITE,SATIN,.01);
-  for(let i=0;i<n;i++){const x=-w/2+w/n*(i+.5);board(k,w/n-.016,.58,.02,x,y,z+.17,CREAM,SATIN,.008);k.fine(()=>{trim(k,x,y,z+.18,w/n-.14,.44,.01,.007,OAT,SATIN);handle(k,x+(i%2?-1:1)*(w/n/2-.09),y-.22,z+.18,.05)})}
+  for(let i=0;i<n;i++){
+    const x=-w/2+w/n*(i+.5);
+    board(k,w/n-.016,.58,.02,x,y,z+.17,CREAM,SATIN,.008);
+    k.fine(()=>{trim(k,x,y,z+.18,w/n-.14,.44,.01,.007,OAT,SATIN);handle(k,x+(i%2?-1:1)*(w/n/2-.09),y-.22,z+.18,.05)})
+  }
   k.bx(w-.1,.012,.03,0,y-.306,z+.08,GLOW,.95)
 }
 /* one face of folded steel: its corners from the bottom left, seen from the front. Lit like sheetOf, but in satin: this close to the lamps, shiny steel goes white */
@@ -746,7 +794,10 @@ ITEMS.kfrid={n:'Fridge',w:.75,d:KD,h:2,fridge:1,mk(k){
     for(const y of[1.02,1.32,1.61])k.bx(.64,.016,.006,0,y,.112,STEEL,0,0,0,0,METAL);
     // what is in store: fish on ice, a melon, greens, bottles, a cake and boxes
     soft(k,.34,.05,.24,-.12,.77,-.06,'#eafcff',{r:.02,puff:.012,n:2});
-    for(const i of[0,1])k.at(-.16+i*.1,.815,-.05,.3+i*.25,()=>{k.sp(.035,0,0,0,i?'#e58b5a':'#7fa9b8',0,.7,.62,2.4,12);k.add(new T.ConeGeometry(.032,.05,4),i?'#c96f42':'#638c9c',0,k.m(0,0,-.1,-PI/2,0,0,.35,1,1))});
+    for(const i of[0,1])k.at(-.16+i*.1,.815,-.05,.3+i*.25,()=>{
+      k.sp(.035,0,0,0,i?'#e58b5a':'#7fa9b8',0,.7,.62,2.4,12);
+      k.add(new T.ConeGeometry(.032,.05,4),i?'#c96f42':'#638c9c',0,k.m(0,0,-.1,-PI/2,0,0,.35,1,1))
+    });
     k.sp(.075,.2,.815,-.06,'#4f9a4a',0,1,.95,1,18);
     for(let i=0;i<7;i++)leaf(k,-.2+S(i*2)*.03,1.035,-.06+C(i*2)*.03,.16,.07,i*.9,.3+hash(i,2)*.5,.4,i%2?'#6fb255':'#8ccc68',4);
     for(let i=0;i<4;i++)k.sp(.036,.02+(i%2)*.075,1.062,-.1+(i>>1)*.085,['#d8482f','#e0662f','#d8482f','#e6b93c'][i],0,1,.92,1,12);
@@ -871,14 +922,19 @@ plantIt('snake','Snake plant',.5,1.1,k=>{
 },k=>{for(let i=0;i<13;i++){
   // stiff upright blades with pale edges
   const a=i*2.4,r=.02+.09*Math.sqrt(i/13),h=.38+hash(i,2)*.32,l=(hash(i,4)-.3)*.22;
-  for(const[w,c,o]of[[.034,'#c9cf72',0],[.025,i%2?'#3f7550':'#4f8659',.0025]]){const p=[],ix=[],n=6;for(let j=0;j<=n;j++){const t=j/n,q=w*(1-Math.pow(t,3.2))+.001,b=a+t*.5;for(const s of[-1,0,1])p.push(S(a)*(r+l*t*t)+C(b)*s*q+(s?0:S(b)*-.008),t*h,C(a)*(r+l*t*t)-S(b)*s*q+(s?0:C(b)*-.008))}for(let j=0;j<n;j++)for(let s=0;s<2;s++){const e=j*3+s;ix.push(e,e+1,e+4,e,e+4,e+3)}
+  for(const[w,c,o]of[[.034,'#c9cf72',0],[.025,i%2?'#3f7550':'#4f8659',.0025]]){const p=[],ix=[],n=6;
+  for(let j=0;j<=n;j++){const t=j/n,q=w*(1-Math.pow(t,3.2))+.001,b=a+t*.5;for(const s of[-1,0,1])p.push(S(a)*(r+l*t*t)+C(b)*s*q+(s?0:S(b)*-.008),t*h,C(a)*(r+l*t*t)-S(b)*s*q+(s?0:C(b)*-.008))}
+  for(let j=0;j<n;j++)for(let s=0;s<2;s++){const e=j*3+s;ix.push(e,e+1,e+4,e,e+4,e+3)}
     for(const f of o?[-o,o]:[0])k.add(geom(p.slice(),ix.slice()),c,.02,k.m(S(a)*f,.42,C(a)*f),0)}
 }});
 plantIt('palm','Palm',.9,2.1,k=>{
   // a woven basket
   k.la([[0,0],[.2,0],[.24,.06],[.255,.2],[.23,.34],[.235,.36],[.2,.36],[.2,.32],[0,.32]],0,0,0,'#c9a36a',0,30,CLOTH);
   k.cy(.2,.2,.012,0,.33,0,SOIL,0,20);
-  k.fine(()=>{for(let i=0;i<5;i++)k.to([.222,.243,.256,.25,.236][i],.008,0,.04+i*.072,0,i==2?CREAM:'#a9824d',0,PI/2,0,TAU,32);for(const s of[-1,1])k.add(new T.TorusGeometry(.05,.01,6,12,PI),'#a9824d',0,k.m(s*.235,.35,0,0,PI/2))});
+  k.fine(()=>{
+    for(let i=0;i<5;i++)k.to([.222,.243,.256,.25,.236][i],.008,0,.04+i*.072,0,i==2?CREAM:'#a9824d',0,PI/2,0,TAU,32);
+    for(const s of[-1,1])k.add(new T.TorusGeometry(.05,.01,6,12,PI),'#a9824d',0,k.m(s*.235,.35,0,0,PI/2))
+  });
   for(let i=0;i<3;i++){const a=i*2.1+.4;k.pipe([[S(a)*.05,.3,C(a)*.05],[S(a)*.07,.7,C(a)*.07],[S(a)*.1,.95+i*.16,C(a)*.1]],.018,'#8a7147')}
 },k=>{for(let j=0;j<3;j++){const A=j*2.1+.4,X=S(A)*.1,Z=C(A)*.1,Y=.95+j*.16;for(let i=0;i<6;i++){
   const a=i/6*TAU+j,L=.5+hash(i,j)*.12,u=.95-hash(j,i)*.35,P=t=>[X+S(a)*L*t*C(u*(1-t*.6)),Y+L*t*S(u)-t*t*L*.55,Z+C(a)*L*t*C(u*(1-t*.6))];
@@ -907,7 +963,12 @@ plantIt('fern','Fern on a stand',.7,1.35,k=>{
   blades(k,p,q,I,['#2f7439','#438c42','#5fa04c'][(i+(i>>2))%3])
 }});
 plantIt('cactus','Cactus trio',.7,.95,k=>{
-  const rib=(x,y,z,r,h,c,n=9)=>{const g=new T.CapsuleGeometry(r,h,5,n*4),p=g.attributes.position;for(let i=0;i<p.count;i++){const a=Math.atan2(p.getX(i),p.getZ(i)),f=.9+.1*Math.abs(C(a*n/2));p.setX(i,p.getX(i)*f);p.setZ(i,p.getZ(i)*f)}g.computeVertexNormals();k.add(g,c,0,k.m(x,y,z),24)};
+  const rib=(x,y,z,r,h,c,n=9)=>{
+    const g=new T.CapsuleGeometry(r,h,5,n*4),p=g.attributes.position;
+    for(let i=0;i<p.count;i++){const a=Math.atan2(p.getX(i),p.getZ(i)),f=.9+.1*Math.abs(C(a*n/2));p.setX(i,p.getX(i)*f);p.setZ(i,p.getZ(i)*f)}
+    g.computeVertexNormals();
+    k.add(g,c,0,k.m(x,y,z),24)
+  };
   pot(k,-.13,0,-.1,.15,.24,OCHRE);
   rib(-.13,.5,-.1,.075,.42,'#4f8a5a');
   k.pipe([[-.07,.48,-.1],[.04,.5,-.1],[.06,.6,-.1]],.035,'#4f8a5a');
@@ -918,7 +979,10 @@ plantIt('cactus','Cactus trio',.7,.95,k=>{
   rib(-.05,.21,.19,.05,.1,'#7fae7a',8);
   k.fine(()=>{
     for(let i=0;i<36;i++){const a=i*2.4,t=1-i/36*1.2,q=Math.sqrt(1-t*t*.98);k.sp(.005,.17+S(a)*q*.1,.23+t*.092,.02+C(a)*q*.1,CREAM,0,1,1,1,4)}
-    for(const[x,y,z,c]of[[-.13,.786,-.1,'#e8638a'],[.17,.33,.02,'#ffb14a'],[-.05,.31,.19,'#e8638a']]){for(let i=0;i<7;i++)leaf(k,x,y-.01,z,.045,.016,i*.9,.7,.1,c,2);k.sp(.01,x,y+.008,z,'#ffe08a',.2,1,1,1,6)}
+    for(const[x,y,z,c]of[[-.13,.786,-.1,'#e8638a'],[.17,.33,.02,'#ffb14a'],[-.05,.31,.19,'#e8638a']]){
+      for(let i=0;i<7;i++)leaf(k,x,y-.01,z,.045,.016,i*.9,.7,.1,c,2);
+      k.sp(.01,x,y+.008,z,'#ffe08a',.2,1,1,1,6)
+    }
   })
 });
 
@@ -944,8 +1008,16 @@ function tree(f){return(k,s,r)=>{
     const t=1-(i+.5)/n*1.72,q=Math.sqrt(Math.max(0,1-t*t)),a=i*2.4,l=[.1,.17,.23,.23][s];
     leaf(k,S(a)*q*R*.66,H+R*.35+t*R*.66,C(a)*q*R*.66,l*(.8+hash(i,2)*.5),l*.3,a+(hash(i,7)-.5)*2,t*.75+.25+(hash(i,5)-.5)*.5,.7,i%4==0?f.light:i%4==1?f.dark:f.leaf,2)
   }
-  if(s==2)for(let i=0;i<14;i++){const t=.8-i/14*1.4,q=Math.sqrt(1-t*t),a=i*2.4+1;for(let j=0;j<4;j++)k.sp(.016,S(a)*q*R*1.02+C(j*1.6)*.016,H+R*.35+t*R*.9,C(a)*q*R*1.02+S(j*1.6)*.016,'#fff4ee',.06,1,.7,1,5);k.sp(.009,S(a)*q*R*1.05,H+R*.35+t*R*.9+.008,C(a)*q*R*1.05,'#ffd76a',0,1,1,1,5)}
-  if(s==3)for(let i=0;i<15;i++){const t=.72-i/15*1.35,q=Math.sqrt(1-t*t),a=i*2.4+1,x=S(a)*q*R*.98,y=H+R*.3+t*R*.86,z=C(a)*q*R*.98;k.sp(f.r,x,y,z,i%4?f.c:f.c2,f.glow||.02,f.sx||1,f.sy||.95,f.sx||1,12);k.fine(()=>k.st([x,y+f.r*.8,z],[x*.96,y+f.r*1.7,z*.96],.004,'#6b5a35',4))}
+  if(s==2)for(let i=0;i<14;i++){
+    const t=.8-i/14*1.4,q=Math.sqrt(1-t*t),a=i*2.4+1;
+    for(let j=0;j<4;j++)k.sp(.016,S(a)*q*R*1.02+C(j*1.6)*.016,H+R*.35+t*R*.9,C(a)*q*R*1.02+S(j*1.6)*.016,'#fff4ee',.06,1,.7,1,5);
+    k.sp(.009,S(a)*q*R*1.05,H+R*.35+t*R*.9+.008,C(a)*q*R*1.05,'#ffd76a',0,1,1,1,5)
+  }
+  if(s==3)for(let i=0;i<15;i++){
+    const t=.72-i/15*1.35,q=Math.sqrt(1-t*t),a=i*2.4+1,x=S(a)*q*R*.98,y=H+R*.3+t*R*.86,z=C(a)*q*R*.98;
+    k.sp(f.r,x,y,z,i%4?f.c:f.c2,f.glow||.02,f.sx||1,f.sy||.95,f.sx||1,12);
+    k.fine(()=>k.st([x,y+f.r*.8,z],[x*.96,y+f.r*1.7,z*.96],.004,'#6b5a35',4))
+  }
 }}
 const LEAF={leaf:'#3f8544',light:'#6fae55',dark:'#2f6e3c'};
 CROPS.orange={n:'Oranges',c:'#f0862e',time:480,back:320,food:4,tree:1,mk:tree({...LEAF,c:'#f28a2b',c2:'#f6a13a',r:.052})};
@@ -1000,7 +1072,10 @@ ITEMS.art={n:'Sea carving',w:1.3,d:.08,h:.9,wall:1,mk(k){
   k.at(-.2,-.008,.03,0,()=>{
     relief(k,[[-.1,.0,.004,.004],[-.085,-.006,.02,.012],[0,-.012,.03,.018],[.08,-.004,.022,.012],[.115,.008,.003,.003]],CLAY,0);
     k.st([0,.0,.004],[0,.235,.004],.0035,WALNUT,6);
-    const sail=(P,c)=>{const[a,q,e]=P,g=geom([...a,...q,...e,(a[0]+q[0])/2,(a[1]+q[1])/2,a[2]+.003,(e[0]*2+a[0]+q[0])/4,(e[1]*2+a[1]+q[1])/4,a[2]+.016],[0,3,4,3,1,4,0,4,2,2,4,1]);k.add(g,c,0,null,SATIN)};
+    const sail=(P,c)=>{
+      const[a,q,e]=P,g=geom([...a,...q,...e,(a[0]+q[0])/2,(a[1]+q[1])/2,a[2]+.003,(e[0]*2+a[0]+q[0])/4,(e[1]*2+a[1]+q[1])/4,a[2]+.016],[0,3,4,3,1,4,0,4,2,2,4,1]);
+      k.add(g,c,0,null,SATIN)
+    };
     sail([[.006,.225,.004],[.006,.03,.004],[.115,.03,.004]],WHITE);
     sail([[-.008,.03,.004],[-.008,.195,.004],[-.085,.03,.004]],OAT)
   });
@@ -1040,14 +1115,21 @@ ITEMS.artp={n:'Shadow boxes',w:1.3,d:.08,h:.95,wall:1,mk(k){
     k.fine(()=>{
       // a branch of red coral
       if(i==0){
-        const Z=.03,B=(x0,y0,x1,y1,r)=>{k.add(new T.CylinderGeometry(r*.72,r,Math.hypot(x1-x0,y1-y0),8,1,true),'#e0543f',0,k.m((x0+x1)/2,(y0+y1)/2,Z,0,0,-Math.atan2(x1-x0,y1-y0)),GLOSSY);k.sp(r*.78,x1,y1,Z,'#e0543f',0,1,1,1,8)};
+        const Z=.03,B=(x0,y0,x1,y1,r)=>{
+          k.add(new T.CylinderGeometry(r*.72,r,Math.hypot(x1-x0,y1-y0),8,1,true),'#e0543f',0,k.m((x0+x1)/2,(y0+y1)/2,Z,0,0,-Math.atan2(x1-x0,y1-y0)),GLOSSY);
+          k.sp(r*.78,x1,y1,Z,'#e0543f',0,1,1,1,8)
+        };
         for(const q of[[0,-.17,.005,-.06,.017],[.005,-.06,-.07,.03,.013],[.005,-.06,.06,.02,.013],[-.07,.03,-.1,.12,.01],[-.07,.03,-.03,.13,.01],[.06,.02,.035,.11,.01],[.06,.02,.11,.09,.01],[.035,.11,.05,.17,.008],[-.03,.13,-.045,.18,.008],[.0,-.1,.06,-.06,.009]])B(...q);
         k.sp(.05,0,-.18,.025,OAT,0,1.3,.4,.5,14)
       }
       // a scallop: ribs that fan out
       if(i==1){
         const p=[],I=[],n=22;
-        for(let j=0;j<=n;j++){const t=-1.15+2.3*j/n,R=.105*(.9+.1*C(t*1.3));for(let q=0;q<5;q++){const u=q/4,r=.012+(R-.012)*u,z=.018+.03*S(PI*(u*.8+.12))+(j%2?.004:-.002)*u;p.push(S(t)*r,-.07+C(t)*r*1.15,z)}if(j)for(let q=0;q<4;q++){const e=j*5-5+q;I.push(e,e+5,e+1,e+1,e+5,e+6)}}
+        for(let j=0;j<=n;j++){
+          const t=-1.15+2.3*j/n,R=.105*(.9+.1*C(t*1.3));
+          for(let q=0;q<5;q++){const u=q/4,r=.012+(R-.012)*u,z=.018+.03*S(PI*(u*.8+.12))+(j%2?.004:-.002)*u;p.push(S(t)*r,-.07+C(t)*r*1.15,z)}
+          if(j)for(let q=0;q<4;q++){const e=j*5-5+q;I.push(e,e+5,e+1,e+1,e+5,e+6)}
+        }
         k.add(geom(p,I),'#e88a63',0,null,GLOSSY);
         for(const s of[-1,1])k.sp(.02,s*.018,-.068,.022,'#f0a57e',0,1,.7,.5,10)
       }
@@ -1099,14 +1181,25 @@ ITEMS.artm={n:'Woven hanging',w:.75,d:.07,h:1.1,wall:1,mk(k){
   k.pipe([[-.33,.48,.03],[0,.62,.015],[.33,.48,.03]],.004,OAT);
   const st=(y,h,c)=>k.bx(.6,h,.016,0,y,.03,c,0,0,0,0,CLOTH);
   st(.42,.1,CREAM);st(.32,.1,CLAY);st(.245,.05,CREAM);st(.12,.2,OAT);st(-.005,.05,OCHRE);st(-.09,.12,PINE);
-  k.fine(()=>{for(let i=0;i<5;i++)flat(k,[[-.24+i*.12,.03],[-.18+i*.12,.12],[-.24+i*.12,.21],[-.3+i*.12,.12]],.0395,i%2?CLAY:SAGE);for(let i=0;i<10;i++)flat(k,[[-.3+i*.06,-.14],[-.27+i*.06,-.05],[-.24+i*.06,-.14]],.0395,CREAM)});
+  k.fine(()=>{
+    for(let i=0;i<5;i++)flat(k,[[-.24+i*.12,.03],[-.18+i*.12,.12],[-.24+i*.12,.21],[-.3+i*.12,.12]],.0395,i%2?CLAY:SAGE);
+    for(let i=0;i<10;i++)flat(k,[[-.3+i*.06,-.14],[-.27+i*.06,-.05],[-.24+i*.06,-.14]],.0395,CREAM)
+  });
   for(let i=0;i<25;i++){const x=-.29+i*.0242,l=.2+.17*(1-Math.abs(x)/.3);k.st([x,-.14,.03],[x+(hash(i,3)-.5)*.012,-.15-l,.028],.009,i%5==2?BLUSH:CREAM,4)}
 }};
 ITEMS.clock={n:'Porthole clock',w:.6,d:.08,h:.6,wall:1,mk(k){
   k.cy(.24,.24,.03,0,0,.02,WHITE,0,40,PI/2);
   k.to(.255,.032,0,0,.035,BRASS,0,0,0,TAU,40);
-  k.fine(()=>{for(let i=0;i<12;i++){const a=i/12*TAU;k.bx(i%3?.007:.013,i%3?.025:.045,.004,S(a)*.195,C(a)*.195,.038,i?INK:CLAY,0,0,0,-a);if(i%2)k.sp(.013,S(a)*.256,C(a)*.256,.066,'#a8823c',0,1,1,.6,8)}disc(k,.07,0,-.09,.0365,'#cfe3de')})
-},dyn:[[.115,.014,12],[.175,.009,24*12]].map(([L,w,q],i)=>({mk(k){k.bx(w,L,.004,0,L/2-.015,.046+i*.006,INK);if(i)k.cy(.013,.013,.008,0,0,.056,CLAY,0,14,PI/2)},an(o){o.rotation.z=-(typeof city=='undefined'?.42:city.time)*TAU*(i?24:2)}}))};
+  k.fine(()=>{
+    for(let i=0;i<12;i++){const a=i/12*TAU;k.bx(i%3?.007:.013,i%3?.025:.045,.004,S(a)*.195,C(a)*.195,.038,i?INK:CLAY,0,0,0,-a);if(i%2)k.sp(.013,S(a)*.256,C(a)*.256,.066,'#a8823c',0,1,1,.6,8)}
+    disc(k,.07,0,-.09,.0365,'#cfe3de')
+  })
+},dyn:[[.115,.014,12],[.175,.009,24*12]].map(([L,w,q],i)=>({mk(k){
+  k.bx(w,L,.004,0,L/2-.015,.046+i*.006,INK);
+  if(i)k.cy(.013,.013,.008,0,0,.056,CLAY,0,14,PI/2)
+},an(o){
+  o.rotation.z=-(typeof city=='undefined'?.42:city.time)*TAU*(i?24:2)
+}}))};
 
 /* the grow bed is grown in js/rooms.js; this gives it a timber jacket, feet, a drip line and proper lights */
 ITEMS.bedgrow.mk=k=>{
@@ -1151,7 +1244,7 @@ ITEMS.auto={n:'Fill this room',w:2.4,d:2,h:1.5,mk(k){
   k.at(-1.05,.03,0,0,()=>{ITEMS.snake.mk(k);ROOMS.both(k,()=>ITEMS.snake.pl(k))})
 }};
 
-/* what shows where in the build list (js/game/base.js), and what each costs in iron, sand and copper */
+/* what shows where in the build list (js/game/buildlist.js), and what each costs in iron, sand and copper */
 const TABS={
   home:['Living room','auto','sofa','sofa2','sofal','armch','coffee','table','tv','tank','shelf','lampf'],
   sleep:['Bedroom','twin','bunk','bunks','nights','locker','desk','lampf'],

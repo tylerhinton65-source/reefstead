@@ -1,5 +1,5 @@
 /* ---------- Where the furniture is, sorted by place ----------
-   One global: SPOTS. canStand, railing and linkAt (js/game/base.js) go through every piece of furniture there is, thousands of times a second when
+   One global: SPOTS. canStand, railing (js/game/standing.js) and linkAt (base.js) go through every piece of furniture there is, thousands of times a second when
    sixty people look for their way in a big city. Between SPOTS.start() and SPOTS.stop() they only look at what stands near the spot they ask about.
    colony.js does that round everybody's turn, when nothing gets built or moved. Everywhere else they look at everything, so building needs no care. */
 const SPOTS=(()=>{

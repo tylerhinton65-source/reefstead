@@ -28,12 +28,27 @@ const wallRing=(R,d,y0,y1,a0=0,a1=TAU,but)=>{if(lo)return;
   const n=Math.max(1,Math.ceil((a1-a0)*R/12));
   for(let i=0;i<n;i++){
     const b0=mix(a0,a1,i/n),b1=mix(a0,a1,(i+1)/n),P=[b0,(b0+b1)/2,b1],X=P.map(a=>S(a)*R),Z=P.map(a=>C(a)*R);
-    note((x,y,z)=>{if(y<y0||y>y1)return false;const r=Math.hypot(x,z);if(Math.abs(r-R)>d/2)return false;const a=Math.atan2(x,z);return within(a,b0,b1)&&!(but&&but(a,y-y0,r))},Math.min(...X)-d,Math.max(...X)+d,Math.min(...Z)-d,Math.max(...Z)+d)
+    note((x,y,z)=>{
+      if(y<y0||y>y1)return false;
+      const r=Math.hypot(x,z);
+      if(Math.abs(r-R)>d/2)return false;
+      const a=Math.atan2(x,z);
+      return within(a,b0,b1)&&!(but&&but(a,y-y0,r))
+    },Math.min(...X)-d,Math.max(...X)+d,Math.min(...Z)-d,Math.max(...Z)+d)
   }};
 
 /* ---- pieces ---- */
 // a lit window: a glowing pane. glow holds a number of its own for each, so that no two rooms are lit alike
-const win=(k,x,y,z,ry,w,h,id,deep=.3)=>{const s=new T.Shape,r=w/2;s.moveTo(-r,0);s.lineTo(r,0);s.lineTo(r,h-r);s.absarc(0,h-r,r,0,PI,false);s.closePath();const g=new T.ShapeGeometry(s,lo?3:8);k.at(x,y,z,ry,()=>put(k,g,WARM,48,0,0,-deep+hash(id,3)*.001,0,0,0,hash(id,7)))};
+const win=(k,x,y,z,ry,w,h,id,deep=.3)=>{
+  const s=new T.Shape,r=w/2;
+  s.moveTo(-r,0);
+  s.lineTo(r,0);
+  s.lineTo(r,h-r);
+  s.absarc(0,h-r,r,0,PI,false);
+  s.closePath();
+  const g=new T.ShapeGeometry(s,lo?3:8);
+  k.at(x,y,z,ry,()=>put(k,g,WARM,48,0,0,-deep+hash(id,3)*.001,0,0,0,hash(id,7)))
+};
 // one storey of a ring of arches. inn: it looks to the middle. open: arches without a window, to walk through
 function storey(k,R,y,H,a0,a1,inn,o={}){
   const s=inn?-1:1,n=Math.max(1,Math.round((a1-a0)*R/4.6))|(o.open?1:0),da=(a1-a0)/n,W=2*R*Math.tan(da/2),ow=Math.min(W*.62,2.9),oh=H*.74,d=.9,way=i=>o.open&&o.open(i,n);
@@ -162,7 +177,8 @@ const HALLS=[
   (k,t,a)=>{ // the baths: two long pools you walk round
     for(const s of[-1,1]){
       const a0=a+(s>0?.1:-.5),a1=a+(s>0?.5:-.1);
-      K.put(k,K.sweep([[33.5,2.4],[33.5,2.85],[33.9,2.85],[33.9,2.5]].reverse(),a0,a1,24,{ends:1}),PALE,47);K.put(k,K.sweep([[36.1,2.5],[36.1,2.85],[36.5,2.85],[36.5,2.4]].reverse(),a0,a1,24,{ends:1}),PALE,47);
+      K.put(k,K.sweep([[33.5,2.4],[33.5,2.85],[33.9,2.85],[33.9,2.5]].reverse(),a0,a1,24,{ends:1}),PALE,47);
+      K.put(k,K.sweep([[36.1,2.5],[36.1,2.85],[36.5,2.85],[36.5,2.4]].reverse(),a0,a1,24,{ends:1}),PALE,47);
       K.put(k,K.ringTop(33.8,36.2,2.72,24,a0,a1),'#58e8dc',67);
       for(const e of[a0,a1])k.at(S(e)*35,2.4,C(e)*35,e,()=>box(k,.4,.46,3,0,.23,0,PALE));
       note((X,Y,Z)=>{const r=Math.hypot(X,Z);return r>33.5&&r<36.5&&Y<3.1&&Y>2&&K0(Math.atan2(X,Z),a0,a1)},-40,40,-40,40);
@@ -185,7 +201,11 @@ const HALLS=[
   },
   (k,t)=>{ // the room of stars: planets on their stands, and two great spyglasses
     const C1=['#c8693a','#d9b36a','#3f8fa0','#a9563c','#cdb48a','#4a6fa8','#7fb0a0','#8a5a8c'];
-    for(let i=0;i<8;i++){const b=(i<4?-.5+i*.125:.125+(i-4)*.125);t(b,35+(i%2?1.7:-1.7),()=>{K.planet(k,0,0,0,.42+.28*hash(i,4),C1[i],i);K.block(0,0,1,1,-.1,2.4)});t(b,35+(i%2?-2.4:2.4),()=>M.bench(k,0,0,0,1.6))}
+    for(let i=0;i<8;i++){
+      const b=(i<4?-.5+i*.125:.125+(i-4)*.125);
+      t(b,35+(i%2?1.7:-1.7),()=>{K.planet(k,0,0,0,.42+.28*hash(i,4),C1[i],i);K.block(0,0,1,1,-.1,2.4)});
+      t(b,35+(i%2?-2.4:2.4),()=>M.bench(k,0,0,0,1.6))
+    }
     for(const s of[-1,1])t(s*.44,32.9,()=>{K.telescope(k,0,0,0,s*PI/2);K.block(0,0,1.4,1.4,-.1,2)});
     for(const i of[-3,-1,1,3])t(i*.14,35,()=>M.chandelier(k,0,6.1,0,1.1,1,AQUA))
   }
@@ -228,14 +248,19 @@ function*parts(low){
     put(k,sweep([[16.6,-6],[16.6,1],[15.4,1]],0,TAU,low?48:96),PALE,40);put(k,sweep(P,0,TAU,low?48:96),PALE,47);band(k,16.67,.1,.8,0,TAU,0);
     const top=.7+9*.42;glowRing(k,8.6,top+.03,low?48:96);
     for(let i=0;i<8;i++){const a=(i+.5)/8*TAU;k.at(S(a)*8.2,top,C(a)*8.2,a+PI,()=>{ // golden claws that hold the light
-      k.add(new T.TubeGeometry(new T.CatmullRomCurve3([[0,-.3,-1.6],[0,1.8,-2.6],[0,5,-1.9],[0,8,.6],[0,9.2,3]].map(p=>new T.Vector3(...p))),low?12:24,.42,low?6:10),GOLD,0,null,43);k.sp(.55,0,9.3,3.1,GOLD,0,1,1,1,14)});
+      k.add(new T.TubeGeometry(new T.CatmullRomCurve3([[0,-.3,-1.6],[0,1.8,-2.6],[0,5,-1.9],[0,8,.6],[0,9.2,3]].map(p=>new T.Vector3(...p))),low?12:24,.42,low?6:10),GOLD,0,null,43);
+      k.sp(.55,0,9.3,3.1,GOLD,0,1,1,1,14)});
       K.post(S(a)*10,C(a)*10,.8,top,top+6)}
     stand((x,z)=>{const r=Math.hypot(x,z);return r>16.6?null:r>15.5?1:Math.min(top,.7+Math.max(0,Math.ceil((15.5-r)/.62))*.42)});
     note((X,Y,Z)=>X*X+Z*Z<9&&Y>7&&Y<50,-3,3,-3,3)
   });
   open('heart',[0,28,0],22);out[out.length-1].heart=1;
   all(k=>{
-    const cry=(r,h,x,y,z,rx,rz)=>{const g=sweep([[0,-h*.5],[r*.55,-h*.38],[r,-h*.08],[r*.9,h*.2],[r*.45,h*.4],[0,h*.52]],0,TAU,7).toNonIndexed();g.computeVertexNormals();put(k,g,AQUA,46,x,y,z,rx,0,rz)};
+    const cry=(r,h,x,y,z,rx,rz)=>{
+      const g=sweep([[0,-h*.5],[r*.55,-h*.38],[r,-h*.08],[r*.9,h*.2],[r*.45,h*.4],[0,h*.52]],0,TAU,7).toNonIndexed();
+      g.computeVertexNormals();
+      put(k,g,AQUA,46,x,y,z,rx,0,rz)
+    };
     cry(4,36,0,29,0,0,0);
     for(let i=0;i<7;i++){const a=i/7*TAU+.3,q=.8+.4*hash(i,2);cry(1.35*q,17*q,S(a)*4.2,24+3*hash(i,5),C(a)*4.2,C(a)*.2,-S(a)*.2)}
     for(let i=0;i<9;i++){const a=i/9*TAU,q=.6+.5*hash(i,9);cry(.7*q,8*q,S(a)*6,17+4*hash(i,8),C(a)*6,C(a)*.42,-S(a)*.42)}
@@ -244,7 +269,9 @@ function*parts(low){
   for(const[R,w,tilt]of[[9.5,.5,[.25,.1]],[11.5,.6,[-.3,.35]],[13.8,.7,[.12,-.42]]]){
     open('ring',[0,30,0],16);out[out.length-1].spin=tilt;
     all(k=>{const n=low?64:128;
-      put(k,sweep([[R-.18,-w],[R+.18,-w],[R+.18,w],[R-.18,w],[R-.18,-w]],0,TAU,n),GOLD,43);put(k,sweep([[R+.25,-w*.8],[R+.25,w*.8]],0,TAU,n,{band:1}),GOLD,42);put(k,sweep([[R-.25,w*.8],[R-.25,-w*.8]],0,TAU,n,{band:1}),GOLD,42);
+      put(k,sweep([[R-.18,-w],[R+.18,-w],[R+.18,w],[R-.18,w],[R-.18,-w]],0,TAU,n),GOLD,43);
+      put(k,sweep([[R+.25,-w*.8],[R+.25,w*.8]],0,TAU,n,{band:1}),GOLD,42);
+      put(k,sweep([[R-.25,w*.8],[R-.25,-w*.8]],0,TAU,n,{band:1}),GOLD,42);
       for(let i=0;i<12;i++){const a=i/12*TAU;put(k,new T.OctahedronGeometry(w*.8),AQUA,46,S(a)*R,0,C(a)*R)}})
   }
   yield*flush();
@@ -262,7 +289,10 @@ function*parts(low){
       note((X,Y,Z)=>Y>8.5&&Y<9.3&&Math.abs(Math.hypot(X,Z)-35)<4.6&&within(Math.atan2(X,Z),a0,a1),...span(a0,a1,30,40));
       note((X,Y,Z)=>Y>9.3&&Y<15.15&&Math.abs(Math.hypot(X,Z)-34.9)<3&&within(Math.atan2(X,Z),a0+.05,a1-.05),...span(a0,a1,31,39));
       for(const[a,ry]of[[a0,-PI/2],[a1,PI/2]]){
-        k.at(S(a)*35,2.4,C(a)*35,a+ry,()=>{put(k,archWall(7.6,6.2,.9,3,5,lo?4:10),STONE,40);if(!lo){put(k,archWall(4,5.6,.3,2.97,4.98,10),PALE,47,0,0,.5);for(const e of[-1,1])column(k,e*2.9,0,1.1,.42,6,{})}});
+        k.at(S(a)*35,2.4,C(a)*35,a+ry,()=>{
+          put(k,archWall(7.6,6.2,.9,3,5,lo?4:10),STONE,40);
+          if(!lo){put(k,archWall(4,5.6,.3,2.97,4.98,10),PALE,47,0,0,.5);for(const e of[-1,1])column(k,e*2.9,0,1.1,.42,6,{})}
+        });
         // solid, but for the doorway
         note((X,Y,Z)=>{const u=X*C(a)-Z*S(a),r=X*S(a)+Z*C(a);return Math.abs(u)<.5&&r>31&&r<39&&Y>2.2&&Y<8.6&&!(Math.abs(r-35)<1.5&&Y<7)},...span(a-.03,a+.03,30,40))
       }
@@ -280,7 +310,11 @@ function*parts(low){
     yield*both('roofs '+q,[at[0],24,at[2]],26,k=>{
       for(const[a,h,r,i]of[[a0+.2,30+q*2,2.3,q],[a1-.2,26+((q*5)%7),2.1,q+4]])K.within(k,K.frame(S(a)*35,C(a)*35,13),()=>tower(k,0,0,h-10,r,i*3+1));
       k.at(S(mid)*35,15.2,C(mid)*35,mid,()=>{const R=3.1+.4*(q%2),n=lo?14:48;
-        for(let i=0;i<10;i++){const a=i/10*TAU;lo?put(k,new T.CylinderGeometry(.28,.3,4.4,5),PALE,47,S(a)*R,2.2,C(a)*R):column(k,S(a)*R,0,C(a)*R,.3,4.4,{ry:a});win(k,S(a+.314)*(R-1),0,C(a+.314)*(R-1),a+.314,1.25,3.4,i+q*20)}
+        for(let i=0;i<10;i++){
+          const a=i/10*TAU;
+          lo?put(k,new T.CylinderGeometry(.28,.3,4.4,5),PALE,47,S(a)*R,2.2,C(a)*R):column(k,S(a)*R,0,C(a)*R,.3,4.4,{ry:a});
+          win(k,S(a+.314)*(R-1),0,C(a+.314)*(R-1),a+.314,1.25,3.4,i+q*20)
+        }
         put(k,sweep([[R-1.05,0],[R-1.05,4.4]],0,TAU,n),STONE,40);cornice(k,R+.3,4.35,.8,0,TAU,n);
         const D=[],m=lo?5:10;for(let i=0;i<=m;i++){const a=i/m*PI/2;D.push([C(a)*(R+.4),4.9+S(a)*3.6])}
         const g=sweep(D,0,TAU,n,{round:1}),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setX(i,(i>>1)%(n+1)/n*14);put(k,g,GOLD,43);
@@ -313,7 +347,13 @@ function*parts(low){
       light(k,[...Array(15)].map((_,i)=>[0,y(i/14)+.09,z0+L*i/14]),.1);
       const on=(X,Z)=>{const u=X*C(q*PI/2)-Z*S(q*PI/2),v=X*S(q*PI/2)+Z*C(q*PI/2);return Math.abs(u)<w/2&&v>z0&&v<z1?y((v-z0)/L):null};stand(on);
       note((u,Y,v)=>{if(v<z0||v>z1||Math.abs(u)>w/2+.2)return false;const b=y((v-z0)/L);return Math.abs(Math.abs(u)-w/2)<.25&&Y<b+1.4&&Y>b-.6||Y<b-.3&&Y>b-.8},-3,3,z0,z1);
-      for(const e of[-1,1])for(const z of[z0+.6,z1-.6]){box(k,1,3,1,e*3.3,3.2,z,PALE);k.sp(.42,e*3.3,5.1,z,WARM,1,1,1.3,1,lo?6:12);const p=F.to(e*3.3,z);lampAt(p[0],5.3,p[1],WARM,13,.85);K.block(e*3.3,z,1,1,1,4.8)}
+      for(const e of[-1,1])for(const z of[z0+.6,z1-.6]){
+        box(k,1,3,1,e*3.3,3.2,z,PALE);
+        k.sp(.42,e*3.3,5.1,z,WARM,1,1,1.3,1,lo?6:12);
+        const p=F.to(e*3.3,z);
+        lampAt(p[0],5.3,p[1],WARM,13,.85);
+        K.block(e*3.3,z,1,1,1,4.8)
+      }
     }})
   });
   yield*flush();
@@ -380,7 +420,9 @@ function*parts(low){
     k.at(0,0,U.z,0,()=>{
       great(k,U.r,18,H,n);
       k.at(0,U.y,0,0,()=>{
-        const g=sweep([[U.r-1,0],[U.r+U.out,0],[U.r+U.out,-1.2],[U.r+U.out-1,-1.8],[U.r+U.out-4,-3.6],[U.r+3.5,-6],[U.r-.5,-9]].reverse(),-1.25,1.25,lo?16:40,{ends:1});put(k,g,PALE,47);put(k,ringTop(U.r-.5,U.r+U.out,.02,lo?16:40,-1.25,1.25),PALE,44);
+        const g=sweep([[U.r-1,0],[U.r+U.out,0],[U.r+U.out,-1.2],[U.r+U.out-1,-1.8],[U.r+U.out-4,-3.6],[U.r+3.5,-6],[U.r-.5,-9]].reverse(),-1.25,1.25,lo?16:40,{ends:1});
+        put(k,g,PALE,47);
+        put(k,ringTop(U.r-.5,U.r+U.out,.02,lo?16:40,-1.25,1.25),PALE,44);
         railing(k,U.r+U.out-.5,0,-1.25,1.25,null,1);
         // the two ends: the stair starts at one, and the other is closed
         endRail(k,1.23,U.r+5,U.r+U.out-.6);endRail(k,-1.23,U.r+.1,U.r+U.out-.6);
@@ -397,7 +439,12 @@ function*parts(low){
     lampAt(0,U.y+6,z1+4,'#6ff0e4',14,.8);for(const s of[-1,1])lampAt(s*8.2,U.y+3.4,z1+3.6,EMBER,15,1.2);
     const onB=(X,Z)=>{const r=Math.hypot(X,Z-U.z);return r>U.r&&r<U.r+U.out&&Math.abs(Math.atan2(X,Z-U.z))<1.25};
     stand((X,Z)=>onB(X,Z)?U.y:null);
-    note((X,Y,Z)=>{const r=Math.hypot(X,Z-U.z);if(r<U.r&&Y>18)return !(Math.abs(X)<3.4&&Z>z1-1.6&&Y>U.y-.2&&Y<U.y+9);if(!onB(X,Z))return false;return Y<U.y-.3&&Y>U.y-3||r>U.r+U.out-.8&&Y>U.y-.3&&Y<U.y+1.5||Y>U.y-.3&&Y<U.y+1.5&&Math.abs(Math.abs(Math.atan2(X,Z-U.z))-1.25)*r<.4&&(X<0||r>U.r+5)},-24,24,U.z-10,U.z+23);
+    note((X,Y,Z)=>{
+      const r=Math.hypot(X,Z-U.z);
+      if(r<U.r&&Y>18)return !(Math.abs(X)<3.4&&Z>z1-1.6&&Y>U.y-.2&&Y<U.y+9);
+      if(!onB(X,Z))return false;
+      return Y<U.y-.3&&Y>U.y-3||r>U.r+U.out-.8&&Y>U.y-.3&&Y<U.y+1.5||Y>U.y-.3&&Y<U.y+1.5&&Math.abs(Math.abs(Math.atan2(X,Z-U.z))-1.25)*r<.4&&(X<0||r>U.r+5)
+    },-24,24,U.z-10,U.z+23);
     helix(k,0,U.z,U.r+.2,U.r+4.6,1.25,TAU-.16,U.y,28.6,null);
     // where it sets you down
     k.at(0,28.4,U.z,0,()=>put(k,sweep([[U.r,.25],[U.r+4.7,.25],[U.r+4.7,-1]].reverse(),-.17,.55,8,{ends:1}),PALE,44));
@@ -408,7 +455,14 @@ function*parts(low){
   // falling water, from the top walk to the terrace, and from the terrace into the outer canal
   open('falls',[0,14,0],70);
   all(k=>{for(let i=0;i<4;i++)k.at(0,0,0,(i+.5)*PI/2+.36,()=>{
-    const fall=(z0,y0,z1,y1,w)=>{const n=12,p=[],nn=[],u=[],ix=[];for(let j=0;j<=n;j++){const t=j/n,z=mix(z0,z1,Math.sqrt(t)),y=mix(y0,y1,t);for(let e=0;e<=6;e++){p.push((e/6-.5)*w*(1+.15*t),y,z-.25*C((e/6-.5)*PI));nn.push((e/6-.5)*.5,0,-1);u.push(e/6*w,t*(y0-y1));if(j&&e){const v=j*7+e;ix.push(v,v-1,v-7,v-7,v-1,v-8)}}}put(k,geom(p,nn,u,ix),'#c8fff8',68)};
+    const fall=(z0,y0,z1,y1,w)=>{
+      const n=12,p=[],nn=[],u=[],ix=[];
+      for(let j=0;j<=n;j++){
+        const t=j/n,z=mix(z0,z1,Math.sqrt(t)),y=mix(y0,y1,t);
+        for(let e=0;e<=6;e++){p.push((e/6-.5)*w*(1+.15*t),y,z-.25*C((e/6-.5)*PI));nn.push((e/6-.5)*.5,0,-1);u.push(e/6*w,t*(y0-y1));if(j&&e){const v=j*7+e;ix.push(v,v-1,v-7,v-7,v-1,v-8)}}
+      }
+      put(k,geom(p,nn,u,ix),'#c8fff8',68)
+    };
     fall(66.8,28.6,65,15.8,4.4);box(k,6,1,4.6,0,15.8,64,PALE);fall(60.4,16,53.4,0,4.6);k.sp(1,0,0,53,'#dffffa',0,3,.35,1.4,14)
   })});
   // the harbor: ships at the quay of the outer canal, afloat
@@ -431,7 +485,11 @@ function great(k,r,y0,y1,n){
   for(const t of[.2,.42,.64,.86])put(k,sweep([[r*.9,y0+h*t-1],[r*1.04,y0+h*t-.8],[r*1.04,y0+h*t+.8],[r*.86,y0+h*t+1]],0,TAU,n,{band:1}),GOLD,42);
   put(k,sweep([[r*.84,y1-r*2.6],[r*.95,y1-r*2.2],[r*1.25,y1-r*1.2],[r*2,y1-r*.3],[r*2.3,y1+4]],0,TAU,n,{round:1}),GOLD,43)
 }
-const span=(a0,a1,r0,r1)=>{const X=[],Z=[];for(let i=0;i<=8;i++)for(const r of[r0,r1]){const a=mix(a0,a1,i/8);X.push(S(a)*r);Z.push(C(a)*r)}return[Math.min(...X)-.5,Math.max(...X)+.5,Math.min(...Z)-.5,Math.max(...Z)+.5]};
+const span=(a0,a1,r0,r1)=>{
+  const X=[],Z=[];
+  for(let i=0;i<=8;i++)for(const r of[r0,r1]){const a=mix(a0,a1,i/8);X.push(S(a)*r);Z.push(C(a)*r)}
+  return[Math.min(...X)-.5,Math.max(...X)+.5,Math.min(...Z)-.5,Math.max(...Z)+.5]
+};
 
 const floor=(x,z,y)=>{let b=null;for(const f of floors){const v=f(x,z);if(v!=null&&v<=y&&(b==null||v>b))b=v}return b};
 const wet=(x,z)=>{const r=Math.hypot(x,z);return r>16.6&&r<28||r>42&&r<54.5};

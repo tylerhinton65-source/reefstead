@@ -150,7 +150,10 @@ function throneRoom(k){
   lamp(0,6,-10.6,0,17,EMBER,3.2); // so the throne shines
   // what came down from the dome
   rubble(k,3.4,6.4,small?4:9,1.9,.8);// a thick piece of its shell, gold outside and blue inside, lying on its back
-  tilt(k,[-4.4,.55,5.6],[-1.42,.5,.1],1,()=>{const b=k.cur.m.length/3;put(k,sweep([[10.65,0],[11,0],[10.86,1.2],[10.6,2.4],[10.2,3.5],[9.7,4.6],[9.37,4.5],[9.86,3.4],[10.25,2.3],[10.5,1.15],[10.65,0]],0,.36,small?4:8,{ends:true}),GOLD,43,0,0,-10.5)});
+  tilt(k,[-4.4,.55,5.6],[-1.42,.5,.1],1,()=>{
+    const b=k.cur.m.length/3;
+    put(k,sweep([[10.65,0],[11,0],[10.86,1.2],[10.6,2.4],[10.2,3.5],[9.7,4.6],[9.37,4.5],[9.86,3.4],[10.25,2.3],[10.5,1.15],[10.65,0]],0,.36,small?4:8,{ends:true}),GOLD,43,0,0,-10.5)
+  });
   block(-4.4,5.6,3.6,4.2,0,.9,.5);
   // it hangs from two golden bars across the drum
   for(const a of[PI/12,PI*7/12])k.st([x+S(a)*11.2,ROOF+7,z+C(a)*11.2],[x-S(a)*11.2,ROOF+7,z-C(a)*11.2],.13,GOLD,small?5:8);
@@ -162,7 +165,10 @@ function strongroom(k){
   for(let i=0;i<6;i++)if(i<2||i>4)k.st([6.55+i*.36,0,-14],[6.55+i*.36+(i==1?-.3:0),3.6,-14+(i==1?.3:0)],.05,GOLD,5);
   for(const[x,z,r]of[[-9.6,-22,.6],[-6.4,-22.6,.1],[-3.2,-22.2,-.2],[9.8,-22,-.7],[10.2,-19,-1.3]])chest(k,x,0,z,r);
   // heaps of coins
-  for(const[x,z,r,h]of[[-7.5,-18.6,3.2,1.7],[1.8,-21.4,2.8,1.3],[5.6,-20.6,1.9,.9]]){put(k,sweep([[r,0],[r*.7,h*.45],[r*.3,h*.9],[0,h]],0,TAU,small?12:24,{round:1}),'#ffffff',51,x,0,z);post(x,z,r*.6,0,h*.7)}
+  for(const[x,z,r,h]of[[-7.5,-18.6,3.2,1.7],[1.8,-21.4,2.8,1.3],[5.6,-20.6,1.9,.9]]){
+    put(k,sweep([[r,0],[r*.7,h*.45],[r*.3,h*.9],[0,h]],0,TAU,small?12:24,{round:1}),'#ffffff',51,x,0,z);
+    post(x,z,r*.6,0,h*.7)
+  }
   turn(k,[[.3,0],[.12,.2],[.1,.9],[.5,1.2],[.62,1.8],[.5,2.1],[.4,2],[0,1.6]],1.8,1.1,-21.4);k.sp(.3,-7.5,1.8,-18.6,AQUA,.6,1,1.2,1,8);
   for(let i=0;i<4;i++)turn(k,[[.24,0],[.08,.16],[.08,.4],[.3,.6],[.34,1],[.28,.95],[0,.6]],-1.6+i*.8,1.72,-14.95);box(k,3.6,1.7,.8,-.4,.85,-14.95,STONE);block(-.4,-14.95,3.6,.8,0,1.7);
   // a stand waits, empty, under a ring of light: something was kept here
@@ -187,11 +193,30 @@ function banquet(k){
 function kitchen(k){
   trim(k,-W,-D,-19,0,8.4,1.5,'#b98a4a');
   // two ovens with golden mouths, a long bench, and pans that still hang
-  for(const x of[-24.7,-21]){k.at(x,0,-21.8,0,()=>{put(k,sweep([[1.7,0],[1.7,1.2],[1.5,2.2],[.9,2.9],[.5,3.1],[.5,8]],0,TAU,small?12:24,{round:1}),tone('#b98a6a',x),47);put(k,archWall(1.7,1.65,1.1,1,1.15,small?6:12),PALE,47,0,.6,1.5);blk(k,2,.2,1.35,0,2.32,1.5,PALE,0,0,0,.05,47);blk(k,2,.2,1.5,0,.55,1.55,PALE,0,0,0,.05,47);
-    put(k,new T.PlaneGeometry(1,1.2),'#c9571c',46,0,1.2,1.66,0,0,0,.15);for(let i=0;i<5;i++)shard(k,-.32+i*.16,.78,1.82,.07,.26+.12*(i%2),.2*(i%2),.3*(i-2)*.3,EMBER)});post(x,-21.8,1.75,0,3);post(x,-21.8,.55,3,8);block(x,-20.2,2,1.5,0,2.4);lamp(x,2,-17.6,2.4,8,EMBER,.9)}
+  for(const x of[-24.7,-21]){k.at(x,0,-21.8,0,()=>{put(k,sweep([[1.7,0],[1.7,1.2],[1.5,2.2],[.9,2.9],[.5,3.1],[.5,8]],0,TAU,small?12:24,{round:1}),tone('#b98a6a',x),47);
+  put(k,archWall(1.7,1.65,1.1,1,1.15,small?6:12),PALE,47,0,.6,1.5);
+  blk(k,2,.2,1.35,0,2.32,1.5,PALE,0,0,0,.05,47);
+  blk(k,2,.2,1.5,0,.55,1.55,PALE,0,0,0,.05,47);
+    put(k,new T.PlaneGeometry(1,1.2),'#c9571c',46,0,1.2,1.66,0,0,0,.15);for(let i=0;i<5;i++)shard(k,-.32+i*.16,.78,1.82,.07,.26+.12*(i%2),.2*(i%2),.3*(i-2)*.3,EMBER)});
+    post(x,-21.8,1.75,0,3);
+    post(x,-21.8,.55,3,8);
+    block(x,-20.2,2,1.5,0,2.4);
+    lamp(x,2,-17.6,2.4,8,EMBER,.9)}
   table(k,-25.5,0,-11,2.2,8,1);
-  for(let i=0;i<6;i++){const z=-14+i*1.15;i%3==0?turn(k,[[.3,0],[.42,.2],[.38,.26],[0,.1]],-25.4,1,z,'#b98a6a',47):i%3==1?plate(k,-25.8,1,z):k.at(-25.5,1.05,z,i,()=>{box(k,.7,.06,.4,0,0,0,WOOD,.01);k.sp(.16,-.1,.12,0,'#c9a27a',0,1.6,.7,.8,7)})}
-  k.st([-29.6,5.2,-14.5],[-29.6,5.2,-7],.06,GOLD,5);for(const z of[-14.4,-7.1])k.st([-29.6,5.2,z],[-29.6,8.5,z],.04,GOLD,5);for(let i=0;i<7;i++){const z=-14+i*1.05,s=.32+.12*hash(i,3);k.st([-29.6,5.2,z],[-29.6,4.44-s,z],.02,GOLD,4);k.at(-29.6,4.5-s,z,0,()=>put(k,sweep([[0,-.1],[s,0],[s,.24],[s*.9,.24],[s*.9,.04],[0,-.04]],0,TAU,10),GOLD,43))}
+  for(let i=0;i<6;i++){
+    const z=-14+i*1.15;
+    i%3==0?turn(k,[[.3,0],[.42,.2],[.38,.26],[0,.1]],-25.4,1,z,'#b98a6a',47):i%3==1?plate(k,-25.8,1,z):k.at(-25.5,1.05,z,i,()=>{
+      box(k,.7,.06,.4,0,0,0,WOOD,.01);
+      k.sp(.16,-.1,.12,0,'#c9a27a',0,1.6,.7,.8,7)
+    })
+  }
+  k.st([-29.6,5.2,-14.5],[-29.6,5.2,-7],.06,GOLD,5);
+  for(const z of[-14.4,-7.1])k.st([-29.6,5.2,z],[-29.6,8.5,z],.04,GOLD,5);
+  for(let i=0;i<7;i++){
+    const z=-14+i*1.05,s=.32+.12*hash(i,3);
+    k.st([-29.6,5.2,z],[-29.6,4.44-s,z],.02,GOLD,4);
+    k.at(-29.6,4.5-s,z,0,()=>put(k,sweep([[0,-.1],[s,0],[s,.24],[s*.9,.24],[s*.9,.04],[0,-.04]],0,TAU,10),GOLD,43))
+  }
   for(let i=0;i<9;i++)jar(k,-30.9+(i%3)*.95,0,-2.6-Math.floor(i/3)*1.1,.6+hash(i,4)*.4,i+20,i==7);
   cupboard(k,-31.4,0,-11.75,PI/2,2.5,3);
   for(let j=0;j<2;j++){box(k,.6,.14,6,-19.68,2.2+j*1.3,-11,WOOD);for(let i=0;i<6;i++)jar(k,-19.8,2.27+j*1.3,-13.4+i*.95,.34+.1*hash(i,j),i+j*7)}
@@ -211,7 +236,12 @@ function baths(k){
   for(let i=0;i<4;i++){const a=i/4*TAU;turn(k,[[.5,0],[.7,.4],[.5,.9],[.2,1],[0,.9]],x+S(a)*5,.5,z+C(a)*5,PALE,47);shard(k,x+S(a)*5,1.8,z+C(a)*5,.16,.8);}
   lamp(x,2.4,z,9,20,AQUA,3.4);
   // stone couches, towels and oil jars
-  for(const[a,b,r]of[[30.6,1.5,-PI/2],[30.4,16.6,-PI/2],[14,21.8,PI*.75]])k.at(a,0,b,r,()=>{box(k,3,.5,1.2,0,.45,0,PALE,.12);box(k,.8,.4,1.2,-1.2,.85,0,PALE,.12);box(k,1.7,.1,1,.3,.74,0,TEAL,.03);for(const s of[-1,1])box(k,.3,.3,.9,s*1.1,.12,0,GOLD,.04,43)});
+  for(const[a,b,r]of[[30.6,1.5,-PI/2],[30.4,16.6,-PI/2],[14,21.8,PI*.75]])k.at(a,0,b,r,()=>{
+    box(k,3,.5,1.2,0,.45,0,PALE,.12);
+    box(k,.8,.4,1.2,-1.2,.85,0,PALE,.12);
+    box(k,1.7,.1,1,.3,.74,0,TEAL,.03);
+    for(const s of[-1,1])box(k,.3,.3,.9,s*1.1,.12,0,GOLD,.04,43)
+  });
   for(let i=0;i<6;i++)jar(k,13.2+(i%2)*.7,0,-.4-i*.95,.5+.3*hash(i,5),i+31);
   for(let j=0;j<3;j++)for(let i=0;i<3;i++)k.at(29-i*.5,.2+j*.3,-6.6,0,()=>k.add(new T.CylinderGeometry(.16,.16,.9,8),['#efe8d6',TEAL,WINE][(i+j)%3],0,k.m(0,0,0,PI/2),47));
   k.at(12.45,4.8,12,PI/2,()=>mural(k,2,1));for(const q of[7.5,17.5])sconce(k,31.6,4.6,q,-PI/2,AQUA,11);
@@ -222,8 +252,16 @@ function garden(k){
   const x=25.5,z=-16;
   put(k,sweep([[4.4,0],[4.4,.8],[3.8,.8],[3.7,.5],[0,.6]],0,TAU,small?20:40),PALE,47,x,0,z);post(x,z,4.3,-.5,.6);
   k.add(new T.TorusGeometry(4.1,.12,5,small?20:40),GOLD,0,k.m(x,.84,z,PI/2),43);
-  for(let i=0;i<(small?5:9);i++){const a=i*2.4,r=1.1+(i%3)*.9;grow(['gkelp','stag','fanc','kelp','anem'][i%5],x+S(a)*r,.5,z+C(a)*r,i%5==0?.75:1.3+hash(i,2),['#8c9e3d','#ff8a5c','#b98cff','#7f9a3c','#ff7fa6'][i%5])}
-  for(const[a,b]of[[-1,-1],[1,-1],[1,1],[-1,.25]]){const X=x+a*4.9,Z=z+b*6;turn(k,[[.7,0],[.9,.5],[.8,1],[.6,1],[0,.8]],X,0,Z,'#b98a6a',47,16);post(X,Z,.8,0,1);grow(a*b>0?'fern':'frill',X,.8,Z,2,a*b>0?'#7fa84a':'#ffc04d')}
+  for(let i=0;i<(small?5:9);i++){
+    const a=i*2.4,r=1.1+(i%3)*.9;
+    grow(['gkelp','stag','fanc','kelp','anem'][i%5],x+S(a)*r,.5,z+C(a)*r,i%5==0?.75:1.3+hash(i,2),['#8c9e3d','#ff8a5c','#b98cff','#7f9a3c','#ff7fa6'][i%5])
+  }
+  for(const[a,b]of[[-1,-1],[1,-1],[1,1],[-1,.25]]){
+    const X=x+a*4.9,Z=z+b*6;
+    turn(k,[[.7,0],[.9,.5],[.8,1],[.6,1],[0,.8]],X,0,Z,'#b98a6a',47,16);
+    post(X,Z,.8,0,1);
+    grow(a*b>0?'fern':'frill',X,.8,Z,2,a*b>0?'#7fa84a':'#ffc04d')
+  }
   // vines hang down from the edge of the roof, between the windows
   for(const[i,z0]of[-9.2,-14.2,-14.9,-19.9].entries())grow('vine',31.25,ROOF-.05,z0,1.3+hash(i,6)*1.1,i%2?'#7fa84a':'#93ad52',0,-PI/2);
   for(const[i,x0]of[20.2,23.8,24.5,28].entries())grow('vine',x0,ROOF-.05,-23.25,1.3+hash(i,9)*1.1,i%2?'#93ad52':'#7fa84a',0,0);
@@ -259,11 +297,18 @@ function kingsRoom(k){
   trim(k,-W,4,-12,D,ROOF-.6,.95,NAVY);
   const y=UP;carpet(k,-23,y,13,11,9,WINE);
   bed(k,-28.4,y,13.6,PI/2,3.4,4.4,NAVY);
-  for(const z of[10.6,16.6]){box(k,.9,.8,.9,-30.8,y+.4,z,WOOD);turn(k,[[.14,0],[.05,.1],[.05,.4],[.16,.5],[0,.5]],-30.8,y+.8,z);shard(k,-30.8,y+1.55,z,.1,.45,0,0,EMBER)}lamp(-30,y+2,13.6,5,13,EMBER,2.4);
+  for(const z of[10.6,16.6]){box(k,.9,.8,.9,-30.8,y+.4,z,WOOD);turn(k,[[.14,0],[.05,.1],[.05,.4],[.16,.5],[0,.5]],-30.8,y+.8,z);shard(k,-30.8,y+1.55,z,.1,.45,0,0,EMBER)}
+  lamp(-30,y+2,13.6,5,13,EMBER,2.4);
   cupboard(k,-20,y,4.45,0,3.4,3.6);disc(k,-13-.05+.6,y+3.2,10.4,-PI/2,1.2);
   table(k,-17.4,y,18.4,2.6,1.3,.95,WOOD);chair(k,-17.4,y,16.8,0,1.1);plate(k,-17,y+.95,18.4);cup(k,-18.2,y+.95,18.2);box(k,.7,.03,.5,-17.6,y+.97,18.5,'#e6d9b0',.01);
   // his armour still stands by the bed: a helmet, a trident and a shield
-  k.at(-29.6,y,6,.8,()=>{turn(k,[[.5,0],[.4,.15],[.1,.2],[.08,1],[.4,1.2],[.46,1.8],[.3,2.05],[0,2.1]],0,0,0,'#b08a4a',43);turn(k,[[.24,2.1],[.3,2.35],[.22,2.65],[0,2.75]],0,0,0);k.st([.9,0,0],[.9,3.4,0],.05,GOLD,6);for(const q of[-.24,0,.24])k.st([.9+q,3.1,0],[.9+q,3.9-(q?.15:0),0],.04,GOLD,5);k.st([.64,3.1,0],[1.16,3.1,0],.045,GOLD,5)});
+  k.at(-29.6,y,6,.8,()=>{
+    turn(k,[[.5,0],[.4,.15],[.1,.2],[.08,1],[.4,1.2],[.46,1.8],[.3,2.05],[0,2.1]],0,0,0,'#b08a4a',43);
+    turn(k,[[.24,2.1],[.3,2.35],[.22,2.65],[0,2.75]],0,0,0);
+    k.st([.9,0,0],[.9,3.4,0],.05,GOLD,6);
+    for(const q of[-.24,0,.24])k.st([.9+q,3.1,0],[.9+q,3.9-(q?.15:0),0],.04,GOLD,5);
+    k.st([.64,3.1,0],[1.16,3.1,0],.045,GOLD,5)
+  });
   chest(k,-24.4,y,21.8,PI);chandelier(k,-22,ROOF-.6,13,1.6,1.4);k.at(-31.5,y+3.9,11.5,PI/2,()=>mural(k,.85,0))
 }
 function dressing(k){
@@ -288,12 +333,19 @@ function childrensRoom(k){
   const y=UP;carpet(k,-25.5,y,-17,7,8,'#c9a23c');
   bed(k,-30,y,-13.4,PI/2,1.7,2.8,'#c8643c',false);bed(k,-29.4,y,-18.4,PI/2,1.7,2.8,TEAL,false);
   // a dolphin to rock on, toy boats, blocks and a ball
-  K.leap(k,-24.6,y+1,-15.2,.5,.5,y+.2,GOLD);k.at(-24.6,y,-15.2,.5,()=>{for(const s of[-1,1])k.add(new T.TorusGeometry(1.1,.06,5,14,1.4),WOOD,0,k.m(0,1.15,s*.3,0,0,-PI/2-.7),47);for(const s of[-1,1])for(const q of[-1,1])k.st([q*.53,.19,s*.3],[q*.18,1.02,0],.045,WOOD,5)});
+  K.leap(k,-24.6,y+1,-15.2,.5,.5,y+.2,GOLD);
+  k.at(-24.6,y,-15.2,.5,()=>{
+    for(const s of[-1,1])k.add(new T.TorusGeometry(1.1,.06,5,14,1.4),WOOD,0,k.m(0,1.15,s*.3,0,0,-PI/2-.7),47);
+    for(const s of[-1,1])for(const q of[-1,1])k.st([q*.53,.19,s*.3],[q*.18,1.02,0],.045,WOOD,5)
+  });
   const boat=(x,Y,z,r,c)=>k.at(x,Y,z,r,()=>{k.sp(.3,0,.12,0,WOOD,0,1.5,.55,.65,8);k.st([0,.1,0],[0,.75,0],.02,GOLD,4);put(k,new T.ConeGeometry(.3,.5,3),c,47,.02,.48,0,0,0,0)});
   boat(-26.6,y+.05,-18.4,.4,WINE);boat(-27.6,y+.05,-17.2,2,'#e6d9b0');boat(-22.6,y+.77,-23.2,.2,TEAL);boat(-24,y+.77,-23.2,-.3,'#c9a23c');
   for(let i=0;i<9;i++)box(k,.42,.42,.42,-22.4+(i%3)*.5+(i>5?.2:0),y+.21+(i>5?.42:0),-19.4+(i%2)*.55,[WINE,TEAL,'#c9a23c','#e6d9b0'][i%4],.05,47,hash(i,3));
   k.sp(.36,-25.2,y+.36,-20.6,'#c8643c',0,1,1,1,14);box(k,4,.14,.7,-23.4,y+.72,-23.2,WOOD);
-  for(let i=0;i<3;i++)k.at(-19.5,y+4.2,-18.6+i*2.6,-PI/2,()=>{k.sp(.5,0,0,.05,['#ff8a5c','#5fd0e6','#ffc04d'][i],0,1.5,.8,.12,10);put(k,new T.ConeGeometry(.34,.5,3),['#ff8a5c','#5fd0e6','#ffc04d'][i],47,-.85,0,.05,0,0,-PI/2)});
+  for(let i=0;i<3;i++)k.at(-19.5,y+4.2,-18.6+i*2.6,-PI/2,()=>{
+    k.sp(.5,0,0,.05,['#ff8a5c','#5fd0e6','#ffc04d'][i],0,1.5,.8,.12,10);
+    put(k,new T.ConeGeometry(.34,.5,3),['#ff8a5c','#5fd0e6','#ffc04d'][i],47,-.85,0,.05,0,0,-PI/2)
+  });
   // stars hang from the ceiling
   for(let i=0;i<9;i++){const x=-29+hash(i,1)*8,z=-22+hash(i,2)*10,d=.7+hash(i,3)*1.3;k.st([x,ROOF-.6,z],[x,ROOF-.6-d,z],.012,GOLD,3);k.sp(.12,x,ROOF-.7-d,z,'#ffd27a',.6,1,1,1,6)}
   lamp(-25.5,y+4.6,-17,4,14,EMBER,2.6)
@@ -327,9 +379,19 @@ function musicRoom(k){
   };
   harp(20.6,11,.5,1.25);harp(26.4,10.6,-.6,1);
   // a water organ: golden pipes that never rust
-  k.at(23,y,22.6,PI,()=>{box(k,8,1.3,1.4,0,.65,0,WOOD,.08);for(let i=0;i<17;i++){const h=1.8+2.6*Math.pow(Math.abs(i-8)/8,1.1);turn(k,[[.16,0],[.2,.12],[.2,h-.2],[.24,h],[.15,h],[.15,h-.4]],-3.6+i*.45,1.3,-.1,i%2?GOLD:'#c08a3a',43,8)}for(let i=0;i<22;i++)box(k,.14,.05,.5,-1.6+i*.155,1.2,.85,i%3==1?NAVY:'#efe8d6',.01);box(k,3.7,.14,.7,0,1.1,.85,PALE)});block(23,22.4,8,1.6,y,y+3);stool(k,23,y,20.6);
+  k.at(23,y,22.6,PI,()=>{
+    box(k,8,1.3,1.4,0,.65,0,WOOD,.08);
+    for(let i=0;i<17;i++){const h=1.8+2.6*Math.pow(Math.abs(i-8)/8,1.1);turn(k,[[.16,0],[.2,.12],[.2,h-.2],[.24,h],[.15,h],[.15,h-.4]],-3.6+i*.45,1.3,-.1,i%2?GOLD:'#c08a3a',43,8)}
+    for(let i=0;i<22;i++)box(k,.14,.05,.5,-1.6+i*.155,1.2,.85,i%3==1?NAVY:'#efe8d6',.01);
+    box(k,3.7,.14,.7,0,1.1,.85,PALE)
+  });
+  block(23,22.4,8,1.6,y,y+3);
+  stool(k,23,y,20.6);
   // drums, a lyre on the wall and seats to listen from
-  for(const[x,z,s]of[[29.6,19.6,1],[30.4,17.8,.7]]){turn(k,[[.7*s,0],[.85*s,.5*s],[.7*s,1.1*s],[0,1.1*s]],x,y,z,WINE,47,16);k.add(new T.TorusGeometry(.72*s,.06,5,16),GOLD,0,k.m(x,y+1.08*s,z,PI/2),43)}
+  for(const[x,z,s]of[[29.6,19.6,1],[30.4,17.8,.7]]){
+    turn(k,[[.7*s,0],[.85*s,.5*s],[.7*s,1.1*s],[0,1.1*s]],x,y,z,WINE,47,16);
+    k.add(new T.TorusGeometry(.72*s,.06,5,16),GOLD,0,k.m(x,y+1.08*s,z,PI/2),43)
+  }
   for(let i=0;i<4;i++)bench(k,18.4+(i%2)*6,y,16.6-(i>1?2:0),3.4);
   k.at(12.45,y+3.5,12,PI/2,()=>{
     // a lyre: a round sound box, two arms that curve up from it, a bar across, and the strings
@@ -350,7 +412,10 @@ function trophies(k){
     if(i==1){k.add(new T.TorusGeometry(.5,.2,8,20,5),'#d9c39a',0,k.m(x,y+1.96,-6.4,.3),47);k.add(new T.ConeGeometry(.24,1,10),'#d9c39a',0,k.m(x+.62,y+2.16,-6.4,0,0,-.4),47)}
     if(i==2)for(let j=0;j<6;j++)shard(k,x+S(j*1.05)*.2,y+1.68+.1*(j%3),-6.4+C(j*1.05)*.2,.13,.9,C(j)*.4,-S(j)*.4,['#c58bff','#7dfbe8'][j%2])}
   // a great jaw on the wall, and spears
-  k.at(29.1,y+3.2,3.56,PI,()=>{k.add(new T.TorusGeometry(1.3,.16,6,24,PI*1.5),PALE,0,k.m(0,0,.2,0,0,-PI*.25),47);for(let i=0;i<13;i++){const a=-PI*.2+i/12*PI*1.4;put(k,new T.ConeGeometry(.09,.36,5),'#fff8e6',47,C(a)*1.08,S(a)*1.08,.2,0,0,a+PI/2)}});
+  k.at(29.1,y+3.2,3.56,PI,()=>{
+    k.add(new T.TorusGeometry(1.3,.16,6,24,PI*1.5),PALE,0,k.m(0,0,.2,0,0,-PI*.25),47);
+    for(let i=0;i<13;i++){const a=-PI*.2+i/12*PI*1.4;put(k,new T.ConeGeometry(.09,.36,5),'#fff8e6',47,C(a)*1.08,S(a)*1.08,.2,0,0,a+PI/2)}
+  });
   for(let i=0;i<5;i++)k.st([20+i*.4,y,3.4],[20.3+i*.4,y+3.6,3.5],.04,i%2?GOLD:WOOD,5);
   lantern(k,25.5,ROOF-.6,-2,1.6,EMBER,13)
 }
@@ -360,9 +425,17 @@ function cellar(k){
   // under the west side: rows of great jars. The east side is the boathouse
   const y=LOW;wall(k,[4,-D-.4],[4,D+.4],y,6.8,[[14,3,5]]);wall(k,[-20,-D-.4],[-20,D+.4],y,6.8,[[20,3,5],[40,3,5]]);wall(k,[-20,6],[4,6],y,6.8,[[12,3.4,5]]);
   for(const x of[-14,-8,-2])for(const z of[-20,-1.6])if(x>-14||z>-9)pillar(k,x,y,z,.7,6.8);
-  for(let j=0;j<3;j++)for(let i=0;i<8;i++){const x=-1.6-i*.0-j*4.2,z=-19+i*1.9;if(hash(i,j)<.12||x<-12&&z>-13)continue;turn(k,[[.2,0],[.55,.7],[.62,1.3],[.3,1.9],[.2,2.1],[.3,2.25],[.18,2.25]],x,y,z,tone(['#c08a62','#a86a4a','#7fb3ad'][(i+j)%3],i,.15),47,12);if(i%2)post(x,z,.6,y,y+2)}
+  for(let j=0;j<3;j++)for(let i=0;i<8;i++){
+    const x=-1.6-i*.0-j*4.2,z=-19+i*1.9;
+    if(hash(i,j)<.12||x<-12&&z>-13)continue;
+    turn(k,[[.2,0],[.55,.7],[.62,1.3],[.3,1.9],[.2,2.1],[.3,2.25],[.18,2.25]],x,y,z,tone(['#c08a62','#a86a4a','#7fb3ad'][(i+j)%3],i,.15),47,12);
+    if(i%2)post(x,z,.6,y,y+2)
+  }
   // casks on their sides along the wall
-  for(let i=0;i<5;i++)k.at(i<3?-21.4-i*1.8:-22.3-(i-3)*1.8,y+(i<3?.9:2.45),-22.6,0,()=>{put(k,sweep([[.6,-1],[.85,-.4],[.88,0],[.85,.4],[.6,1],[0,1]],0,TAU,small?10:16,{round:1}),WOOD,47,0,0,0,PI/2);for(const q of[-.6,.6])k.add(new T.TorusGeometry(.8,.05,5,16),GOLD,0,k.m(0,0,q),43)});
+  for(let i=0;i<5;i++)k.at(i<3?-21.4-i*1.8:-22.3-(i-3)*1.8,y+(i<3?.9:2.45),-22.6,0,()=>{
+    put(k,sweep([[.6,-1],[.85,-.4],[.88,0],[.85,.4],[.6,1],[0,1]],0,TAU,small?10:16,{round:1}),WOOD,47,0,0,0,PI/2);
+    for(const q of[-.6,.6])k.add(new T.TorusGeometry(.8,.05,5,16),GOLD,0,k.m(0,0,q),43)
+  });
   block(-23.2,-22.6,5.4,2,y,y+3.3);
   // an old storeroom, a bed of crystals that broke through the floor
   for(let i=0;i<10;i++){const a=i*2.4,r=.4+.32*i;shard(k,-26+S(a)*r,y+.7,14+C(a)*r,.26+.12*(i%3),1.7+hash(i,3)*1.9,C(a)*.3,-S(a)*.3,'#b98cff')}lamp(-26,y+2.4,14,9,17,'#b98cff',3.6);
@@ -388,7 +461,11 @@ function boathouse(k){
   block(x,z,9.6,3.4,y+1,y+4.8);
   // rails that run out through the gate, a crane, ropes and spare oars
   for(const s of[-1,1])box(k,16,.2,.24,x+5,y+.1,z+s*1.1,GOLD,.03,43);
-  k.st([10,y,3],[10,y+5.6,3],.2,WOOD,7);k.st([10,y+5.4,3],[17,y+5.9,8],.16,WOOD,6);k.st([17,y+5.9,8],[17,y+4.4,8],.04,GOLD,4);k.add(new T.TorusGeometry(.25,.07,5,12,4.4),GOLD,0,k.m(17,y+4.1,8),43);post(10,3,.3,y,y+5.6);
+  k.st([10,y,3],[10,y+5.6,3],.2,WOOD,7);
+  k.st([10,y+5.4,3],[17,y+5.9,8],.16,WOOD,6);
+  k.st([17,y+5.9,8],[17,y+4.4,8],.04,GOLD,4);
+  k.add(new T.TorusGeometry(.25,.07,5,12,4.4),GOLD,0,k.m(17,y+4.1,8),43);
+  post(10,3,.3,y,y+5.6);
   for(let i=0;i<5;i++)k.st([6+i*.5,y,23.8],[6.2+i*.5,y+4.6,24.2],.05,WOOD,5);
   table(k,26,y,-8,4,1.6,1,WOOD);for(let i=0;i<5;i++)box(k,.5,.12,.12,24.6+i*.65,y+1.08,-8,i%2?GOLD:DARK,.02,43);
   for(let i=0;i<7;i++)box(k,1.5,1.1,1.1,28.6-(i%3)*1.7,y+.55+(i>2?1.1:0)+(i>5?1.1:0),-18-(i%2)*.2,WOOD,.05,47,.1*(i%3));block(27,-18,5.6,1.6,y,y+2.4);
@@ -396,7 +473,12 @@ function boathouse(k){
 }
 function roofGarden(k){
   const y=ROOF;
-  const bedAt=(x,z,w,d,i)=>{blk(k,w,.9,d,x,y+.45,z,PALE,0,0,0,.08,47);block(x,z,w,d,y,y+.9);const n=Math.round(w*d/3);for(let q=0;q<n;q++)grow(['fern','frill','stag','anem','tubes'][(q+i)%5],x+(hash(q,i)-.5)*w*.8,y+.85,z+(hash(i,q)-.5)*d*.8,.9+hash(q,3)*1.1,['#7fa84a','#ffc04d','#ff8a5c','#ff7fa6','#e8503c'][(q+i)%5])};
+  const bedAt=(x,z,w,d,i)=>{
+    blk(k,w,.9,d,x,y+.45,z,PALE,0,0,0,.08,47);
+    block(x,z,w,d,y,y+.9);
+    const n=Math.round(w*d/3);
+    for(let q=0;q<n;q++)grow(['fern','frill','stag','anem','tubes'][(q+i)%5],x+(hash(q,i)-.5)*w*.8,y+.85,z+(hash(i,q)-.5)*d*.8,.9+hash(q,3)*1.1,['#7fa84a','#ffc04d','#ff8a5c','#ff7fa6','#e8503c'][(q+i)%5])
+  };
   bedAt(-26,-2,3,12,1);bedAt(-21,-2,3,12,2);bedAt(20,2,7,3,3);bedAt(28,2,3,7,4);bedAt(0,19.5,14,3,5);
   for(const s of[-1,1])brazier(k,s*13.6,y,13.6,.9,14);
   // round the open top of the winter garden

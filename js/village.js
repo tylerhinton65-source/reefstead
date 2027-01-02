@@ -209,7 +209,10 @@ function house(q,part=0){
   leaning(m,8,()=>{
     if(part==1){M.size(true);inside(q,w,d,h,n);M.size(small);return}
     const near=trims=part==2;
-    if(near&&q.k=='c')for(const s of[-1,1]){if(s<0)box(W+.56,.7,.06,0,.55,-d-.26,PUNIC,.01);else for(const[a,b]of[[-w-.28,-1.68],[-.12,w+.28]])box(b-a,.7,.06,(a+b)/2,.55,d+.26,PUNIC,.01);box(.06,.7,D+.5,s*(w+.26),.55,0,PUNIC,.01)}
+    if(near&&q.k=='c')for(const s of[-1,1]){
+      if(s<0)box(W+.56,.7,.06,0,.55,-d-.26,PUNIC,.01);else for(const[a,b]of[[-w-.28,-1.68],[-.12,w+.28]])box(b-a,.7,.06,(a+b)/2,.55,d+.26,PUNIC,.01);
+      box(.06,.7,D+.5,s*(w+.26),.55,0,PUNIC,.01)
+    }
     if(!near){
       // the stone under it goes down as far as the ground does
       const F=frame(q.x,q.z,q.y,q.ry);let low=0;
@@ -239,20 +242,33 @@ function house(q,part=0){
       else if(near){
         // a floor with a way up in the corner
         const X=-w+2.1,Z=-d+2.1;
-        for(const[a,b,e,g]of[[X,w+.3,-d-.3,Z],[-w-.3,w+.3,Z,d+.3],[-w-.3,-w+.25,-d-.3,Z],[-w+.25,X,-d-.3,-d+.25]]){box(b-a,.3,g-e,(a+b)/2,y+h+.15,(e+g)/2,WOOD,.02,50);block((a+b)/2,(e+g)/2,b-a,g-e,y+h,y+h+.3)}
+        for(const[a,b,e,g]of[[X,w+.3,-d-.3,Z],[-w-.3,w+.3,Z,d+.3],[-w-.3,-w+.25,-d-.3,Z],[-w+.25,X,-d-.3,-d+.25]]){
+          box(b-a,.3,g-e,(a+b)/2,y+h+.15,(e+g)/2,WOOD,.02,50);
+          block((a+b)/2,(e+g)/2,b-a,g-e,y+h,y+h+.3)
+        }
         for(const e of[0,.6])k.st([-w+.6+e,y,-d+1.5],[-w+.6+e,y+h+1,-d+.7],.05,WOOD,5);
         for(let i=1;i<8;i++)k.st([-w+.6,y+i*.5,-d+1.5-i*.088],[-w+1.2,y+i*.5,-d+1.5-i*.088],.035,WOOD,4)
       }
     }
     const y=.15+n*(h+.3);
     if(!near&&q.k=='a'&&!hurt&&flat)for(const[a,b,e,g]of[[0,d+.42,W+1.1,.5],[0,-d-.42,W+1.1,.5],[w+.42,0,.5,D+.4],[-w-.42,0,.5,D+.4]])box(e,.34,g,a,y+.02,b,PALE,.12); // the hollow cornice of Egypt, simplified
-    if(!near&&q.k=='a'&&!hurt&&flat&&id%2){box(1.5,1.5,1.5,w-1.3,y+.7,-d+1.3,c,.06);box(1.9,.2,1.9,w-1.3,y+1.6,-d+1.1,PALE);box(1.1,.8,.1,w-1.3,y+.9,-d+2.06,DARK,.02);block(w-1.3,-d+1.3,1.5,1.5,y,y+1.6)} // it catches the wind for the rooms below
+    if(!near&&q.k=='a'&&!hurt&&flat&&id%2){
+      box(1.5,1.5,1.5,w-1.3,y+.7,-d+1.3,c,.06);
+      box(1.9,.2,1.9,w-1.3,y+1.6,-d+1.1,PALE);
+      box(1.1,.8,.1,w-1.3,y+.9,-d+2.06,DARK,.02);
+      block(w-1.3,-d+1.3,1.5,1.5,y,y+1.6)
+    } // it catches the wind for the rooms below
     if(near&&q.k=='c'&&!hurt&&flat&&id%3==0){ // shade on the roof, where they slept in summer
       const c=[WINE,OCHRE,TEAL][id%9/3|0];
       for(const a of[-1,1])for(const b of[-1,1])k.st([a*(w-.7),y,b*(d-.8)],[a*(w-.7),y+2.3,b*(d-.8)],.07,WOOD,5);
       for(let i=0;i<5;i++)box((W-1)/5-.02,.07,D-1.2,(i-2)*(W-1)/5,y+2.34+(i%2)*.03,0,i%2?PLASTER:c,.02,47)
     }
-    if(near&&q.k=='r'&&!hurt&&n<2&&id%2){for(const s of[-1,1])column(k,-.9+s*1.15,.1,d+1.3,.17,2.9);box(3.1,.3,1.9,-.9,3.1,d+1.05,PALE);block(-.9,d+1.05,3.1,1.9,2.95,3.25);box(3.4,.3,2,-.9,.02,d+1.25,PALE)}
+    if(near&&q.k=='r'&&!hurt&&n<2&&id%2){
+      for(const s of[-1,1])column(k,-.9+s*1.15,.1,d+1.3,.17,2.9);
+      box(3.1,.3,1.9,-.9,3.1,d+1.05,PALE);
+      block(-.9,d+1.05,3.1,1.9,2.95,3.25);
+      box(3.4,.3,2,-.9,.02,d+1.25,PALE)
+    }
     trims=false;
     if(!hurt&&!near){
       if(flat)for(const s of[-1,1]){box(W+.62,.6,.3,0,y+.28,s*(d+.17),c);box(.3,.56,D+.1,s*(w+.17),y+.26,0,c)}
@@ -263,7 +279,12 @@ function house(q,part=0){
 
 /* what they left behind. No words anywhere: a table half laid, a packed chest by the door, a toy ship */
 const loaf=(x,y,z,i)=>k.sp(.17,x,y+.08,z,tone('#b9793f',i),0,1.5,.7,1,small?6:10);
-const toy=(x,y,z,ry,c)=>k.at(x,y,z,ry,()=>{k.sp(.3,0,.12,0,WOOD,0,.5,.45,1.4,8);k.st([0,.15,0],[0,.8,0],.02,WOOD,5);const g=new T.PlaneGeometry(.42,.42,1,1);for(const f of[0,PI])put(k,g.clone(),c,47,0,.5,f?-.03:.03,0,f,0)});
+const toy=(x,y,z,ry,c)=>k.at(x,y,z,ry,()=>{
+  k.sp(.3,0,.12,0,WOOD,0,.5,.45,1.4,8);
+  k.st([0,.15,0],[0,.8,0],.02,WOOD,5);
+  const g=new T.PlaneGeometry(.42,.42,1,1);
+  for(const f of[0,PI])put(k,g.clone(),c,47,0,.5,f?-.03:.03,0,f,0)
+});
 const sandals=(x,y,z,ry)=>k.at(x,y,z,ry,()=>{for(const e of[-1,1]){box(.13,.05,.34,e*.12,.03,e*.05,'#8a5a34',.02);box(.15,.04,.05,e*.12,.09,.08+e*.05,WINE,.01)}});
 const jars=(x,y,z,a,b,id)=>H.kit.amphorae(k,x,y,z,a,b,id,.85);
 const LEFT=[
@@ -366,7 +387,12 @@ function paving(P,id){
 /* ---------- what people dropped when they ran, and what has grown since ---------- */
 function cart(x,z,ry,tip){
   leaning(new T.Matrix4().makeRotationY(ry).setPosition(x,ground(x,z)+(tip?.75:.72),z).multiply(new T.Matrix4().makeRotationZ(tip)),3,()=>{
-    box(1.5,.12,2.6,0,.1,0,WOOD,.03,50);for(const s of[-1,1]){box(.1,.5,2.6,s*.72,.38,0,WOOD,.03,50);k.add(new T.TorusGeometry(.62,.07,6,small?12:20),WOOD,0,k.m(s*.95,0,-.2,0,PI/2),50);for(let i=0;i<4;i++)k.st([s*.95,S(i*PI/4)*.6,-.2+C(i*PI/4)*.6],[s*.95,-S(i*PI/4)*.6,-.2-C(i*PI/4)*.6],.035,WOOD,4)}
+    box(1.5,.12,2.6,0,.1,0,WOOD,.03,50);
+    for(const s of[-1,1]){
+      box(.1,.5,2.6,s*.72,.38,0,WOOD,.03,50);
+      k.add(new T.TorusGeometry(.62,.07,6,small?12:20),WOOD,0,k.m(s*.95,0,-.2,0,PI/2),50);
+      for(let i=0;i<4;i++)k.st([s*.95,S(i*PI/4)*.6,-.2+C(i*PI/4)*.6],[s*.95,-S(i*PI/4)*.6,-.2-C(i*PI/4)*.6],.035,WOOD,4)
+    }
     k.st([-.95,0,-.2],[.95,0,-.2],.07,WOOD,6);for(const s of[-1,1])k.st([s*.45,.1,1.2],[s*.4,.05,3.1],.06,WOOD,5);
     block(0,0,1.7,2.7,-.3,.65)
   });
@@ -393,7 +419,11 @@ function growth(){
     }
   }
   // the lip and the walls of the crack are full of it
-  for(let i=0;i<(small?30:110);i++){const t=hash(i,51)*(RIFT.length-2),j=Math.floor(t),A=RIFT[j],B=RIFT[j+1],u=t-j,s=i%2?1:-1,w=mix(A[2],B[2],u)+1.5+hash(i,52)*3,d=Math.hypot(B[0]-A[0],B[1]-A[1]),x=mix(A[0],B[0],u)-(B[1]-A[1])/d*s*w,z=mix(A[1],B[1],u)+(B[0]-A[0])/d*s*w;if(Math.hypot(x,z)<104||HOUSES.some(q=>Math.hypot(q.x-x,q.z-z)<5.5))continue;H.kit.sprig(x,foot(x,z),z,hash(i,53),hash(i,54),1.3)}
+  for(let i=0;i<(small?30:110);i++){
+    const t=hash(i,51)*(RIFT.length-2),j=Math.floor(t),A=RIFT[j],B=RIFT[j+1],u=t-j,s=i%2?1:-1,w=mix(A[2],B[2],u)+1.5+hash(i,52)*3,d=Math.hypot(B[0]-A[0],B[1]-A[1]),x=mix(A[0],B[0],u)-(B[1]-A[1])/d*s*w,z=mix(A[1],B[1],u)+(B[0]-A[0])/d*s*w;
+    if(Math.hypot(x,z)<104||HOUSES.some(q=>Math.hypot(q.x-x,q.z-z)<5.5))continue;
+    H.kit.sprig(x,foot(x,z),z,hash(i,53),hash(i,54),1.3)
+  }
 }
 
 /* ---------- the bridge over the crack. Its middle fell in ---------- */
@@ -429,7 +459,10 @@ function vein(){
     for(let j=0;j<3;j++)shard(k,x+e*(1+j*.5),y+.5+(j==1?.5:0),z+(j-1)*.7,.24+(j==1?.16:0),1.3+hash(i,j)*1.7,hash(j,i)*.7-.35,-e*.35);
     lamp(x+e,y+1.6,z,7,15,AQUA,3)
   }
-  for(let i=0;i<(small?10:26);i++){const[x,y,z]=L[Math.floor(hash(i,1)*46)],a=hash(i,2)*TAU;blk(k,1+hash(i,3)*1.6,.9+hash(i,4),1+hash(i,5)*1.4,x+S(a)*2.6,ground(x+S(a)*2.6,z+C(a)*2.6)+.2,z+C(a)*2.6,WET,a,a*2,a*.7,.2,47)}
+  for(let i=0;i<(small?10:26);i++){
+    const[x,y,z]=L[Math.floor(hash(i,1)*46)],a=hash(i,2)*TAU;
+    blk(k,1+hash(i,3)*1.6,.9+hash(i,4),1+hash(i,5)*1.4,x+S(a)*2.6,ground(x+S(a)*2.6,z+C(a)*2.6)+.2,z+C(a)*2.6,WET,a,a*2,a*.7,.2,47)
+  }
 }
 /* ---------- the square with the well, by the bridge ---------- */
 function square(){
@@ -451,7 +484,11 @@ function square(){
   const sx=X+2,sz=Z-7.2,sy=g(2,-7.2);
   blk(k,5,1.6,4.2,sx,sy-.3,sz,PALE);block(sx,sz,5,4.2,sy-1,sy+.5);
   for(const[a,b,c]of[[-1.8,-1.4,1],[1.8,-1.4,1],[-1.8,1.4,1],[1.8,1.4,.35]])column(k,sx+a,sy+.5,sz+b,.26,3.4,{cut:c});
-  leaning(new T.Matrix4().makeRotationFromEuler(new T.Euler(.1,0,-.09)).setPosition(sx-.1,sy+4,sz),5,()=>{blk(k,4.9,.45,4.1,0,.2,0,PALE);H.kit.roof(k,4.7,3.8,.4,1.1,{wall:PLASTER});block(0,0,4.9,4.1,0,.5)});
+  leaning(new T.Matrix4().makeRotationFromEuler(new T.Euler(.1,0,-.09)).setPosition(sx-.1,sy+4,sz),5,()=>{
+    blk(k,4.9,.45,4.1,0,.2,0,PALE);
+    H.kit.roof(k,4.7,3.8,.4,1.1,{wall:PLASTER});
+    block(0,0,4.9,4.1,0,.5)
+  });
   put(k,sweep([[.5,0],[.42,.2],[.2,.5],[.26,1],[.55,1.2],[.5,1.25],[0,1.05]],0,TAU,small?10:18,{round:1}),GOLD,43,sx,sy+.5,sz-.4);lamp(sx,sy+2.1,sz-.4,2.5,9,EMBER,1.6);
   // stalls and baskets, knocked over on market day
   for(const[a,r,c,l]of[[2.4,6.5,ROSE,0],[3.9,6.6,SKY,1.35],[5.2,6.4,OCHRE,.25]]){
@@ -476,7 +513,15 @@ function streets(){
     const g=geom(p,nn,u,ix);
     {const[A,B,D]=[ix[0],ix[1],ix[2]].map(i=>[p[i*3],p[i*3+2]]);if((B[0]-A[0])*(D[1]-A[1])-(B[1]-A[1])*(D[0]-A[0])>0)g.setIndex(ix.flatMap((v,i)=>i%3?[]:[ix[i],ix[i+2],ix[i+1]]))}
     put(k,g,'#0d1a1c',47);
-    L.forEach(([a,r,w],i)=>{if(!i||i==n)return;for(const e of[-1,1]){const q=hash(i*2+e,id+4);if(q<.2)continue;const s=1.1+q*.9,o=w+s*.46;blk(k,s,.3,1.5+q*.5,S(a)*r+C(a)*e*o,y+.1+q*.16,C(a)*r-S(a)*e*o,q>.6?PALE:SAND,(q-.5)*.2,a+q*.4,-e*(.16+q*.2),.05)}})
+    L.forEach(([a,r,w],i)=>{
+      if(!i||i==n)return;
+      for(const e of[-1,1]){
+        const q=hash(i*2+e,id+4);
+        if(q<.2)continue;
+        const s=1.1+q*.9,o=w+s*.46;
+        blk(k,s,.3,1.5+q*.5,S(a)*r+C(a)*e*o,y+.1+q*.16,C(a)*r-S(a)*e*o,q>.6?PALE:SAND,(q-.5)*.2,a+q*.4,-e*(.16+q*.2),.05)
+      }
+    })
   }
 }
 

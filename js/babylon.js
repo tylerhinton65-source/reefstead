@@ -96,7 +96,15 @@ const calm=(x,z)=>{const d=far(x,z);return d>450?0:1-ss(260,450,d)};
 const tint=(x,z)=>{const d=far(x,z);return d>330?0:1-ss(195,330,d)};
 const near=(x,z,r=0)=>far(x,z)<PLAN.r+r;
 const harbor=(a,b)=>Math.abs(a)<ISLE.x+3&&b>PLAN.street-6&&b<ISLE.out+12;
-const street=(x,z)=>{const d=far(x,z);if(d>330)return false;if(d>200&&harbor(...toLocal(x,z)))return true;if(d>245)return false;if(d<120)return true;const[a,b]=toLocal(x,z);return loopD(a,b)<17||b>0&&Math.abs(a)<24};
+const street=(x,z)=>{
+  const d=far(x,z);
+  if(d>330)return false;
+  if(d>200&&harbor(...toLocal(x,z)))return true;
+  if(d>245)return false;
+  if(d<120)return true;
+  const[a,b]=toLocal(x,z);
+  return loopD(a,b)<17||b>0&&Math.abs(a)<24
+};
 // how much grass wants to grow: along the canal, and in patches round the walls. -1: no say
 // what stands on the sea floor round the gardens, with a metre to spare, so that no blade of grass comes up through it:
 // the mountain and its basins, the court, the street, the gate, and the town wall with its towers (js/ishtar.js)
@@ -268,7 +276,10 @@ const GAP=[SHAFT.x-SHAFT.r,SHAFT.z-SHAFT.r,SHAFT.x+SHAFT.r,SHAFT.z+SHAFT.r];
 function arch(q,ax,s,at,grow,w,d,c,kd=62){
   const A=outline(q,grow),B=outline(q,grow+w),p=[],n=[],u=[],ix=[];
   let run=0;
-  const strip=(P,Q,za,zb,N,ua,ub)=>{const v=p.length/3;P.forEach((e,i)=>{const m=N(i);p.push(e[0],e[1],za,Q[i][0],Q[i][1],zb);n.push(...m,...m);u.push(D[i]/w,ua,D[i]/w,ub);if(i){const j=v+i*2;ix.push([j-2,j-1,j],[j,j-1,j+1])}})};
+  const strip=(P,Q,za,zb,N,ua,ub)=>{
+    const v=p.length/3;
+    P.forEach((e,i)=>{const m=N(i);p.push(e[0],e[1],za,Q[i][0],Q[i][1],zb);n.push(...m,...m);u.push(D[i]/w,ua,D[i]/w,ub);if(i){const j=v+i*2;ix.push([j-2,j-1,j],[j,j-1,j+1])}})
+  };
   const D=A.map((e,i)=>{if(i)run+=Math.hypot(B[i][0]-B[i-1][0],B[i][1]-B[i-1][1]);return run});
   const out=i=>{const a=A[Math.max(0,i-1)],b=A[Math.min(A.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[-(b[1]-a[1])/l,(b[0]-a[0])/l,0]};
   strip(A,B,d,d,()=>[0,0,1],0,1);
@@ -420,7 +431,10 @@ function bed(tier,ax,s,at,a,b,y,skip=()=>false,deep=4){
     const r=hash(i*1.7+at,y),pick=j=>H[Math.floor(hash(i+j*3.1,at*2+y)*5)];
     if(hash(i,at*3)<.75){const[x,z]=at2(1.5,9),q=hash(i*3.3,y+at);plant(q<.55?'plate':q<.8?'tree':'fan',x,y+.5,z,.7+q*.5,pick(9),side,q<.8?q*40:DIRS[side]+q-.9)}
     // something tall, then something wide, then what fills the gaps
-    {const[x,z]=at2(2.7,1);r<.34?plant('tree',x,y+.5,z,1.1+hash(i,y)*.7,pick(1),side):r<.62?plant('plate',x,y+.5,z,1.15+hash(i,y)*.75,pick(1),side):r<.72&&tier<3?plant('pillar',x,y+.5,z,.62+hash(i,y)*.3,GREENS[i%5],side):r<.86?plant('fan',x,y+.5,z,1.1+hash(i,y)*.6,pick(1),side,DIRS[side]+(hash(i,3)-.5)):plant('vase',x,y+.5,z,1.2+hash(i,y)*.7,pick(1),side)}
+    {
+      const[x,z]=at2(2.7,1);
+      r<.34?plant('tree',x,y+.5,z,1.1+hash(i,y)*.7,pick(1),side):r<.62?plant('plate',x,y+.5,z,1.15+hash(i,y)*.75,pick(1),side):r<.72&&tier<3?plant('pillar',x,y+.5,z,.62+hash(i,y)*.3,GREENS[i%5],side):r<.86?plant('fan',x,y+.5,z,1.1+hash(i,y)*.6,pick(1),side,DIRS[side]+(hash(i,3)-.5)):plant('vase',x,y+.5,z,1.2+hash(i,y)*.7,pick(1),side)
+    }
     for(let j=2;j<(small?5:9);j++){
       const[x,z]=at2(.95+hash(j,i+at)*3.3,j),q=hash(i*2.3+j,at+y*3),s=.85+hash(j*5,i)*.75;
       q<.3?plant('stag',x,y+.5,z,s,pick(j),side):q<.5?plant('brain',x,y+.45,z,s*.9,pick(j),side):q<.72?plant('tuft',x,y+.5,z,s*1.2,GREENS[(i+j)%5],side):q<.86?plant('vase',x,y+.5,z,s*.9,pick(j),side):plant('plate',x,y+.4,z,s*.6,pick(j),side)
@@ -586,7 +600,10 @@ function terraceTop(i){
 }
 function edges(i){
   const t=TIERS[i],y=t.y1,P=PORTAL.x+.1,g=n=>gap(i,n),deep=i<4?4:2.2;
-  if(i<3)for(const[a,b]of[[P,t.x],[-t.x,-P]]){parapet('z',1,t.z1,a,b,y,{skip:g('z1')});bed(i,'z',1,t.z1,a+(a>0?.6:4.9),b-(a>0?4.9:.6),y,q=>g('z1')(q)||foot(i,'z1')(q)||falls.some(f=>f.ry==0&&f.tier==i&&Math.abs(f.x-q)<2.6),deep)}
+  if(i<3)for(const[a,b]of[[P,t.x],[-t.x,-P]]){
+    parapet('z',1,t.z1,a,b,y,{skip:g('z1')});
+    bed(i,'z',1,t.z1,a+(a>0?.6:4.9),b-(a>0?4.9:.6),y,q=>g('z1')(q)||foot(i,'z1')(q)||falls.some(f=>f.ry==0&&f.tier==i&&Math.abs(f.x-q)<2.6),deep)
+  }
   else{parapet('z',1,t.z1,-t.x,t.x,y,{skip:g('z1')});if(i<4)bed(i,'z',1,t.z1,-t.x+4.9,t.x-4.9,y,q=>g('z1')(q)||foot(i,'z1')(q),deep)}
   for(const s of[-1,1]){parapet('x',s,s*t.x,t.z0,t.z1,y,{skip:g('x'+s)});if(i<4)bed(i,'x',s,s*t.x,t.z0+.6,t.z1-.6,y,q=>g('x'+s)(q)||falls.some(f=>f.tier==i&&f.ry==s*PI/2&&Math.abs(f.z-q)<2.6),deep)}
   parapet('z',-1,t.z0,-t.x,t.x,y,{skip:g('z-1')});
@@ -605,7 +622,11 @@ for(const s of[-1,1]){
 for(const s of[-1,1]){
   falls.push({x:s*17,y:BASE+.6,z:LOW[1].z1+.35,ry:0,h:14.2,w:5.4,out:1.3,tier:21,ax:'z',s:1},{x:s*17,y:-11.9,z:LOW[0].z1+.35,ry:0,h:14.6,w:6.4,out:1.6,tier:21,ax:'z',s:1});
   for(const x of[44,60])falls.push({x:s*x,y:x>50?-12:BASE+.5,z:x>50?LOW[0].z1+.35:LOW[1].z1+.35,ry:0,h:x>50?14.4:13.9,w:3,out:1.2,tier:21,ax:'z',s:1});
-  for(const z of[FALLZ,-34,40]){const u=z==FALLZ;falls.push({x:s*(LOW[1].x+.35),y:BASE+.5,z,ry:s*PI/2,h:13.9,w:3,out:1.2,tier:21,ax:'x',s});if(!u)falls.push({x:s*(LOW[0].x+.35),y:-12,z:z+9,ry:s*PI/2,h:14.4,w:3,out:1.2,tier:21,ax:'x',s})}
+  for(const z of[FALLZ,-34,40]){
+    const u=z==FALLZ;
+    falls.push({x:s*(LOW[1].x+.35),y:BASE+.5,z,ry:s*PI/2,h:13.9,w:3,out:1.2,tier:21,ax:'x',s});
+    if(!u)falls.push({x:s*(LOW[0].x+.35),y:-12,z:z+9,ry:s*PI/2,h:14.4,w:3,out:1.2,tier:21,ax:'x',s})
+  }
 }
 const heap=(x,y,z,r,h)=>{
   const P=[];
@@ -688,7 +709,10 @@ function portal(){
   flat([[-P.x+1.6,P.z0+1.6,P.x-1.6,P.z1-1.6]],P.y1+.5,{c:'#5b4a35',kd:47});
   for(let i=0;i<13;i++){const x=-13.2+i*2.2,q=hash(i,71);if(Math.abs(Math.abs(x)-11.9)<1.2)continue;plant('drape',x,P.y1+.7,P.z1+.05,1.1+q*(Math.abs(x)<8?.75:1.5),GREENS[i%5],'z1',(q-.5)*.3)}
   for(const s of[-1,1])for(let i=0;i<9;i++)plant('drape',s*(P.x+.05),P.y1+.1,P.z0+2+i*3.4,1+hash(i,s+5)*.9,GREENS[(i+2)%5],'x'+s,s*PI/2);
-  for(let i=0;i<34;i++){const x=(hash(i,81)-.5)*25,z=24.4+hash(i,82)*27,q=hash(i,83),c=HUES[3][i%5];plant(q<.28?'tree':q<.5?'plate':q<.7?'stag':q<.85?'tuft':'vase',x,P.y1+.45,z,.8+hash(i,84)*.6,q>=.7&&q<.85?GREENS[i%5]:c,'')}
+  for(let i=0;i<34;i++){
+    const x=(hash(i,81)-.5)*25,z=24.4+hash(i,82)*27,q=hash(i,83),c=HUES[3][i%5];
+    plant(q<.28?'tree':q<.5?'plate':q<.7?'stag':q<.85?'tuft':'vase',x,P.y1+.45,z,.8+hash(i,84)*.6,q>=.7&&q<.85?GREENS[i%5]:c,'')
+  }
 }
 // the long sides of the great arch: rows of blind arches, two hanging gardens on ledges, and a top that time has bitten
 function flanks(){
@@ -795,11 +819,19 @@ function hallShell(){
   M.inside(k,()=>{
     tube(q,{arch:1});
     flat(around([-q.w,q.a,q.w,q.b],WELL),q.y+.004,{c:PALE,kd:61});
-    for(const s of[-1,1]){blk(k,.5,1,6.2,s*2.95,q.y+.5,26,BLUE,0,0,0,.05,62);block(s*2.95,26,.5,6.2,q.y,q.y+1);blk(k,5.4,.96,.5,0,q.y+.48,26+s*2.85,BLUE,0,0,0,.05,62);block(0,26+s*2.85,5.4,.5,q.y,q.y+1)}
+    for(const s of[-1,1]){
+      blk(k,.5,1,6.2,s*2.95,q.y+.5,26,BLUE,0,0,0,.05,62);
+      block(s*2.95,26,.5,6.2,q.y,q.y+1);
+      blk(k,5.4,.96,.5,0,q.y+.48,26+s*2.85,BLUE,0,0,0,.05,62);
+      block(0,26+s*2.85,5.4,.5,q.y,q.y+1)
+    }
     for(const s of[-1,1])panel('x',-s,s*q.w,q.a,q.b,q.y,q.y+q.h-q.rise);
     panel('z',1,q.a,-q.w,q.w,q.y,q.y+q.h,{top:q});
     // the shaft: up to the hanging room, and from there into the open
-    for(const[y0,y1]of[[24.6,28],[34.6,TOP]])for(const[ax,s,at]of[['x',1,GAP[0]],['x',-1,GAP[2]],['z',1,GAP[1]],['z',-1,GAP[3]]]){const c=ax=='x'?SHAFT.z:SHAFT.x;panel(ax,s,at,c-SHAFT.r,c+SHAFT.r,y0,y1,{c:BLUE,kd:62})}
+    for(const[y0,y1]of[[24.6,28],[34.6,TOP]])for(const[ax,s,at]of[['x',1,GAP[0]],['x',-1,GAP[2]],['z',1,GAP[1]],['z',-1,GAP[3]]]){
+      const c=ax=='x'?SHAFT.z:SHAFT.x;
+      panel(ax,s,at,c-SHAFT.r,c+SHAFT.r,y0,y1,{c:BLUE,kd:62})
+    }
     // upstairs doors open onto small balconies that look out over the hall
     for(const s of[-1,1])for(const[z,l]of[[27,2.3],[-14.35,1.6]]){
       const y=10,x=s*(q.w-1.1);
@@ -810,7 +842,10 @@ function hallShell(){
       for(let i=0;i<3;i++)plant('drape',s*(q.w-2.24),y+.9,z+(i-1)*l*.6,.34+.1*hash(i,z),GREENS[(i+2)%5],'',-s*PI/2)
     }
     // glazed ribs over the hall, and a blue foot along the walls
-    for(const z of[51,44.6,38.2,31.7,25,19,12.6,5.7,-.2,-12.6]){arch({...q,w:q.w-.42,h:q.h-.42,rise:q.rise-.42},'z',1,z,0,.5,.5,YEL);arch({...q,w:q.w-.42,h:q.h-.42,rise:q.rise-.42},'z',-1,z,0,.5,.5,YEL)}
+    for(const z of[51,44.6,38.2,31.7,25,19,12.6,5.7,-.2,-12.6]){
+      arch({...q,w:q.w-.42,h:q.h-.42,rise:q.rise-.42},'z',1,z,0,.5,.5,YEL);
+      arch({...q,w:q.w-.42,h:q.h-.42,rise:q.rise-.42},'z',-1,z,0,.5,.5,YEL)
+    }
     for(const[a,b,e]of[[GAP[0],0,1],[GAP[2],0,1]]){blk(k,.5,.9,SHAFT.r*2+1,a,25.1,SHAFT.z,YEL,0,0,0,.06,62)}
     for(const z of[GAP[1],GAP[3]])blk(k,SHAFT.r*2-.5,.86,.5,0,25.1,z,YEL,0,0,0,.06,62)
   })
@@ -844,7 +879,14 @@ function*parts(low){
     const L=HOLES.filter(q=>{const[x0,x1,z0,z1]=q.ax=='z'?[q.c-q.w,q.c+q.w,q.a,q.b]:[q.a,q.b,q.c-q.w,q.c+q.w];return x1>=a&&x0<=a+8&&z1>=b&&z0<=b+8});
     note((x,y,z)=>inMount(x,y,z)&&!inShaft(x,y,z)&&!inWell(x,y,z)&&!L.some(q=>inHole(q,x,y,z)),a+.01,a+7.99,b+.01,b+7.99)
   }
-  for(const F of FACES){const m=(F.a+F.b)/2;yield*step('face',F.ax=='z'?[m,F.y0+4,F.at]:[F.at,F.y0+4,m],(F.b-F.a)/2+4,()=>{part.side=F.ax+F.s;face(F);for(const q of HOLES)if(q.kind=='niche'&&q.i==F.i&&q.ax==F.ax&&q.s==F.s&&(q.s>0?q.b:q.a)==F.at&&q.c>F.a&&q.c<F.b)niche(q)})}
+  for(const F of FACES){
+    const m=(F.a+F.b)/2;
+    yield*step('face',F.ax=='z'?[m,F.y0+4,F.at]:[F.at,F.y0+4,m],(F.b-F.a)/2+4,()=>{
+      part.side=F.ax+F.s;
+      face(F);
+      for(const q of HOLES)if(q.kind=='niche'&&q.i==F.i&&q.ax==F.ax&&q.s==F.s&&(q.s>0?q.b:q.a)==F.at&&q.c>F.a&&q.c<F.b)niche(q)
+    })
+  }
   for(let i=0;i<5;i++)yield*step('terrace',[0,TIERS[i].y1,0],TIERS[i].x+12,()=>{flat(terraceTop(i),TIERS[i].y1);edges(i)});
   for(const i of[0,1])yield*step('huge floor',[0,LOW[i].y1,0],LOW[i].x+20,()=>{
     const t=LOW[i];
@@ -882,7 +924,10 @@ function mount(x,z){
 }
 const api={mount,ISLE,shoreAt,nameAt,PLAN,TIERS,HOLES,R,HALL,SHAFT,TOP,PORTAL,LOOKS,HUES,GREENS,ground,calm,tint,near,street,lush,solid,LOOP,LEN,loopD,loopAt,parts,toWorld,toLocal,guest,green,falls,quiet,turning,lamps:guest.lamps,plants:guest.plants,more:[],made:false,site:null,
   WELL,LOW,inner:[...TIERS,...LOW].map(q=>[-q.x+.5,q.x-.5,q.y0,q.y1-.5,q.z0+.5,q.z1-.5]).concat([[-PORTAL.x+.5,PORTAL.x-.5,PORTAL.y0,PORTAL.y1-.5,PORTAL.z0,PORTAL.z1-7]]),
-  kit:{BASE,GL,BRICK,PALE,DARK,BLUE,DEEP,SKYB,WHITE,YEL,merlon,parapet,daisies,flat,plant,heap,outline,arch,DIRS,canal,panel,spot:(x,y,z)=>[x,y+PLAN.y-ground(...PLAN.at,0),z],bed0:(a,b)=>{const[x,z]=toWorld(a,b);return ground(x,z,0)-PLAN.y}}};
+  kit:{BASE,GL,BRICK,PALE,DARK,BLUE,DEEP,SKYB,WHITE,YEL,merlon,parapet,daisies,flat,plant,heap,outline,arch,DIRS,canal,panel,spot:(x,y,z)=>[x,y+PLAN.y-ground(...PLAN.at,0),z],bed0:(a,b)=>{
+    const[x,z]=toWorld(a,b);
+    return ground(x,z,0)-PLAN.y
+  }}};
 PLACES.list.babylon={
   name:'The Hanging Gardens',sub:'Nobody ever found them. They were looking on land',
   r:PLAN.r,h:92,at:PLAN.at,ry:PLAN.ry,

@@ -18,7 +18,15 @@ function floor(){
   });
   // the twelve houses of the sky, let into the floor in gold
   for(const r of[3,5.1,5.3])put(k,ringTop(r,r+.09,BASE+.012,seg(72)),GOLD,GILT,MID[0],0,MID[2]);
-  for(let i=0;i<12;i++){const a=i/12*TAU,x=S(a)*4.05+MID[0],z=C(a)*4.05+MID[2];put(k,hewn(.07,.02,1.8,.004),GOLD,GILT,x,BASE+.012,z,0,a,0);const b=a+PI/12;for(let j=0;j<5;j++){const X=S(b+(hash(i,j)-.5)*.34)*(3.4+hash(j,i)*1.3)+MID[0],Z=C(b+(hash(i,j)-.5)*.34)*(3.4+hash(j,i)*1.3)+MID[2];put(k,new T.CylinderGeometry(.07,.07,.02,6),'#dfe9ff',SMOOTH,X,BASE+.015,Z,0,0,0,.5)}}
+  for(let i=0;i<12;i++){
+    const a=i/12*TAU,x=S(a)*4.05+MID[0],z=C(a)*4.05+MID[2];
+    put(k,hewn(.07,.02,1.8,.004),GOLD,GILT,x,BASE+.012,z,0,a,0);
+    const b=a+PI/12;
+    for(let j=0;j<5;j++){
+      const X=S(b+(hash(i,j)-.5)*.34)*(3.4+hash(j,i)*1.3)+MID[0],Z=C(b+(hash(i,j)-.5)*.34)*(3.4+hash(j,i)*1.3)+MID[2];
+      put(k,new T.CylinderGeometry(.07,.07,.02,6),'#dfe9ff',SMOOTH,X,BASE+.015,Z,0,0,0,.5)
+    }
+  }
 }
 function stand(){
   const[x,,z]=MID;
@@ -47,8 +55,11 @@ function throne(){
     for(const s of[-1,1]){
       // arms that end in lions
       blk(k,.85,2.1,3.6,s*2.45,h+.9,.1,NIGHT,0,0,0,.1,SMOOTH);blk(k,1.05,.3,4,s*2.45,h+2.05,.2,GOLD,0,0,0,.08,GILT);
-      tip(k,s*2.45,h+1.5,2.05,0,0,0,()=>{put(k,new T.SphereGeometry(.62,seg(20),seg(14)).scale(1,1,.6),DEEP,BRONZE);put(k,new T.SphereGeometry(.4,seg(18),seg(12)),GOLD,GILT,0,0,.28);put(k,new T.SphereGeometry(.2,12,9).scale(1.1,.8,1),GOLD,GILT,0,-.12,.62);
-        for(let i=0;i<14;i++){const a=i/14*TAU;put(k,new T.ConeGeometry(.12,.5,5),GOLD,GILT,S(a)*.58,C(a)*.58,.12,0,0,-a)}for(const e of[-1,1]){ball(.06,e*.16,.1,.62,'#1a1f30',SMOOTH,8);ball(.11,e*.3,.32,.22,GOLD)}});
+      tip(k,s*2.45,h+1.5,2.05,0,0,0,()=>{put(k,new T.SphereGeometry(.62,seg(20),seg(14)).scale(1,1,.6),DEEP,BRONZE);
+      put(k,new T.SphereGeometry(.4,seg(18),seg(12)),GOLD,GILT,0,0,.28);
+      put(k,new T.SphereGeometry(.2,12,9).scale(1.1,.8,1),GOLD,GILT,0,-.12,.62);
+        for(let i=0;i<14;i++){const a=i/14*TAU;put(k,new T.ConeGeometry(.12,.5,5),GOLD,GILT,S(a)*.58,C(a)*.58,.12,0,0,-a)}
+        for(const e of[-1,1]){ball(.06,e*.16,.1,.62,'#1a1f30',SMOOTH,8);ball(.11,e*.3,.32,.22,GOLD)}});
       // posts of the back, each with a moon
       turn(k,[[.42,0],[.4,.3],[.3,.5],[.3,6.6],[.44,6.8],[.44,7],[0,7.1]],s*2.55,h-.2,-1.9,GOLD,GILT,18);
       tip(k,s*2.55,h+7.6,-1.9,0,0,s*.5,()=>put(k,new T.TorusGeometry(.5,.13,8,seg(24),PI*1.35),PALE,SMOOTH,0,0,0,0,0,-PI*.67+PI/2));
@@ -58,8 +69,15 @@ function throne(){
     const q=new T.Shape;q.moveTo(-2.4,0);q.lineTo(2.4,0);q.lineTo(2.4,5.6);q.quadraticCurveTo(2.1,7.9,0,8.7);q.quadraticCurveTo(-2.1,7.9,-2.4,5.6);q.closePath();
     const e=new T.ExtrudeGeometry(q,{depth:.4,bevelEnabled:true,bevelThickness:.1,bevelSize:.1,bevelSegments:2,curveSegments:small?6:14});e.translate(0,0,-2.1);put(k,e,NIGHT,SMOOTH,0,h,0);
     rod([[-2.42,h+.3,-1.58],[-2.42,h+5.6,-1.58],[-1.75,h+7.45,-1.58],[0,h+8.72,-1.58],[1.75,h+7.45,-1.58],[2.42,h+5.6,-1.58],[2.42,h+.3,-1.58]],.12,GOLD,GILT);
-    for(let i=0;i<(small?24:60);i++){const x=(hash(i,1)-.5)*4.2,y=.8+hash(i,2)*6.4;if(Math.abs(x)>2.2-(y>5.4?(y-5.4)*.7:0))continue;put(k,new T.OctahedronGeometry(.05+.07*hash(i,3)).scale(1,1,.5),i%4?'#dfe9ff':GOLD,i%4?SMOOTH:GILT,x,h+y,-1.58,0,0,0,i%4?.45:0)}
-    tip(k,0,h+9.5,-1.85,0,0,0,()=>{ball(.62,0,0,0,GOLD);for(let i=0;i<16;i++){const a=i/16*TAU,l=i%2?.55:.95;put(k,new T.ConeGeometry(.13,l,4).scale(1,1,.5),GOLD,GILT,S(a)*(.62+l/2),C(a)*(.62+l/2),0,0,0,-a)}});
+    for(let i=0;i<(small?24:60);i++){
+      const x=(hash(i,1)-.5)*4.2,y=.8+hash(i,2)*6.4;
+      if(Math.abs(x)>2.2-(y>5.4?(y-5.4)*.7:0))continue;
+      put(k,new T.OctahedronGeometry(.05+.07*hash(i,3)).scale(1,1,.5),i%4?'#dfe9ff':GOLD,i%4?SMOOTH:GILT,x,h+y,-1.58,0,0,0,i%4?.45:0)
+    }
+    tip(k,0,h+9.5,-1.85,0,0,0,()=>{
+      ball(.62,0,0,0,GOLD);
+      for(let i=0;i<16;i++){const a=i/16*TAU,l=i%2?.55:.95;put(k,new T.ConeGeometry(.13,l,4).scale(1,1,.5),GOLD,GILT,S(a)*(.62+l/2),C(a)*(.62+l/2),0,0,0,-a)}
+    });
   });
   K.block(X,Z+.1,7.4,6.2,BASE-1,BASE+.6);K.block(X,Z+.3,6.6,5.2,BASE,BASE+1.15);K.block(X,Z,5.6,4.2,BASE,Y);
   K.block(X,Z-1.9,5.3,.9,Y,Y+7.4);
@@ -67,11 +85,18 @@ function throne(){
 }
 function around(g){
   // eight columns, each with a lamp of the sky. Two gave up
-  for(let i=0;i<8;i++){const a=PI+(i-3.5)*.56+(i>3?.0:0),x=S(a)*11,z=C(a)*11-2;if(Math.hypot(x-SEAT[0],z-SEAT[2]+1)<4||x>8&&z>-2||Math.hypot(x-MID[0],z-MID[2])<6.6)continue;const cut=i==1||i==6?.4:0;column(k,x,BASE,z,.5,7,cut?{cut}:{});if(!cut){shard(k,x,BASE+8,z,.34,1.5,0,0,'#9fc4ff');lamp(x,BASE+8,z,3.2,9,'#9fc4ff',1.8)}}
+  for(let i=0;i<8;i++){
+    const a=PI+(i-3.5)*.56+(i>3?.0:0),x=S(a)*11,z=C(a)*11-2;
+    if(Math.hypot(x-SEAT[0],z-SEAT[2]+1)<4||x>8&&z>-2||Math.hypot(x-MID[0],z-MID[2])<6.6)continue;
+    const cut=i==1||i==6?.4:0;
+    column(k,x,BASE,z,.5,7,cut?{cut}:{});
+    if(!cut){shard(k,x,BASE+8,z,.34,1.5,0,0,'#9fc4ff');lamp(x,BASE+8,z,3.2,9,'#9fc4ff',1.8)}
+  }
   
   for(let i=0;i<(small?6:12);i++){const X=(i%2-.5)*1.7+(hash(i,1)-.5)*.3,z=12.2+Math.floor(i/2)*1.6;blk(k,1.5,.3,1.35,X,g(X,z)-.05,z,DARK,(hash(i,3)-.5)*.08,(hash(i,4)-.5)*.2,0,.07,SMOOTH)}
   // a planet that got away
-  tip(k,8.5,g(8.5,12)+.75,12,.4,0,.3,()=>{ball(1.05,0,0,0,'#c98a55',BRONZE,26);put(k,new T.TorusGeometry(1.6,.1,6,seg(40)).rotateX(PI/2).scale(1,.4,1),GOLD,GILT)});K.post(8.5,12,1.1,-1,g(8.5,12)+1.7);
+  tip(k,8.5,g(8.5,12)+.75,12,.4,0,.3,()=>{ball(1.05,0,0,0,'#c98a55',BRONZE,26);put(k,new T.TorusGeometry(1.6,.1,6,seg(40)).rotateX(PI/2).scale(1,.4,1),GOLD,GILT)});
+  K.post(8.5,12,1.1,-1,g(8.5,12)+1.7);
   rubble(k,-12.8,3.5,7,1.8,1,g(-12.8,3.5));rubble(k,12,-9.5,6,1.7,1,g(12,-9.5));
   for(let i=0;i<(small?14:46);i++){const a=i*2.399,q=13.8+hash(i,31)*4.5,x=S(a)*q,z=C(a)*q-2;if(Math.abs(x)<2.6&&z>0)continue;sprig(x,g(x,z)-.06,z,hash(i,33),hash(i,34),1)}
 }
@@ -88,13 +113,38 @@ const ring=i=>q=>{
   if(i==1)tip(k,0,r+.35,0,0,0,0,()=>{ball(.26,0,0,0,'#cfe0ff',GLASS,16,.5)});
   if(i==3)rod([[0,-r,0],[0,r,0]],.05,GOLD,GILT)
 };
-const sun=q=>{k=q;put(k,new T.SphereGeometry(.85,seg(30),seg(20)),'#ffd27a',GLASS,0,0,0,0,0,0,.9);for(let i=0;i<14;i++){const y=1-(i+.5)/7,a=i*2.399,r=Math.sqrt(Math.max(0,1-y*y));tip(k,r*S(a)*.8,y*.8,r*C(a)*.8,Math.acos(y)*C(a),0,-Math.acos(y)*S(a),()=>put(k,new T.ConeGeometry(.12,.55,6),GOLD,GILT,0,.25,0))}};
+const sun=q=>{
+  k=q;
+  put(k,new T.SphereGeometry(.85,seg(30),seg(20)),'#ffd27a',GLASS,0,0,0,0,0,0,.9);
+  for(let i=0;i<14;i++){
+    const y=1-(i+.5)/7,a=i*2.399,r=Math.sqrt(Math.max(0,1-y*y));
+    tip(k,r*S(a)*.8,y*.8,r*C(a)*.8,Math.acos(y)*C(a),0,-Math.acos(y)*S(a),()=>put(k,new T.ConeGeometry(.12,.55,6),GOLD,GILT,0,.25,0))
+  }
+};
 // [how far out, size, color, speed, what kind]
 const PLANETS=[[1.45,.15,'#c9b8a6',1.6,SMOOTH],[1.95,.23,'#e8b35c',1.1,GILT],[2.45,.25,'#4fa7e0',.8,SMOOTH],[3.05,.36,'#d98b5f',.42,SMOOTH]];
-const planet=i=>q=>{k=q;const[r,s,c,,kd]=PLANETS[i];rod([[0,-.1-i*.12,0],[r,-.1-i*.12,0]],.032,GOLD,GILT);rod([[r,-.1-i*.12,0],[r,0,0]],.032,GOLD,GILT);ball(s,r,.02,0,c,kd,18,kd==SMOOTH?.12:0);if(i==2)ball(.07,r+.38,.14,0,PALE,SMOOTH,10);if(i==3)put(k,new T.TorusGeometry(.58,.05,5,seg(30)).rotateX(PI/2).scale(1,.4,1),GOLD,GILT,r,.02,0,.35,0,0)};
+const planet=i=>q=>{
+  k=q;
+  const[r,s,c,,kd]=PLANETS[i];
+  rod([[0,-.1-i*.12,0],[r,-.1-i*.12,0]],.032,GOLD,GILT);
+  rod([[r,-.1-i*.12,0],[r,0,0]],.032,GOLD,GILT);
+  ball(s,r,.02,0,c,kd,18,kd==SMOOTH?.12:0);
+  if(i==2)ball(.07,r+.38,.14,0,PALE,SMOOTH,10);
+  if(i==3)put(k,new T.TorusGeometry(.58,.05,5,seg(30)).rotateX(PI/2).scale(1,.4,1),GOLD,GILT,r,.02,0,.35,0,0)
+};
 // a wheel with teeth
-const wheel=(r,n)=>q=>{k=q;turn(k,[[r,-.07],[r,.07],[r*.8,.07],[r*.8,-.07],[r,-.07]],0,0,0,GOLD,GILT,30);for(let i=0;i<n;i++){const a=i/n*TAU;put(k,hewn(.1,.13,.14,.01),GOLD,GILT,S(a)*(r+.05),0,C(a)*(r+.05),0,a,0)}for(let i=0;i<4;i++)put(k,hewn(.1,.09,r*1.7,.01),BZ,BRONZE,0,0,0,0,i*PI/4,0)};
-const crank=q=>{k=q;put(k,new T.CylinderGeometry(.13,.13,.7,seg(14)).rotateX(PI/2),GOLD,GILT);put(k,new T.TorusGeometry(.62,.07,8,seg(34)),BZ,BRONZE,0,0,.3);for(let i=0;i<3;i++)tip(k,0,0,.3,0,0,i*TAU/3,()=>{rod([[0,0,0],[0,.62,0]],.05,GOLD,GILT);ball(.12,0,.62,.06,GOLD)})};
+const wheel=(r,n)=>q=>{
+  k=q;
+  turn(k,[[r,-.07],[r,.07],[r*.8,.07],[r*.8,-.07],[r,-.07]],0,0,0,GOLD,GILT,30);
+  for(let i=0;i<n;i++){const a=i/n*TAU;put(k,hewn(.1,.13,.14,.01),GOLD,GILT,S(a)*(r+.05),0,C(a)*(r+.05),0,a,0)}
+  for(let i=0;i<4;i++)put(k,hewn(.1,.09,r*1.7,.01),BZ,BRONZE,0,0,0,0,i*PI/4,0)
+};
+const crank=q=>{
+  k=q;
+  put(k,new T.CylinderGeometry(.13,.13,.7,seg(14)).rotateX(PI/2),GOLD,GILT);
+  put(k,new T.TorusGeometry(.62,.07,8,seg(34)),BZ,BRONZE,0,0,.3);
+  for(let i=0;i<3;i++)tip(k,0,0,.3,0,0,i*TAU/3,()=>{rod([[0,0,0],[0,.62,0]],.05,GOLD,GILT);ball(.12,0,.62,.06,GOLD)})
+};
 const site=NOOKKIT.add({id:'stars',name:'The Star Machine',sub:'It still turns. Nobody is sure who it is showing the stars to.',
   hint:'In the Quiet Deep something ticks, very slowly.',region:'deep',x:456,z:72,ry:4.71,r:23,
   bare:[[0,-2,15],[0,14,7],[0,24,7]],stand:[-3.5,5.6,25],look:[.4,6.2,-3],

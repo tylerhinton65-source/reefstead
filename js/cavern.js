@@ -140,7 +140,13 @@ function*build({open,all,put,geom,shard,win,blk,lampAt,rim,small}){
         const n=small?18:40,m=small?4:8,p=[],nn=[],u=[],ix=[];
         for(let j=0;j<=n;j++){
           const f=j/n,z=mix(z0,z1,Math.min(1,Math.pow(f,.36))),y=mix(y0,y1,f<.04?f*.35:mix(.014,1,(f-.04)/.96));
-          for(let e=0;e<=m;e++){const s=e/m-.5,wide=W*(1.1+.75*f);p.push(x+s*wide,y,z-.8*C(s*PI)-(n3(s*4+id,f*9,2)-.5)*2*f);nn.push(s,0,-1);u.push(s*2,f*(y0-y1));if(j&&e){const v=j*(m+1)+e;ix.push(v,v-1,v-m-1,v-m-1,v-1,v-m-2)}}
+          for(let e=0;e<=m;e++){
+            const s=e/m-.5,wide=W*(1.1+.75*f);
+            p.push(x+s*wide,y,z-.8*C(s*PI)-(n3(s*4+id,f*9,2)-.5)*2*f);
+            nn.push(s,0,-1);
+            u.push(s*2,f*(y0-y1));
+            if(j&&e){const v=j*(m+1)+e;ix.push(v,v-1,v-m-1,v-m-1,v-1,v-m-2)}
+          }
         }
         put(k,geom(p,nn,u,ix),'#c8fff8',71)
       };
@@ -149,7 +155,13 @@ function*build({open,all,put,geom,shard,win,blk,lampAt,rim,small}){
         strip(-w*.36,w*.55,r+9,foot+2.4,h-1,LAKE-1,q*5+2);
         strip(w*.42,w*.45,r+9,foot+3,h-3,LAKE-1,q*5+3);
         // the lip it runs over
-        for(let i=0;i<5;i++){const g=new T.SphereGeometry(1,small?8:16,small?6:11),o=g.attributes.position;for(let j=0;j<o.count;j++){const f=.8+.5*n3(o.getX(j)*1.3+i*9,o.getY(j)*1.3+q,o.getZ(j)*1.3);o.setXYZ(j,o.getX(j)*f,o.getY(j)*f,o.getZ(j)*f)}g.computeVertexNormals();g.scale(w*(.34+.2*hash(i,q)),3+3*hash(i,q+4),6);put(k,g,ROCK,70,(i-2)*w*.42,h-(i%4?-.6:3.2)-3.4,r+5+hash(i,q+7)*3)}
+        for(let i=0;i<5;i++){
+          const g=new T.SphereGeometry(1,small?8:16,small?6:11),o=g.attributes.position;
+          for(let j=0;j<o.count;j++){const f=.8+.5*n3(o.getX(j)*1.3+i*9,o.getY(j)*1.3+q,o.getZ(j)*1.3);o.setXYZ(j,o.getX(j)*f,o.getY(j)*f,o.getZ(j)*f)}
+          g.computeVertexNormals();
+          g.scale(w*(.34+.2*hash(i,q)),3+3*hash(i,q+4),6);
+          put(k,g,ROCK,70,(i-2)*w*.42,h-(i%4?-.6:3.2)-3.4,r+5+hash(i,q+7)*3)
+        }
         // spray where it meets the lake
         for(let i=0;i<7;i++)k.sp(1,(i-3)*w*.2,LAKE,foot-.6-hash(i,q)*1.6,'#dffffa',0,1.7+hash(i,3),.7+hash(i,q+2)*.8,1.5,small?6:12)
       });
@@ -167,7 +179,13 @@ function*build({open,all,put,geom,shard,win,blk,lampAt,rim,small}){
       k.at(S(a)*r,h,C(a)*r,a+PI,()=>{
         const W=n*7.4;
         // the rock it is cut into: a shoulder under the ledge that runs back into the wall, and a brow over the roofs
-        const lump=(x,y,z,a,b,c,id)=>{const g=new T.SphereGeometry(1,small?14:34,small?9:22),o=g.attributes.position;for(let j=0;j<o.count;j++){const X=o.getX(j),Y=o.getY(j),Z=o.getZ(j),f=.72+.6*n3(X*1.6+id*7,Y*2.4+3,Z*1.6+id)+.16*n3(X*6+id,Y*7,Z*6);o.setXYZ(j,X*f,Y*f,Z*f)}g.scale(a,b,c);g.computeVertexNormals();put(k,g,ROCK,70,x,y,z)};
+        const lump=(x,y,z,a,b,c,id)=>{
+          const g=new T.SphereGeometry(1,small?14:34,small?9:22),o=g.attributes.position;
+          for(let j=0;j<o.count;j++){const X=o.getX(j),Y=o.getY(j),Z=o.getZ(j),f=.72+.6*n3(X*1.6+id*7,Y*2.4+3,Z*1.6+id)+.16*n3(X*6+id,Y*7,Z*6);o.setXYZ(j,X*f,Y*f,Z*f)}
+          g.scale(a,b,c);
+          g.computeVertexNormals();
+          put(k,g,ROCK,70,x,y,z)
+        };
         blk(k,W+5,2.4,20,0,-1.2,-3.5,ROCK,0,0,0,.5,70);
         lump(0,-9.6,-9,W*.62+6,9.5,15,q);lump(W*.12,-21,-15,W*.4+5,12,14,q+20);
         lump(0,20.5,-10,W*.6+8,7,13,q+40);

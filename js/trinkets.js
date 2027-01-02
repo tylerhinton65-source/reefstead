@@ -56,7 +56,10 @@ add('t_globe','Globe',.26,.26,.4,[1,1,1],'Mostly blue. You are somewhere in the 
 add('t_scope','Brass spyglass',.34,.2,.3,[1,0,2],'Stands by the window. There is always something out there.',k=>{
   k.at(0,.22,0,.35,()=>{
     const L=[[.026,.13,-.1,WALNUT,WOOD],[.0215,.11,.01,BRASS,METAL],[.017,.09,.1,BRASS,METAL]];
-    for(const[r,l,z,c,kd]of L){k.add(new T.CylinderGeometry(r,r,l,20),c,0,k.m(0,0,-z*1.0,PI/2-.16+.16,0,0),kd);for(const e of[-1,1])k.add(new T.TorusGeometry(r+.001,.003,6,20),BRASS,0,k.m(0,0,-z+e*l/2),METAL)}
+    for(const[r,l,z,c,kd]of L){
+      k.add(new T.CylinderGeometry(r,r,l,20),c,0,k.m(0,0,-z*1.0,PI/2-.16+.16,0,0),kd);
+      for(const e of[-1,1])k.add(new T.TorusGeometry(r+.001,.003,6,20),BRASS,0,k.m(0,0,-z+e*l/2),METAL)
+    }
     k.add(new T.CylinderGeometry(.029,.029,.012,20),BRASS,0,k.m(0,0,.17,PI/2),METAL);
     k.add(new T.CircleGeometry(.024,20),'#2a5a6b',0,k.m(0,0,.177),GLOSS)
   });
@@ -81,7 +84,10 @@ add('t_bottle','Ship in a bottle',.36,.15,.17,[0,2,0],'Nobody knows how it got i
   const hull=new T.SphereGeometry(.04,16,8,0,TAU,PI/2,PI/2);
   k.add(hull,WALNUT,0,k.m(-.04,.104,0,0,0,0,1.25,.62,.45),WOOD);
   k.bx(.095,.004,.03,-.04,.105,0,OAK);
-  for(const[x,h]of[[-.068,.042],[-.038,.05],[-.01,.038]]){k.cy(.0014,.0018,h,x,.106+h/2,0,WALNUT,0,6);for(const j of[.32,.72])k.add(new T.CylinderGeometry(.012,.012,h*.36,8,1,true,PI*.05,PI*.9),'#f6efdc',0,k.m(x-.007,.106+h*j,0,PI/2*0,0,0,1,1,1.05),CLOTH)}
+  for(const[x,h]of[[-.068,.042],[-.038,.05],[-.01,.038]]){
+    k.cy(.0014,.0018,h,x,.106+h/2,0,WALNUT,0,6);
+    for(const j of[.32,.72])k.add(new T.CylinderGeometry(.012,.012,h*.36,8,1,true,PI*.05,PI*.9),'#f6efdc',0,k.m(x-.007,.106+h*j,0,PI/2*0,0,0,1,1,1.05),CLOTH)
+  }
   k.bx(.012,.007,.001,-.038,.16,0,CORAL)
 });
 add('t_radio','Old radio',.3,.14,.2,[1,1,1],'Gets one station. It is mostly whales.',k=>{
@@ -208,7 +214,10 @@ add('t_snow','Snow globe',.16,.16,.2,[0,2,0],'Your first dome, in the winter it 
   k.cy(.0282,.0282,.009,0,.092,0,'#e8eceb',0,20);
   for(let i=0;i<4;i++){const a=i*PI/2+.4;k.sp(.0075,S(a)*.0255,.105,C(a)*.0255,'#ffd98c',.9,1,1,1,8)}
   for(const[x,z,h]of[[.038,.015,.03],[-.035,-.02,.036]])for(let j=0;j<3;j++)k.add(new T.ConeGeometry(.012-j*.003,.014,8),'#3f7a5c',0,k.m(x,.095+j*h*.3,z),0);
-  for(let i=0;i<34;i++){const a=hash(i,1)*TAU,y=hash(i,2)*.08+.095,r=Math.sqrt(Math.max(0,.0042-(y-.112)**2))*Math.sqrt(hash(i,3));k.add(new T.OctahedronGeometry(.0018),'#ffffff',.3,k.m(S(a)*r,y,C(a)*r))}
+  for(let i=0;i<34;i++){
+    const a=hash(i,1)*TAU,y=hash(i,2)*.08+.095,r=Math.sqrt(Math.max(0,.0042-(y-.112)**2))*Math.sqrt(hash(i,3));
+    k.add(new T.OctahedronGeometry(.0018),'#ffffff',.3,k.m(S(a)*r,y,C(a)*r))
+  }
 });
 add('t_shells','Bowl of shells',.26,.26,.12,[0,1,0],'One for every good swim.',k=>{
   lathe(k,[[0,.004],[.05,.004],[.055,.012],[.1,.045],[.118,.075],[.112,.076],[.094,.05],[.05,.02],[0,.018]],0,0,0,SAGE);
@@ -216,26 +225,42 @@ add('t_shells','Bowl of shells',.26,.26,.12,[0,1,0],'One for every good swim.',k
     const p=[],n=9;
     p.push([0,-r*.55]);
     for(let i=0;i<=n*2;i++){const q=-1.15+i/(n*2)*2.3,s=r*(i%2?1:.92);p.push([S(q)*s,C(q)*s*.86-r*.1])}
-    k.at(x,y,z,a,()=>{const o=k.o;k.o=o.clone().multiply(k.m(0,0,0,t));slabOf(k,p,r*.32,0,0,0,c,GLOSS,{e:r*.13});for(let i=-3;i<4;i++)k.bx(r*.035,r*.95,r*.03,S(i*.34)*r*.42,r*.18,r*.165,'#ffffff66',0,0,0,-i*.34);k.o=o})
+    k.at(x,y,z,a,()=>{
+      const o=k.o;
+      k.o=o.clone().multiply(k.m(0,0,0,t));
+      slabOf(k,p,r*.32,0,0,0,c,GLOSS,{e:r*.13});
+      for(let i=-3;i<4;i++)k.bx(r*.035,r*.95,r*.03,S(i*.34)*r*.42,r*.18,r*.165,'#ffffff66',0,0,0,-i*.34);
+      k.o=o
+    })
   };
   shell(-.045,.068,.028,.05,'#f0a884',.4,-.95);
   shell(.048,.066,.03,.046,'#f3ead6',-.5,-1);
   shell(.0,.074,-.045,.05,'#d9766c',.1,-.7);
   // a spiral one on top
-k.at(.012,.1,.018,.9,()=>{let y=0;for(let i=0;i<11;i++){const r=.021*Math.pow(.84,i);k.add(new T.TorusGeometry(r*.62,r*.5,7,14),i%2?'#e7c9a5':'#c98f63',0,k.m(y-.03,0,0,0,PI/2,0),GLOSS);y+=r*.78}k.sp(.012,-.034,.0,0,'#f7dcc6',0,.6,1,1,10)})
+k.at(.012,.1,.018,.9,()=>{
+  let y=0;
+  for(let i=0;i<11;i++){const r=.021*Math.pow(.84,i);k.add(new T.TorusGeometry(r*.62,r*.5,7,14),i%2?'#e7c9a5':'#c98f63',0,k.m(y-.03,0,0,0,PI/2,0),GLOSS);y+=r*.78}
+  k.sp(.012,-.034,.0,0,'#f7dcc6',0,.6,1,1,10)
+})
 });
 add('t_glassjar','Jar of sea glass',.13,.13,.2,[0,1,0],'Old bottles, sanded smooth by a hundred years of tide.',k=>{
   k.gl(new T.LatheGeometry([[0,.002],[.05,.002],[.056,.012],[.056,.13],[.04,.152],[.04,.165]].map(p=>new T.Vector2(...p)),28),k.m(0,0,0));
   k.cy(.043,.043,.022,0,.172,0,'#a9764a',0,20);
   const c=['#6fc7b5','#3f9f8f','#bfe6dc','#4f8fc0','#e8f3ea','#9fd06f','#d98c5a'];
-  for(let i=0;i<44;i++){const a=i*2.4,r=.044*Math.sqrt(hash(i,4)),y=.012+i/44*.1;k.add(facet(new T.DodecahedronGeometry(.0125)),c[i%7],.12,k.m(S(a)*r,y,C(a)*r,hash(i,1)*6,hash(i,2)*6,0,1.1,.55,.85),GLOSS)}
+  for(let i=0;i<44;i++){
+    const a=i*2.4,r=.044*Math.sqrt(hash(i,4)),y=.012+i/44*.1;
+    k.add(facet(new T.DodecahedronGeometry(.0125)),c[i%7],.12,k.m(S(a)*r,y,C(a)*r,hash(i,1)*6,hash(i,2)*6,0,1.1,.55,.85),GLOSS)
+  }
 });
 add('t_cacti','Three little cacti',.32,.14,.18,[0,1,0],'They like it here. It is hard to tell, but they do.',k=>{
   [[-.1,CLAY],[0,CREAM],[.1,TEAL]].forEach(([x,c],i)=>{
     k.at(x,0,0,0,()=>{
       lathe(k,[[0,.002],[.03,.002],[.04,.055],[.036,.055],[.034,.048],[0,.048]],0,0,0,c);
       k.cy(.034,.034,.004,0,.049,0,'#4a3022',0,16);
-      const rib=(X,Y,Z,r,h)=>{for(let j=0;j<8;j++){const a=j/8*TAU;k.add(new T.SphereGeometry(r*.45,6,6),j%2?'#5d9a5a':'#4f8a4f',0,k.m(X+S(a)*r*.66,Y,Z+C(a)*r*.66,0,0,0,1,h/r/.45,1),19)}k.add(new T.SphereGeometry(r*.86,12,10),'#4f8a4f',0,k.m(X,Y,Z,0,0,0,1,h/r*1.08,1),19)};
+      const rib=(X,Y,Z,r,h)=>{
+        for(let j=0;j<8;j++){const a=j/8*TAU;k.add(new T.SphereGeometry(r*.45,6,6),j%2?'#5d9a5a':'#4f8a4f',0,k.m(X+S(a)*r*.66,Y,Z+C(a)*r*.66,0,0,0,1,h/r/.45,1),19)}
+        k.add(new T.SphereGeometry(r*.86,12,10),'#4f8a4f',0,k.m(X,Y,Z,0,0,0,1,h/r*1.08,1),19)
+      };
       if(i==0)rib(0,.085,0,.034,.036);
       if(i==1){rib(0,.1,0,.018,.055);rib(.026,.115,0,.01,.022);k.st([.012,.095,0],[.026,.1,0],.007,'#4f8a4f')}
       if(i==2){rib(0,.078,0,.03,.03);rib(.004,.12,.002,.02,.02);k.sp(.009,.004,.145,.002,'#f08fb0',0,1,.7,1,8)}
@@ -256,7 +281,10 @@ add('t_bonsai','Tiny tree',.3,.22,.32,[0,2,0],'Seventy years old, and very patie
 });
 add('t_fruit','Fruit bowl',.32,.32,.2,[0,1,0],'For looking at. Snacks are in the kitchen.',k=>{
   lathe(k,[[0,0],[.06,0],[.062,.012],[.045,.02],[.09,.045],[.14,.085],[.146,.095],[.138,.095],[.085,.055],[0,.04]],0,0,0,OAK,WOOD,36);
-  for(const[x,y,z,c]of[[-.05,.095,.04,'#d9502f'],[.05,.095,.045,'#e2932f'],[.0,.098,-.055,'#8fb545'],[.065,.1,-.03,'#d9502f']]){ball(k,.043,x,y,z,c,1,.93,1);k.cy(.0018,.0022,.014,x,y+.044,z,'#5a3a26',0,5)}
+  for(const[x,y,z,c]of[[-.05,.095,.04,'#d9502f'],[.05,.095,.045,'#e2932f'],[.0,.098,-.055,'#8fb545'],[.065,.1,-.03,'#d9502f']]){
+    ball(k,.043,x,y,z,c,1,.93,1);
+    k.cy(.0018,.0022,.014,x,y+.044,z,'#5a3a26',0,5)
+  }
   for(let i=0;i<3;i++)tube(k,Array.from({length:7},(_,j)=>{const t=-1+j/3;return[-.02+i*.022+t*.01,.15-t*t*.028+i*.004,t*.085]}),.0145-(i==1?0:.001),'#f0c63f',{n:8,kind:GLOSS});
   k.cy(.006,.009,.02,.0,.13,-.09,'#6b4a2c',0,8,.9)
 });
@@ -280,7 +308,16 @@ add('t_tea','Tea set',.4,.28,.17,[1,1,0],'Two cups. In case someone drops by, or
 add('t_cookies','Cookie jar',.18,.18,.25,[0,1,0],'The lid clinks. Everyone can hear you.',k=>{
   k.gl(new T.LatheGeometry([[0,.002],[.06,.002],[.075,.02],[.078,.12],[.062,.16],[.062,.17]].map(p=>new T.Vector2(...p)),28),k.m(0,0,0));
   lathe(k,[[0,.165],[.068,.165],[.07,.178],[.05,.192],[.012,.2],[.016,.212],[.014,.226],[0,.23]],0,0,0,CORAL);
-  for(let i=0;i<16;i++){const a=i*2.1,r=.032+(i%3)*.006,y=.016+i*.0085;k.at(S(a)*r,y,C(a)*r,a,()=>{const o=k.o;k.o=o.clone().multiply(k.m(0,0,0,.35*(i%2?1:-1)));k.cy(.028,.03,.009,0,0,0,'#c98d4f',0,14);for(let j=0;j<4;j++)k.sp(.0038,S(j*1.7+i)*.016,.006,C(j*1.7+i)*.016,'#4a2c1c',0,1,1,1,6);k.o=o})}
+  for(let i=0;i<16;i++){
+    const a=i*2.1,r=.032+(i%3)*.006,y=.016+i*.0085;
+    k.at(S(a)*r,y,C(a)*r,a,()=>{
+      const o=k.o;
+      k.o=o.clone().multiply(k.m(0,0,0,.35*(i%2?1:-1)));
+      k.cy(.028,.03,.009,0,0,0,'#c98d4f',0,14);
+      for(let j=0;j<4;j++)k.sp(.0038,S(j*1.7+i)*.016,.006,C(j*1.7+i)*.016,'#4a2c1c',0,1,1,1,6);
+      k.o=o
+    })
+  }
 });
 add('t_clock','Alarm clock',.15,.09,.2,[1,0,0],'Set to never.',k=>{
   k.cy(.06,.06,.045,0,.08,0,CORAL,0,32,PI/2);
@@ -290,7 +327,10 @@ add('t_clock','Alarm clock',.15,.09,.2,[1,0,0],'Set to never.',k=>{
   k.bx(.004,.026,.0015,.01,.088,.027,INK,0,0,0,-1);
   k.bx(.003,.038,.0015,-.011,.094,.028,INK,0,0,0,.6);
   k.cy(.0035,.0035,.004,0,.08,.028,BRASS,0,10,PI/2);
-  for(const s of[-1,1]){k.at(s*.036,.145,0,0,()=>{const o=k.o;k.o=o.clone().multiply(k.m(0,0,0,0,0,-s*.5));k.la([[0,.022],[.012,.02],[.022,.008],[.024,0],[0,0]],0,0,0,BRASS,0,18,METAL);k.o=o});k.st([s*.03,.03,.0],[s*.045,.004,0],.005,BRASS)}
+  for(const s of[-1,1]){
+    k.at(s*.036,.145,0,0,()=>{const o=k.o;k.o=o.clone().multiply(k.m(0,0,0,0,0,-s*.5));k.la([[0,.022],[.012,.02],[.022,.008],[.024,0],[0,0]],0,0,0,BRASS,0,18,METAL);k.o=o});
+    k.st([s*.03,.03,.0],[s*.045,.004,0],.005,BRASS)
+  }
   k.st([0,.14,0],[0,.165,0],.003,BRASS);k.sp(.007,0,.168,0,BRASS)
 });
 
@@ -298,7 +338,12 @@ add('t_clock','Alarm clock',.15,.09,.2,[1,0,0],'Set to never.',k=>{
 add('t_chess','Chess set',.36,.36,.12,[1,1,0],'It is always your move.',k=>{
   board(k,.34,.022,.34,0,.012,0,WALNUT,WOOD,.012);
   for(let i=0;i<8;i++)for(let j=0;j<8;j++)if((i+j)%2)k.bx(.038,.002,.038,(i-3.5)*.038,.0235,(j-3.5)*.038,'#e6d3a8',0,0,0,0,WOOD);
-  const man=(i,j,c,h,top)=>{const x=(i-3.5)*.038,z=(j-3.5)*.038;k.la([[0,0],[.012,0],[.0125,.004],[.006,.01],[.0045,h*.7],[.0085,h*.78],[top?.007:.004,h],[0,h]],x,.024,z,c,0,8,GLOSS);top==1&&k.sp(.0075,x,.024+h,z,c,0,1,1,1,6);if(top==2){k.bx(.003,.012,.003,x,.03+h,z,c);k.bx(.009,.003,.003,x,.031+h,z,c)}};
+  const man=(i,j,c,h,top)=>{
+    const x=(i-3.5)*.038,z=(j-3.5)*.038;
+    k.la([[0,0],[.012,0],[.0125,.004],[.006,.01],[.0045,h*.7],[.0085,h*.78],[top?.007:.004,h],[0,h]],x,.024,z,c,0,8,GLOSS);
+    top==1&&k.sp(.0075,x,.024+h,z,c,0,1,1,1,6);
+    if(top==2){k.bx(.003,.012,.003,x,.03+h,z,c);k.bx(.009,.003,.003,x,.031+h,z,c)}
+  };
   for(const[c,b,p]of[['#f0e6cf',7,6],['#3a2b25',0,1]]){
     for(let i=0;i<8;i++)man(i,p+(i==4?(p==6?-2:2):i==3&&p==1?1:0),c,.028,1);
     [.036,.034,.042,.05,.056,.042,.034,.036].forEach((h,i)=>{if(!(p==6&&i==6))man(i,b,c,h,i==4?2:i==3||i==2||i==5?1:0)})
@@ -311,7 +356,11 @@ add('t_duck','Rubber duck',.13,.13,.13,[0,1,0],'Waterproof. It checks out.',k=>{
   k.add(new T.ConeGeometry(.026,.05,12),Y,0,k.m(0,.066,-.055,-.95),GLOSS);
   ball(k,.034,0,.096,.022,Y);
   k.add(new T.SphereGeometry(.016,12,8),'#f0803a',0,k.m(0,.092,.056,0,0,0,1.1,.42,1),GLOSS);
-  for(const s of[-1,1]){k.add(new T.SphereGeometry(.026,12,8),'#f6c22c',0,k.m(s*.045,.05,-.008,0,s*.2,0,.35,.75,1.2),GLOSS);k.sp(.0055,s*.0145,.104,.049,'#1d2428',0,1,1,1,8);k.sp(.002,s*.0135,.1065,.0535,'#ffffff',.3,1,1,1,6)}
+  for(const s of[-1,1]){
+    k.add(new T.SphereGeometry(.026,12,8),'#f6c22c',0,k.m(s*.045,.05,-.008,0,s*.2,0,.35,.75,1.2),GLOSS);
+    k.sp(.0055,s*.0145,.104,.049,'#1d2428',0,1,1,1,8);
+    k.sp(.002,s*.0135,.1065,.0535,'#ffffff',.3,1,1,1,6)
+  }
 });
 add('t_sub','Toy submarine',.28,.12,.17,[1,1,0],'Handles better than the real one, and is easier to park.',k=>{
   const Y='#f0b429';
@@ -338,7 +387,11 @@ add('t_whale','Plush whale',.3,.24,.17,[0,1,0],'For hugging. Company policy no l
 add('t_octo','Plush octopus',.26,.26,.17,[0,1,0],'Gives the best hugs. It is simple arithmetic.',k=>{
   const c='#e58a78';
   k.add(new T.SphereGeometry(.068,24,16),c,0,k.m(0,.098,0,0,0,0,1,1.08,1),CLOTH);
-  for(let i=0;i<8;i++){const a=(i+.5)/8*TAU;tube(k,[[S(a)*.03,.055,C(a)*.03],[S(a)*.075,.026,C(a)*.075],[S(a)*.11,.018,C(a)*.11],[S(a+.12)*.122,.034,C(a+.12)*.122]],.0165,c,{kind:CLOTH,n:9,seg:12});k.sp(.0165,S(a+.12)*.122,.034,C(a+.12)*.122,c,0,1,1,1,8)}
+  for(let i=0;i<8;i++){
+    const a=(i+.5)/8*TAU;
+    tube(k,[[S(a)*.03,.055,C(a)*.03],[S(a)*.075,.026,C(a)*.075],[S(a)*.11,.018,C(a)*.11],[S(a+.12)*.122,.034,C(a+.12)*.122]],.0165,c,{kind:CLOTH,n:9,seg:12});
+    k.sp(.0165,S(a+.12)*.122,.034,C(a+.12)*.122,c,0,1,1,1,8)
+  }
   for(const s of[-1,1]){k.sp(.013,s*.024,.108,.062,'#ffffff',0,1,1,.5,12);k.sp(.0075,s*.022,.107,.068,'#1d2428',0,1,1,.6,10);k.sp(.01,s*.04,.088,.053,'#f3b3a6',0,1,.7,.5,8)}
   tube(k,[[-.012,.086,.064],[0,.08,.067],[.012,.086,.064]],.002,'#7a3b30',{n:5})
 });
@@ -354,7 +407,15 @@ add('t_jelly','Stapler in jelly',.24,.16,.12,[0,1,0],'A classic. It still staple
   for(let i=0;i<P.count;i++){const x=P.getX(i),z=P.getZ(i),f=1+.055*C(Math.atan2(x,z)*12)*Math.min(1,(.07-P.getY(i))/.03);P.setXYZ(i,x*f*1.12,P.getY(i),z*f)}
   J.computeVertexNormals();
   k.add(J,'#ffb52a',.2,k.m(0,0,0),GLOSS);
-  k.at(0,.05,0,.35,()=>{const o=k.o;k.o=o.clone().multiply(k.m(0,0,0,0,0,.2));k.rb(.1,.008,.022,.005,0,-.006,0,INK);k.rb(.092,.016,.02,.007,.0,.016,0,'#c7302b',0,0,GLOSS);k.bx(.09,.01,.014,0,.01,0,STEEL);k.sp(.009,-.042,.012,0,'#c7302b');k.o=o})
+  k.at(0,.05,0,.35,()=>{
+    const o=k.o;
+    k.o=o.clone().multiply(k.m(0,0,0,0,0,.2));
+    k.rb(.1,.008,.022,.005,0,-.006,0,INK);
+    k.rb(.092,.016,.02,.007,.0,.016,0,'#c7302b',0,0,GLOSS);
+    k.bx(.09,.01,.014,0,.01,0,STEEL);
+    k.sp(.009,-.042,.012,0,'#c7302b');
+    k.o=o
+  })
 });
 add('t_mug','Boss mug',.13,.1,.12,[0,1,0],'"World\'s Okayest Boss." You are the boss now, so it is yours.',k=>{
   lathe(k,[[0,.003],[.036,.003],[.042,.01],[.043,.1],[.039,.1],[.037,.012],[0,.012]],0,0,0,WHITE,GLOSS,32);
@@ -396,14 +457,23 @@ add('t_diver','Tiny diver',.14,.13,.24,[1,1,0],'An old copper-helmet diver. He n
   k.cap(.034,.035,0,.115,0,su);
   k.la([[.022,.15],[.045,.146],[.047,.155],[.03,.166]],0,0,0,cu,0,22,METAL);
   k.sp(.037,0,.193,0,cu,0,1,1,1,22);
-  for(const[a,r]of[[0,.017],[1.35,.012],[-1.35,.012]]){k.add(new T.TorusGeometry(r,.0035,7,18),BRASS,0,k.m(S(a)*.034,.195,C(a)*.034,0,a),METAL);k.add(new T.CircleGeometry(r,16),'#24505f',0,k.m(S(a)*.0355,.195,C(a)*.0355,0,a),GLOSS)}
+  for(const[a,r]of[[0,.017],[1.35,.012],[-1.35,.012]]){
+    k.add(new T.TorusGeometry(r,.0035,7,18),BRASS,0,k.m(S(a)*.034,.195,C(a)*.034,0,a),METAL);
+    k.add(new T.CircleGeometry(r,16),'#24505f',0,k.m(S(a)*.0355,.195,C(a)*.0355,0,a),GLOSS)
+  }
   k.pipe([[0,.21,-.032],[.03,.21,-.06],[.045,.15,-.05],[.034,.12,-.02]],.0045,'#9a3b2a');
   k.bx(.03,.036,.01,0,.125,.034,'#8f9a9c')
 });
 add('t_plane','Paper plane',.2,.26,.12,[0,0,0],'Folded from a memo about folding memos.',k=>{
   k.cy(.028,.03,.01,0,.005,0,WALNUT,0,18);
   k.st([0,.01,0],[0,.075,-.01],.0025,BRASS);
-  const g=(P)=>{const q=new T.BufferGeometry;q.setAttribute('position',new T.Float32BufferAttribute(P.flat(),3));q.setAttribute('uv',new T.Float32BufferAttribute(P.flatMap(()=>[0,0]),2));q.computeVertexNormals();return q};
+  const g=(P)=>{
+    const q=new T.BufferGeometry;
+    q.setAttribute('position',new T.Float32BufferAttribute(P.flat(),3));
+    q.setAttribute('uv',new T.Float32BufferAttribute(P.flatMap(()=>[0,0]),2));
+    q.computeVertexNormals();
+    return q
+  };
   const n=[0,.115,.12],b=[0,.078,-.1],m=[0,.095,-.1];
   for(const s of[-1,1]){
     const w=[s*.085,.108,-.1],i=[s*.012,.1,-.1],F=(p,q,r,c)=>{k.add(g([p,q,r]),c,0,k.m(0,0,0));k.add(g([p,r,q]),c,0,k.m(0,0,0))};
@@ -431,7 +501,11 @@ const shelf={
   t_side:{n:'Sideboard',w:1.6,d:.44,h:.78,cost:[2,1,0],blurb:'Doors below, and a long clear top for the things you love.',mk(k){
     board(k,1.6,.035,.44,0,.762,0,WALNUT,WOOD,.02);
     board(k,1.54,.5,.4,0,.49,0,WALNUT,WOOD,.015);
-    for(let i=0;i<4;i++){const x=(i-1.5)*.375;board(k,.36,.45,.02,x,.49,.205,'#e9dfc8',WOOD,.012);k.fine(()=>{for(let j=-3;j<4;j++)k.bx(.008,.41,.006,x+j*.045,.49,.217,'#cbbd9d',0,0,0,0,WOOD);k.sp(.012,x+(i%2?-1:1)*.15,.52,.226,BRASS)})}
+    for(let i=0;i<4;i++){
+      const x=(i-1.5)*.375;
+      board(k,.36,.45,.02,x,.49,.205,'#e9dfc8',WOOD,.012);
+      k.fine(()=>{for(let j=-3;j<4;j++)k.bx(.008,.41,.006,x+j*.045,.49,.217,'#cbbd9d',0,0,0,0,WOOD);k.sp(.012,x+(i%2?-1:1)*.15,.52,.226,BRASS)})
+    }
     for(const x of[-.68,.68])for(const z of[-.15,.15])k.add(new T.CylinderGeometry(.02,.012,.24,12),BRASS,0,k.m(x,.12,z),METAL)
   }},
   t_plinth:{n:'Display stand',w:.4,d:.4,h:1,round:1,cost:[1,1,0],blurb:'Puts one thing in the spotlight.',mk(k){

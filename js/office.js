@@ -335,7 +335,13 @@ const parts={
     k.cy(.036,.036,.004,0,.085,0,'#2b160b',0,24)
   }},
   chair:{at:[-2.5,0,-.12],mk:k=>{k.indoor=true;officeChair(k)}},
-  badge:{mk:k=>{k.indoor=true;rb(k,.06,.004,.09,.008,0,0,0,PAPER);k.bx(.045,.002,.03,0,.004,-.018,'#2d7f86');k.bx(.012,.004,.014,0,.003,-.045,STEEL);k.pipe([[0,.004,-.05],[.05,.006,-.1],[.12,.004,-.06],[.1,.005,.02]],.005,'#2d4f86')}},
+  badge:{mk:k=>{
+    k.indoor=true;
+    rb(k,.06,.004,.09,.008,0,0,0,PAPER);
+    k.bx(.045,.002,.03,0,.004,-.018,'#2d7f86');
+    k.bx(.012,.004,.014,0,.003,-.045,STEEL);
+    k.pipe([[0,.004,-.05],[.05,.006,-.1],[.12,.004,-.06],[.1,.005,.02]],.005,'#2d4f86')
+  }},
   door:{at:[-.485,0,GLASS],mk:k=>{
     k.indoor=true;
     rb(k,.97,2.145,.045,.006,.485,.012,0,WOOD,0,0,29);
@@ -345,7 +351,14 @@ const parts={
     })
   }},
   // the two halves overlap a little in the middle, so nothing shows between them
-  liftL:{at:[-.33,0,END+.05],mk:k=>{k.indoor=true;k.bx(.7,2.16,.025,0,1.08,0,'#b3bcbe',0,0,0,0,0);k.bx(.012,2.16,.03,.344,1.08,0,DARK);k.bx(.5,1.9,.006,-.02,1.09,-.014,'#c2cacb',0,0,0,0,0);leaf(k,-.02,-.018);leaf(k,.0,.0145)}},
+  liftL:{at:[-.33,0,END+.05],mk:k=>{
+    k.indoor=true;
+    k.bx(.7,2.16,.025,0,1.08,0,'#b3bcbe',0,0,0,0,0);
+    k.bx(.012,2.16,.03,.344,1.08,0,DARK);
+    k.bx(.5,1.9,.006,-.02,1.09,-.014,'#c2cacb',0,0,0,0,0);
+    leaf(k,-.02,-.018);
+    leaf(k,.0,.0145)
+  }},
   liftR:{at:[.33,0,END+.08],mk:k=>{k.indoor=true;k.bx(.7,2.16,.025,0,1.08,0,'#b3bcbe',0,0,0,0,0);k.bx(.5,1.9,.006,.04,1.09,-.014,'#c2cacb',0,0,0,0,0);leaf(k,.04,-.018);leaf(k,.02,.0145)}},
   button:{at:[.9,1.14,END-.058],mk:k=>{k.indoor=true;k.cy(.028,.028,.016,0,0,0,'#fff3d8',.12,22,PI/2)}},
   bossChair:{at:[-1.6,0,-12.05],mk:k=>{k.indoor=true;officeChair(k,'#4a2a22')}}
@@ -372,7 +385,14 @@ const slide=(crack=0)=>(x,W,H)=>{
   text(x,'Vibes, by quarter',W*.8,H*.82,H*.04,'#46535b',500);
   if(crack){
     x.fillStyle='#0b1014';x.globalAlpha=.55;x.fillRect(0,0,W,H);x.globalAlpha=1;x.strokeStyle='#dfe9ee';
-    for(let i=0;i<17;i++){let X=W*.42,Y=H*.45,a=i*.37+S(i*7)*.2;x.lineWidth=2.4-i%3*.7;x.beginPath();x.moveTo(X,Y);for(let j=0;j<7;j++){a+=S(i*3+j*5)*.35;X+=C(a)*W*.09;Y+=S(a)*W*.09;x.lineTo(X,Y)}x.stroke()}
+    for(let i=0;i<17;i++){
+      let X=W*.42,Y=H*.45,a=i*.37+S(i*7)*.2;
+      x.lineWidth=2.4-i%3*.7;
+      x.beginPath();
+      x.moveTo(X,Y);
+      for(let j=0;j<7;j++){a+=S(i*3+j*5)*.35;X+=C(a)*W*.09;Y+=S(a)*W*.09;x.lineTo(X,Y)}
+      x.stroke()
+    }
     for(const[a,c]of[[.12,'#4fe3ff'],[.61,'#ff4fd0'],[.64,'#7dff6b']]){x.fillStyle=c;x.fillRect(W*a,0,3,H)}
   }
 };
@@ -405,20 +425,135 @@ const pictures={
   desk:{at:[0,.325,-.007],w:.56,h:.34,px:[768,466],draw:slide()},
   broken:{at:[0,.325,-.006],w:.56,h:.34,px:[768,466],draw:slide(1),hide:1},
   wall:[
-    {at:[RT-.012,1.6,-.7],w:.6,h:.8,ry:-PI/2,px:[420,560],draw:poster('SYNERGY','It means there are|fewer of you now.',(x,W,H)=>{sky(x,W,H,'#e88f4a','#5b2f55');x.fillStyle='#1c1622';for(let i=0;i<7;i++){x.beginPath();x.moveTo(i*W/6-50,H);x.lineTo(i*W/6,H*(.45+.2*S(i*2)));x.lineTo(i*W/6+60,H);x.fill()}x.fillStyle='#ffe3a8';x.beginPath();x.arc(W*.6,H*.4,W*.08,0,TAU);x.fill()})},
-    {at:[RT-.012,1.6,-4.5],w:.6,h:.8,ry:-PI/2,px:[420,560],draw:poster('TEAMWORK','Because someone has|to do Jerry\'s slides.',(x,W,H)=>{sky(x,W,H,'#6fb2c9','#1d4c66');x.fillStyle='#e9f1f2';for(let i=0;i<3;i++){const y=H*(.42+i*.17),X=W*(.3+i*.16);x.beginPath();x.ellipse(X,y,W*.17,H*.035,0,0,TAU);x.fill();for(let j=0;j<4;j++){x.fillRect(X-W*.12+j*W*.07,y-H*.07,4,H*.13)}}})},
-    {at:[L+.012,1.95,2.7],w:.6,h:.8,ry:PI/2,px:[420,560],draw:poster('HANG IN THERE','Dental starts after|your first ten years.',(x,W,H)=>{sky(x,W,H,'#a7cfa0','#3f6b52');x.fillStyle='#5a3b26';x.fillRect(0,H*.3,W,H*.05);x.fillStyle='#e6913f';x.beginPath();x.ellipse(W/2,H*.62,W*.1,H*.2,0,0,TAU);x.fill();x.beginPath();x.arc(W/2,H*.42,W*.09,0,TAU);x.fill();both(s=>{x.fillRect(W/2+s*W*.07-6,H*.3,12,H*.22);x.beginPath();x.moveTo(W/2+s*W*.09,H*.42);x.lineTo(W/2+s*W*.085,H*.3);x.lineTo(W/2+s*W*.02,H*.36);x.fill()});x.fillStyle='#1d2422';both(s=>{x.beginPath();x.arc(W/2+s*W*.035,H*.42,5,0,TAU);x.fill()})})},
-    {at:[PRINTER[0]+.02,1.09,1.468],w:.36,h:.25,ry:PI,rz:.03,px:[504,350],draw:(x,W,H)=>{x.fillStyle='#f6f1dc';x.fillRect(0,0,W,H);x.fillStyle='#c0463a';x.fillRect(0,0,W,H*.2);text(x,'NOTICE',W/2,H*.15,H*.13,'#fff',700);text(x,'Do NOT kick the printer.',W/2,H*.42,H*.105,'#1c2226',700);text(x,'It can feel fear, and',W/2,H*.59,H*.085,'#1c2226',500);text(x,'then it prints in landscape.',W/2,H*.7,H*.085,'#1c2226',500);text(x,'— Facilities (outsourced)',W/2,H*.89,H*.07,'#6a7378',500)}},
-    {at:[.8175,1.5,END+1.245],w:.5,h:.66,ry:-PI/2,px:[420,560],draw:(x,W,H)=>{sky(x,W,H,'#23404f','#10202a');text(x,'THIS ELEVATOR',W/2,H*.16,W*.105,'#f4efe2',700);text(x,'IS GOING PLACES.',W/2,H*.25,W*.105,'#f4efe2',700);x.fillStyle='#e0a33c';for(let i=0;i<4;i++)x.fillRect(W*(.2+i*.16),H*(.62-i*.075),W*.12,H*(.05+i*.075));x.strokeStyle='#e0463a';x.lineWidth=W*.02;x.beginPath();x.moveTo(W*.18,H*.36);x.lineTo(W*.8,H*.62);x.stroke();text(x,'Ask your manager if you are, too.',W/2,H*.78,W*.056,'#cfd6d4',500);text(x,'Last inspected: we\'ll circle back.',W/2,H*.9,W*.045,'#8fa0a4',400)}},
+    {at:[RT-.012,1.6,-.7],w:.6,h:.8,ry:-PI/2,px:[420,560],draw:poster('SYNERGY','It means there are|fewer of you now.',(x,W,H)=>{
+      sky(x,W,H,'#e88f4a','#5b2f55');
+      x.fillStyle='#1c1622';
+      for(let i=0;i<7;i++){x.beginPath();x.moveTo(i*W/6-50,H);x.lineTo(i*W/6,H*(.45+.2*S(i*2)));x.lineTo(i*W/6+60,H);x.fill()}
+      x.fillStyle='#ffe3a8';
+      x.beginPath();
+      x.arc(W*.6,H*.4,W*.08,0,TAU);
+      x.fill()
+    })},
+    {at:[RT-.012,1.6,-4.5],w:.6,h:.8,ry:-PI/2,px:[420,560],draw:poster('TEAMWORK','Because someone has|to do Jerry\'s slides.',(x,W,H)=>{
+      sky(x,W,H,'#6fb2c9','#1d4c66');
+      x.fillStyle='#e9f1f2';
+      for(let i=0;i<3;i++){const y=H*(.42+i*.17),X=W*(.3+i*.16);x.beginPath();x.ellipse(X,y,W*.17,H*.035,0,0,TAU);x.fill();for(let j=0;j<4;j++){x.fillRect(X-W*.12+j*W*.07,y-H*.07,4,H*.13)}}
+    })},
+    {at:[L+.012,1.95,2.7],w:.6,h:.8,ry:PI/2,px:[420,560],draw:poster('HANG IN THERE','Dental starts after|your first ten years.',(x,W,H)=>{
+      sky(x,W,H,'#a7cfa0','#3f6b52');
+      x.fillStyle='#5a3b26';
+      x.fillRect(0,H*.3,W,H*.05);
+      x.fillStyle='#e6913f';
+      x.beginPath();
+      x.ellipse(W/2,H*.62,W*.1,H*.2,0,0,TAU);
+      x.fill();
+      x.beginPath();
+      x.arc(W/2,H*.42,W*.09,0,TAU);
+      x.fill();
+      both(s=>{x.fillRect(W/2+s*W*.07-6,H*.3,12,H*.22);x.beginPath();x.moveTo(W/2+s*W*.09,H*.42);x.lineTo(W/2+s*W*.085,H*.3);x.lineTo(W/2+s*W*.02,H*.36);x.fill()});
+      x.fillStyle='#1d2422';
+      both(s=>{x.beginPath();x.arc(W/2+s*W*.035,H*.42,5,0,TAU);x.fill()})
+    })},
+    {at:[PRINTER[0]+.02,1.09,1.468],w:.36,h:.25,ry:PI,rz:.03,px:[504,350],draw:(x,W,H)=>{
+      x.fillStyle='#f6f1dc';
+      x.fillRect(0,0,W,H);
+      x.fillStyle='#c0463a';
+      x.fillRect(0,0,W,H*.2);
+      text(x,'NOTICE',W/2,H*.15,H*.13,'#fff',700);
+      text(x,'Do NOT kick the printer.',W/2,H*.42,H*.105,'#1c2226',700);
+      text(x,'It can feel fear, and',W/2,H*.59,H*.085,'#1c2226',500);
+      text(x,'then it prints in landscape.',W/2,H*.7,H*.085,'#1c2226',500);
+      text(x,'— Facilities (outsourced)',W/2,H*.89,H*.07,'#6a7378',500)
+    }},
+    {at:[.8175,1.5,END+1.245],w:.5,h:.66,ry:-PI/2,px:[420,560],draw:(x,W,H)=>{
+      sky(x,W,H,'#23404f','#10202a');
+      text(x,'THIS ELEVATOR',W/2,H*.16,W*.105,'#f4efe2',700);
+      text(x,'IS GOING PLACES.',W/2,H*.25,W*.105,'#f4efe2',700);
+      x.fillStyle='#e0a33c';
+      for(let i=0;i<4;i++)x.fillRect(W*(.2+i*.16),H*(.62-i*.075),W*.12,H*(.05+i*.075));
+      x.strokeStyle='#e0463a';
+      x.lineWidth=W*.02;
+      x.beginPath();
+      x.moveTo(W*.18,H*.36);
+      x.lineTo(W*.8,H*.62);
+      x.stroke();
+      text(x,'Ask your manager if you are, too.',W/2,H*.78,W*.056,'#cfd6d4',500);
+      text(x,'Last inspected: we\'ll circle back.',W/2,H*.9,W*.045,'#8fa0a4',400)
+    }},
     // the postcard over your desk
-    {at:[-1.75,1.12,-1.468],w:.24,h:.16,ry:.0,rz:-.05,px:[360,240],draw:(x,W,H)=>{sky(x,W,H*.6,'#8fd0e6','#fbe7c0');x.fillStyle='#1f8f9c';x.fillRect(0,H*.55,W,H*.45);x.fillStyle='#157080';x.fillRect(0,H*.75,W,H*.25);x.fillStyle='#fff';x.beginPath();x.moveTo(W*.6,H*.55);x.lineTo(W*.6,H*.2);x.lineTo(W*.75,H*.52);x.fill();x.fillStyle='#c65f3f';x.fillRect(W*.52,H*.55,W*.22,H*.05);text(x,'Wish you were here',W*.5,H*.93,W*.075,'#fff',700)}},
-    {at:[0,2.515,2.172],w:.42,h:.15,ry:PI,px:[420,150],draw:(x,W,H)=>{x.fillStyle='#1f7a4c';x.fillRect(0,0,W,H);text(x,'EXIT',W*.4,H*.76,H*.72,'#f4fff4',700);x.fillStyle='#f4fff4';x.beginPath();x.moveTo(W*.7,H*.42);x.lineTo(W*.82,H*.42);x.lineTo(W*.82,H*.22);x.lineTo(W*.95,H*.5);x.lineTo(W*.82,H*.78);x.lineTo(W*.82,H*.58);x.lineTo(W*.7,H*.58);x.fill()}},
+    {at:[-1.75,1.12,-1.468],w:.24,h:.16,ry:.0,rz:-.05,px:[360,240],draw:(x,W,H)=>{
+      sky(x,W,H*.6,'#8fd0e6','#fbe7c0');
+      x.fillStyle='#1f8f9c';
+      x.fillRect(0,H*.55,W,H*.45);
+      x.fillStyle='#157080';
+      x.fillRect(0,H*.75,W,H*.25);
+      x.fillStyle='#fff';
+      x.beginPath();
+      x.moveTo(W*.6,H*.55);
+      x.lineTo(W*.6,H*.2);
+      x.lineTo(W*.75,H*.52);
+      x.fill();
+      x.fillStyle='#c65f3f';
+      x.fillRect(W*.52,H*.55,W*.22,H*.05);
+      text(x,'Wish you were here',W*.5,H*.93,W*.075,'#fff',700)
+    }},
+    {at:[0,2.515,2.172],w:.42,h:.15,ry:PI,px:[420,150],draw:(x,W,H)=>{
+      x.fillStyle='#1f7a4c';
+      x.fillRect(0,0,W,H);
+      text(x,'EXIT',W*.4,H*.76,H*.72,'#f4fff4',700);
+      x.fillStyle='#f4fff4';
+      x.beginPath();
+      x.moveTo(W*.7,H*.42);
+      x.lineTo(W*.82,H*.42);
+      x.lineTo(W*.82,H*.22);
+      x.lineTo(W*.95,H*.5);
+      x.lineTo(W*.82,H*.78);
+      x.lineTo(W*.82,H*.58);
+      x.lineTo(W*.7,H*.58);
+      x.fill()
+    }},
     {at:[L+.02,1.92,-3.05],w:1.3,h:.78,ry:PI/2,px:[832,500],draw:org},
     ...['October','November','December'].map((m,i)=>({at:[L+.012+.0,1.75,-8.2],w:.34,h:.46,px:[300,406],draw:month(m,i),i}))
   ],
   plate:{at:[-1.45,.815,-10.692],w:.32,h:.055,px:[512,88],draw:(x,W,H)=>{x.fillStyle='#caa450';x.fillRect(0,0,W,H);text(x,'JERRY  ·  SENIOR VICE MANAGER',W/2,H*.68,H*.46,'#2a1d0a',700)}},
-  chart:{at:[-1.35,1.75,BACK+.012],w:1.3,h:.8,px:[780,480],draw:(x,W,H)=>{x.fillStyle='#f6f3ea';x.fillRect(0,0,W,H);text(x,'JERRY\'S BONUS',W/2,H*.15,H*.1,'#23404f',700);x.strokeStyle='#8a9399';x.lineWidth=3;x.beginPath();x.moveTo(W*.1,H*.2);x.lineTo(W*.1,H*.88);x.lineTo(W*.93,H*.88);x.stroke();x.strokeStyle='#3b8a5a';x.lineWidth=12;x.beginPath();x.moveTo(W*.12,H*.8);x.lineTo(W*.35,H*.7);x.lineTo(W*.5,H*.62);x.lineTo(W*.7,H*.38);x.lineTo(W*.9,H*.22);x.stroke();x.strokeStyle='#b8492f';x.lineWidth=6;x.beginPath();x.moveTo(W*.12,H*.42);x.lineTo(W*.4,H*.6);x.lineTo(W*.65,H*.74);x.lineTo(W*.9,H*.84);x.stroke();text(x,'everyone else',W*.8,H*.72,H*.055,'#b8492f',500)}},
-  boss:{at:[-2.25,1.105,-11.2],w:.5,h:.3,ry:PI-.5,px:[400,240],draw:(x,W,H)=>{x.fillStyle='#1d6b3a';x.fillRect(0,0,W,H);for(let i=0;i<7;i++){x.fillStyle='#fff';for(let j=0;j<=i;j++){x.fillStyle=j==i?'#fff':'#2f4f9a';x.fillRect(W*(.04+i*.135),H*(.3+j*.06),W*.11,H*.24);x.strokeStyle='#16502b';x.strokeRect(W*(.04+i*.135),H*(.3+j*.06),W*.11,H*.24)}}}},
+  chart:{at:[-1.35,1.75,BACK+.012],w:1.3,h:.8,px:[780,480],draw:(x,W,H)=>{
+    x.fillStyle='#f6f3ea';
+    x.fillRect(0,0,W,H);
+    text(x,'JERRY\'S BONUS',W/2,H*.15,H*.1,'#23404f',700);
+    x.strokeStyle='#8a9399';
+    x.lineWidth=3;
+    x.beginPath();
+    x.moveTo(W*.1,H*.2);
+    x.lineTo(W*.1,H*.88);
+    x.lineTo(W*.93,H*.88);
+    x.stroke();
+    x.strokeStyle='#3b8a5a';
+    x.lineWidth=12;
+    x.beginPath();
+    x.moveTo(W*.12,H*.8);
+    x.lineTo(W*.35,H*.7);
+    x.lineTo(W*.5,H*.62);
+    x.lineTo(W*.7,H*.38);
+    x.lineTo(W*.9,H*.22);
+    x.stroke();
+    x.strokeStyle='#b8492f';
+    x.lineWidth=6;
+    x.beginPath();
+    x.moveTo(W*.12,H*.42);
+    x.lineTo(W*.4,H*.6);
+    x.lineTo(W*.65,H*.74);
+    x.lineTo(W*.9,H*.84);
+    x.stroke();
+    text(x,'everyone else',W*.8,H*.72,H*.055,'#b8492f',500)
+  }},
+  boss:{at:[-2.25,1.105,-11.2],w:.5,h:.3,ry:PI-.5,px:[400,240],draw:(x,W,H)=>{
+    x.fillStyle='#1d6b3a';
+    x.fillRect(0,0,W,H);
+    for(let i=0;i<7;i++){
+      x.fillStyle='#fff';
+      for(let j=0;j<=i;j++){x.fillStyle=j==i?'#fff':'#2f4f9a';x.fillRect(W*(.04+i*.135),H*(.3+j*.06),W*.11,H*.24);x.strokeStyle='#16502b';x.strokeRect(W*(.04+i*.135),H*(.3+j*.06),W*.11,H*.24)}
+    }
+  }},
   // what the printer has to say, and the page it had in it all along
   jam:{at:[-.08,.247,-.2045],w:.3,h:.072,ry:PI,px:[600,144],live:1,say:(x,W,H,n)=>{
     x.fillStyle='#b4d070';x.fillRect(0,0,W,H);

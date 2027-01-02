@@ -210,10 +210,18 @@ function reeds(s,i){
     for(let j=0;j<7;j++){
       const z=mix(Z0,Z1,j/6),P=out(.17).map(([x,y])=>new T.Vector3(x,y+.1,z)),cv=new T.CatmullRomCurve3(P);
       k.add(new T.TubeGeometry(cv,small?14:30,j%6?.2:.3,small?6:10),REED2,0,null,47);
-      if(!small)for(let q=1;q<13;q++){const a=cv.getPointAt(q/13),t=cv.getTangentAt(q/13);k.add(new T.TorusGeometry((j%6?.2:.3)+.012,.03,5,12),'#6e4f2a',0,k.m(a.x,a.y,a.z,0,PI/2,0).multiply(new T.Matrix4().makeRotationX(-Math.atan2(t.y,t.x))),47)}
+      if(!small)for(let q=1;q<13;q++){
+        const a=cv.getPointAt(q/13),t=cv.getTangentAt(q/13);
+        k.add(new T.TorusGeometry((j%6?.2:.3)+.012,.03,5,12),'#6e4f2a',0,k.m(a.x,a.y,a.z,0,PI/2,0).multiply(new T.Matrix4().makeRotationX(-Math.atan2(t.y,t.x))),47)
+      }
     }
     // the far end: a wall of reed lattice between two tall bundles, open round the edges
-    for(const x of[-1,1]){k.add(sweep([[.42,0],[.36,2],[.24,5],[.12,7.4],[0,7.5]],0,TAU,small?8:14,{round:1}),REED2,0,k.m(x*2.1,.1,Z1),47);post(x*2.1,Z1,.42,0,7);k.add(sweep([[.42,0],[.36,2],[.24,5],[.12,7],[0,7.1]],0,TAU,small?8:14,{round:1}),REED2,0,k.m(x*3.85,.1,Z0-.35),47);post(x*3.85,Z0-.35,.42,0,7)}
+    for(const x of[-1,1]){
+      k.add(sweep([[.42,0],[.36,2],[.24,5],[.12,7.4],[0,7.5]],0,TAU,small?8:14,{round:1}),REED2,0,k.m(x*2.1,.1,Z1),47);
+      post(x*2.1,Z1,.42,0,7);
+      k.add(sweep([[.42,0],[.36,2],[.24,5],[.12,7],[0,7.1]],0,TAU,small?8:14,{round:1}),REED2,0,k.m(x*3.85,.1,Z0-.35),47);
+      post(x*3.85,Z0-.35,.42,0,7)
+    }
     for(let j=0;j<7;j++)box(.09,3.5,.09,-1.65+j*.55,1.9,Z1,REED,.02);
     for(let j=0;j<6;j++)box(3.7,.08,.08,0,.5+j*.58,Z1+.08,REED2,.02);
     block(0,Z1,3.8,.3,0,3.6);

@@ -4,7 +4,7 @@
    shop comes in a straight version for square rooms and a curved one (name ending in `7`) that follows the glass of a round tower.
    Long things (walls, counters, shelves) go through `run` and are cut short enough to bend. Loose things (glasses, clothes, stools)
    are put in place with `put`, which moves and turns them but never bends them.
-   You can walk inside: only the boxes in `solid` stop you. ITEMS[t].arc and ITEMS[t].pts tell the rest of the game (base.js, skyline.js). */
+   You can walk inside: only the boxes in `solid` stop you. ITEMS[t].arc and ITEMS[t].pts tell the rest of the game (standing.js, skyline.js). */
 const SHOPS=(()=>{
 const T=THREE,PI=Math.PI,TAU=PI*2,S=Math.sin,C=Math.cos,{hash}=MODELS,{tube,slabOf,soft,board,cooker,basin,pan,kettle}=FURNITURE,{drink,stool,shirt}=VENUES.bits;
 const{INK,AQUA,PEARL}=SHELL,{ITEMS,leaf}=ROOMS;

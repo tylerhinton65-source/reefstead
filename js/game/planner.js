@@ -135,7 +135,6 @@ function follow(p,first){
 const thing=id=>ALL.get(id)||(id in plan.ideas?{n:plan.ideas[id],g:'idea',txt:'',idea:1}:null);
 const nameOf=id=>thing(id)?.n||id;
 const shown=()=>plan.order.filter(thing);
-const layerOf=id=>plan.layers.find(l=>l.id==plan.at[id]);
 const layerName=l=>l==SHELF?'No place yet':(plan.layers.find(q=>q.id==l)||LAYERS.find(q=>q.id==l)||{n:l}).n;
 const moved=()=>shown().filter(id=>ALL.has(id)&&plan.at[id]!=ALL.get(id).at);
 let full=false;

@@ -216,7 +216,20 @@ function hudDraw(dt,t){
     x.globalAlpha=hm?1:fade(f);
     x.fillStyle=c;
     x.beginPath();
-    if(hm==1){x.moveTo(qx,25);x.lineTo(qx+7,31);x.lineTo(qx+5,31);x.lineTo(qx+5,38);x.lineTo(qx-5,38);x.lineTo(qx-5,31);x.lineTo(qx-7,31)}else{x.moveTo(qx,25);x.lineTo(qx+5.5,31.5);x.lineTo(qx,38);x.lineTo(qx-5.5,31.5)}
+    if(hm==1){
+      x.moveTo(qx,25);
+      x.lineTo(qx+7,31);
+      x.lineTo(qx+5,31);
+      x.lineTo(qx+5,38);
+      x.lineTo(qx-5,38);
+      x.lineTo(qx-5,31);
+      x.lineTo(qx-7,31)
+    }else{
+      x.moveTo(qx,25);
+      x.lineTo(qx+5.5,31.5);
+      x.lineTo(qx,38);
+      x.lineTo(qx-5.5,31.5)
+    }
     x.fill();
     if(l&&Math.abs(qx-w/2)>(w<260?74:66)&&!used.some(u=>Math.abs(u-qx)<54)){used.push(qx);x.font='600 13px Saira,sans-serif';x.fillStyle='#fff';x.fillText(l,clamp(qx,18,w-18),52)}
   }
