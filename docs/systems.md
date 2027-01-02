@@ -606,7 +606,7 @@ A sign costs 1 copper, hangs on a solid wall or above a door or hatch, and opens
 ### Fountain, fridge, sink, beds and the workbench (Tyler's notes of Dec 31 2026)
 
 - `fountain1` (`js/workbench.js`) is a drink at the wall, `drink:1`. `fridge:1` marks what stores food: `kfrid`, `ckfrid`, `ckitch`. What these do is in the food and water rules, not in the models.
-- **Sinks** have a real bowl. `basin` needs a worktop with a hole and an open cupboard: `base(k,w,fronts,{sink:1})`, or `low(k,x,w,fronts,1)` for curved ones.
+- **Sinks** have a real bowl. `basin` needs a worktop with a hole and an open cupboard: `base(k,w,fronts,{sink:1})`, or `low(k,x,w,fronts,1)` for curved ones. The bowl is satin with a flat floor, because shiny steel bent the light into odd shapes at the bottom (Tyler, Jan 2 2027). The same notes: `splash` tiles the wall behind a worktop, with a ledge on top and no grout above the last tile (it flickered), up to the wall cupboards in the kitchen wall; `hood` is folded from flat faces with `fold`, and stays clear of the shelves.
 - **Bedclothes** are layers of `drape`, all with the same folds, each `lift` further out, so they never cut through each other.
 - The plate of the workbench has to stay at 0, .98, .05: `js/game/making.js` builds over it.
 
