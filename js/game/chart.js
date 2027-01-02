@@ -297,6 +297,7 @@ function you(g,x,y,s,yaw){
 const SIZES={next:6.5,home:6.5,place:12.5,far:7.5,ore:4.6,sub:4.6,room:2.6,way:3};
 const RANK=['next','way','home','place','sub','ore','spot']; // whose name goes first when there isn't room for all
 let el=null,cv=null,cx=null,VR=NEAR,want=NEAR,clock=0;
+let at=null,pull=null,mid=[0,0]; // the middle you dragged the map to, while you drag it, and where the middle is now
 function draw(p,yaw){
   bake(14);
   nameOf();
@@ -305,7 +306,12 @@ function draw(p,yaw){
   if(cv.width!=w||cv.height!=w)cv.width=cv.height=w;
   // zooming out slides from the player to the middle of the sea
   VR=Math.abs(want-VR)<2?want:VR+(want-VR)*.2;
-  const u=1-clamp((VR-NEAR)/(MR-NEAR),0,1),mx=p.x*u,mz=p.z*u,f=w/(VR*2),h=w/2;
+  const u=1-clamp((VR-NEAR)/(MR-NEAR),0,1),f=w/(VR*2),h=w/2;
+  const c=at?held(at,u):[p.x*u,p.z*u];
+  // back to you, or after a zoom: it slides there
+  mid=pull?c:mid.map((v,i)=>Math.abs(c[i]-v)<1?c[i]:v+(c[i]-v)*(at?.5:sliding?.2:1));
+  if(mid[0]==c[0]&&mid[1]==c[1])sliding=false;
+  const[mx,mz]=mid;
   const X0=x=>(x-mx+VR)*f,Z0=z=>(z-mz+VR)*f;
   WILDS.spot=(x,z)=>[X0(x)/w,Z0(z)/w]; // where a place is on the map, 0 to 1
   WILDS.place=(u,v)=>[u*w/f-VR+mx,v*w/f-VR+mz]; // and back
@@ -568,14 +574,54 @@ function tell(p){
     b.textContent='What next';
     t.textContent=goal&&goal[0]||'Go wherever you like. The map fills in as you explore.'
   }
-  side.children[3].textContent=(coarse?'Tap':'Click')+' the map to set a waypoint.';
+  side.children[3].textContent=(coarse?'Tap':'Click')+' the map to set a waypoint.'+(coarse?'':want<MR?' Hold the right button and drag to look around.':' Scroll to zoom in.');
   s.textContent=`Explored: ${n<1?'less than 1':Math.min(100,Math.floor(n))}% of the sea. Places found: ${found}`
 }
 
-/* ---- opening, closing, zooming ---- */
+/* ---- opening, closing, zooming, and moving the map with the right mouse button (Tyler, Jan 2 2027) ---- */
+// the further out you are, the closer the middle stays to the middle of the sea
+let sliding=false;
+function held([x,z],u){
+  const d=Math.hypot(x,z),most=EDGE*Math.min(1,u*1.15);
+  return d>most?[x*most/d,z*most/d]:[x,z]
+}
+function home(){
+  if(!at)return;
+  at=null;
+  sliding=true;
+  label()
+}
+const label=()=>el.children[1].textContent=at||want>NEAR*2?'Around me':'Whole sea';
+function dragging(){
+  const end=()=>{
+    if(!pull)return;
+    pull=null;
+    cv.classList.remove('pull')
+  };
+  cv.addEventListener('contextmenu',e=>e.preventDefault());
+  cv.addEventListener('pointerdown',e=>{
+    if(e.button!=2&&e.button!=1)return;
+    e.preventDefault();
+    pull=[e.clientX,e.clientY];
+    cv.classList.add('pull');
+    try{cv.setPointerCapture(e.pointerId)}catch(_){}
+  });
+  cv.addEventListener('pointermove',e=>{
+    if(!pull)return;
+    const k=VR*2/cv.clientWidth,u=1-clamp((VR-NEAR)/(MR-NEAR),0,1);
+    at=held([mid[0]-(e.clientX-pull[0])*k,mid[1]-(e.clientY-pull[1])*k],u);
+    mid=at;
+    pull=[e.clientX,e.clientY];
+    label()
+  });
+  cv.addEventListener('pointerup',end);
+  cv.addEventListener('pointercancel',end);
+  cv.addEventListener('lostpointercapture',end)
+}
 function zoom(v){
   want=clamp(v,NEAR,MR);
-  el.children[1].textContent=want>NEAR*2?'Around me':'Whole sea'
+  if(want==MR)home();
+  label()
 }
 function toggle(v){
   const was=WILDS.open;
@@ -584,12 +630,19 @@ function toggle(v){
   el.hidden=!WILDS.open;
   if(WILDS.open&&document.pointerLockElement)document.exitPointerLock();
   if(WILDS.open&&!was){
+    at=pull=null;
+    sliding=false;
+    label();
     sideT=0;
     lift();
     fade=old&&wiped>oldN?1.5:0
   }
   WAYPOINTS.shut();
-  if(was&&!WILDS.open)remember()
+  if(WILDS.open&&!was)INV.host('map'); // it lies under the tabs of the inventory
+  if(was&&!WILDS.open){
+    remember();
+    INV.left('map')
+  }
 }
 function install(){
   el=document.createElement('div');
@@ -602,8 +655,13 @@ function install(){
   cv=el.firstChild;
   cx=cv.getContext('2d');
   WAYPOINTS.install(cv);
+  dragging();
   $('wmapX').onclick=()=>WILDS.toggle(false);
-  $('wmapZ').onclick=()=>zoom(want>NEAR*2?NEAR:MR);
+  $('wmapZ').onclick=()=>{
+    const back=at||want>NEAR*2;
+    home();
+    zoom(back?NEAR:MR)
+  };
   el.addEventListener('wheel',e=>{
     if(e.target!=cv)return;
     e.preventDefault();

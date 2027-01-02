@@ -63,28 +63,10 @@ function solidIn(L,x,y,z){
 }
 const BODY=[[0,0,0],[.42,0,0],[-.42,0,0],[0,0,.42],[0,0,-.42],[0,.42,0],[0,-.5,0]];
 const blocked=(x,y,z)=>BODY.some(o=>solidAt(x+o[0],y+o[1],z+o[2])||SMOKERS.solid(x+o[0],y+o[1],z+o[2])||baseSolid(x+o[0],y+o[1],z+o[2]))||city.l.some(l=>l.pts.some(q=>Math.abs(q.y-y-.1)<1&&Math.hypot(q.x-x,q.z-z)<1.35));
-function scootBody(k){
-  k.add(new T.LatheGeometry([[0,-.24],[.09,-.23],[.135,-.15],[.15,0],[.145,.14],[.1,.26],[.055,.31],[0,.315]].map(p=>new T.Vector2(...p)),40).rotateX(PI/2),YEL,0,null,1);
-  for(const z of[-.12,.12])k.to(.15,.008,0,0,z,DRKC,0,0,0,PI*2,40);
-  k.add(new T.LatheGeometry([[.152,-.05],[.156,-.045],[.156,.045],[.152,.05]].map(p=>new T.Vector2(...p)),40).rotateX(PI/2),WHT,0,null,1);
-  k.cy(.062,.062,.03,0,0,.312,DRKC,0,28,PI/2);
-  k.cy(.048,.048,.012,0,0,.33,'#fff3c4',.45,28,PI/2);
-  k.to(.235,.014,0,0,-.3,PET,0,0,0,PI*2,56);
-  k.to(.235,.014,0,0,-.22,PET,0,0,0,PI*2,56);
-  k.add(new T.CylinderGeometry(.237,.237,.075,56,1,true).rotateX(PI/2),WHT,0,k.m(0,0,-.26),1);
-  for(let i=0;i<3;i++){const a=i*PI*2/3+PI/6;k.st([Math.sin(a)*.1,Math.cos(a)*.1,-.16],[Math.sin(a)*.235,Math.cos(a)*.235,-.26],.011,GRY,10)}
-  k.rb(.15,.045,.24,.04,0,.158,.0,DRKC);
-  k.rb(.11,.012,.1,.015,0,.186,-.05,'#04262c');
-  k.bx(.09,.004,.012,0,.194,-.075,TEA,1);
-  k.bx(.06,.004,.012,-.015,.194,-.05,COR,1);
-  k.bx(.075,.004,.012,-.007,.194,-.025,TEA,1);
-  k.cy(.012,.012,.02,.035,.19,.06,RED2,.95,12);
-  for(let i=0;i<4;i++)k.bx(.07,.006,.012,0,.183,.05+i*.018,GRY);
-  for(const s of[-1,1]){k.pipe([[s*.1,.05,.0],[s*.2,.075,-.02],[s*.215,.082,-.09],[s*.222,.078,-.155]],.013,DRKC);}
-}
+const scootBody=k=>SCOOTKIT.body(k,true); // for pictures of it, needles included
 const scoot=(()=>{
   const k=new Kit;
-  scootBody(k);
+  SCOOTKIT.body(k);
   const own=new Kit; // your arms, apart: js/game/hands.js has better ones a moment later
   ARMS.mk(own);
   const g=new T.Group,m=new T.Mesh(k.geo(),mHull),arms=new T.Mesh(own.geo(),mHull);
@@ -95,12 +77,24 @@ const scoot=(()=>{
   m.rotation.y=PI;
   g.add(m);
   const f=new Kit;
-  for(let i=0;i<5;i++)f.add(new T.BoxGeometry(.18,.05,.006),'#5b727a',0,new T.Matrix4().makeRotationZ(i*PI*2/5).multiply(f.m(.115,0,0,.6)),2);
-  f.sp(.035,0,0,0,COR,0,1,1,1,16);
+  SCOOTKIT.prop(f);
   const pr=new T.Mesh(f.geo(),mHull);
   pr.position.set(0,0,.26);
   g.add(pr);
   g.userData.pr=pr;
+  // the needles of the two dials: speed and depth
+  const n=new Kit;
+  SCOOTKIT.needle(n);
+  const ng=n.geo();
+  g.userData.dials=SCOOTKIT.AT.map(M=>{
+    const at=new T.Group,q=new T.Mesh(ng,mHull);
+    at.applyMatrix4(M);
+    at.add(q);
+    m.add(at);
+    q.frustumCulled=false;
+    q.rotation.z=SCOOTKIT.turnTo(0);
+    return q
+  });
   g.visible=false;
   m.frustumCulled=pr.frustumCulled=false;
   cam.add(g);
@@ -295,13 +289,14 @@ function dive(dt){
   hullPush(p,D.v,dt);
   UNDER.flow(p,dt,blocked);
   WEATHER.flow(p,dt,blocked);
+  CURRENTS.flow(p,dt,blocked);
   UNDER.float(p,D.v,dt,wish.y/swimPace()[0]);
   BELOW.float(p,D.v,dt,wish,u);
   SURFACE.float(p,D.v,dt,U.uT.value,wish.y/swimPace()[0]);
   const t=U.uT.value,sp=D.v.length();
   cam.position.copy(p);
   cam.position.y+=Math.sin(t*1.1)*.05;
-  cam.rotation.set(D.pit,D.yaw,WEATHER.tip+Math.sin(t*.7)*.008-clamp((Math.cos(D.yaw)*D.v.x-Math.sin(D.yaw)*D.v.z)*.006,-.06,.06),'YXZ');
+  cam.rotation.set(D.pit,D.yaw,WEATHER.tip+CURRENTS.tip+Math.sin(t*.7)*.008-clamp((Math.cos(D.yaw)*D.v.x-Math.sin(D.yaw)*D.v.z)*.006,-.06,.06),'YXZ');
   cam.updateMatrixWorld();
   V.now=22;
   V.x=V.gx=p.x;
@@ -312,6 +307,10 @@ function dive(dt){
   const narrow=innerWidth<innerHeight;
   HANDS.step(dt,t,sp,narrow);
   scoot.userData.pr.rotation.z+=dt*(2+sp*3.5);
+  if(scoot.visible)[sp/PACE.scooter[1]*.86,(62-p.y)/200].forEach((v,i)=>{ // the depth dial ends at 200 metres
+    const q=scoot.userData.dials[i].rotation;
+    q.z=mix(q.z,SCOOTKIT.turnTo(v),Math.min(1,dt*6))
+  });
   torch.intensity=mix(torch.intensity,torchGoal(),Math.min(1,dt*2));
   if(sp>3&&R()<dt*sp*1.1)bubble(p.x-fw.x*1.1,p.y-.7,p.z-fw.z*1.1,1,.25);
   D.breath-=dt;

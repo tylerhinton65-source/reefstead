@@ -1,0 +1,37 @@
+/* Fill this room (js/game/furnish.js): no window, so you see the room. The styles are a row of portholes low on the screen, over a shade that
+   rises from the edge. Under them the name of the style, what it puts in the room, and the buttons. body.styling is on while it is open. */
+#card.styler{position:fixed;z-index:6;inset:auto 0 0;width:auto;max-width:none;max-height:none;margin:0;padding:70px clamp(16px,3vw,54px) 18px;border:0;border-radius:0;box-shadow:none;overflow:visible;pointer-events:none;
+  background:linear-gradient(#02141c00,#02161ec7 42%,#02141cf2);display:grid;grid-template-columns:minmax(210px,1fr) minmax(0,2.1fr) minmax(210px,1fr);align-items:center;gap:8px 30px;text-align:left}
+#card.styler[hidden]{display:none}
+#card.styler :is(button,.things){pointer-events:auto}
+.styler .styles{grid-column:1/-1;display:flex;justify-content:center;align-items:flex-start;gap:clamp(4px,1vw,16px)}
+#card.styler .styles button{flex:0 1 98px;width:98px;min-width:0;min-height:0;padding:0;background:none;border:0;box-shadow:none;color:#c3dfe0;font-size:14.5px;font-weight:600;line-height:1.15;text-shadow:0 1px 5px #000c}
+/* a porthole: brass where you are, steel everywhere else */
+.styler .hole{display:grid;place-items:center;width:74px;height:74px;margin:7px auto 12px;border-radius:50%;background:radial-gradient(circle at 50% 28%,#2a7c8b,#0b3a49 62%,#041f29);
+  box-shadow:inset 0 5px 12px #000a,0 0 0 2px #04181f,0 0 0 6px #8fa3a8,0 0 0 7.5px #04181f,0 6px 14px #000a;transition:transform .18s,box-shadow .18s}
+.styler .hole img{width:148%;height:148%;margin:-24%;object-fit:contain;filter:drop-shadow(0 4px 4px #0009)}.styler .hole img:not([src]){visibility:hidden}
+#card.styler .styles button:is(:hover,:focus-visible){color:#fff;outline:0}.styler button:is(:hover,:focus-visible) .hole{transform:scale(1.07)}
+#card.styler .styles .on{color:var(--gold)}
+.styler .on .hole{transform:scale(1.13)!important;background:radial-gradient(circle at 50% 28%,#4fc0c4,#14616f 62%,#07303c);box-shadow:inset 0 4px 10px #0007,0 0 0 2px #2a1c04,0 0 0 6px #d9a94e,0 0 0 7.5px #2a1c04,0 0 30px 4px #5ff0dc73}
+#card.styler .styles .step{flex:none;width:46px;height:46px;margin-top:22px;border-radius:50%;font-size:0;background:#02161e99;box-shadow:inset 0 0 0 1.5px #5ff0dc80}
+#card.styler .styles .step:hover{background:#1b5564}.styler .step::before{content:"";display:block;width:12px;height:12px;margin:auto;border:solid var(--lit);border-width:3px 3px 0 0;transform:translateX(-3px) rotate(45deg)}.styler .step:first-child::before{transform:translateX(3px) rotate(225deg)}
+#card.styler h2{margin:0;font-size:clamp(28px,5vh,46px);line-height:1;font-weight:700;color:#fff;text-shadow:0 0 26px #5ff0dc80,0 2px 6px #000a}
+#card.styler p{display:block;margin:8px 0 0;max-width:38ch;font-size:15px;line-height:1.35;color:#c3dfe0}
+/* what goes in the room, as pictures */
+.styler .things{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 8px;max-height:164px;overflow:auto;scrollbar-width:thin}
+.styler .things span{position:relative;width:78px;text-align:center;font-size:12.5px;line-height:1.15;color:#c3dfe0;animation:thing .35s both}
+.styler .things img{display:block;width:100px;height:72px;margin:-10px -11px -8px;object-fit:contain;filter:drop-shadow(0 5px 5px #0008)}.styler .things img:not([src]){visibility:hidden}
+.styler .things em{position:absolute;right:4px;top:30px;font-style:normal;font-size:16px;font-weight:700;color:#fff;text-shadow:0 0 4px #000,0 1px 3px #000}
+.styler .things .no img{opacity:.35}.styler .things .no{color:#ffab93}
+@keyframes thing{from{opacity:0;transform:translateY(12px)}}
+#card.styler .row{display:grid;grid-template-columns:1fr 1fr;gap:9px;justify-self:end;width:min(330px,100%)}
+#card.styler .row button:last-child:nth-child(2){grid-column:1/-1}#card.styler .row button{min-height:44px;padding:4px 6px;font-size:15.5px;white-space:nowrap}
+#card.styler .row .go{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:66px;border-radius:16px;font-size:22px;font-weight:700;color:#231a04;text-shadow:none;background:linear-gradient(#ffe2a0,#e5b04c);box-shadow:inset 0 1px #fff9,0 0 26px #f2cf8659}
+#card.styler .row .go:disabled{filter:saturate(.35) brightness(.75);opacity:1}#card.styler .row .go:hover:enabled{background:linear-gradient(#ffecbd,#f2c062)}#card.styler .row .cost{margin:0;gap:1px 10px;flex-wrap:wrap;justify-content:center;font-size:14.5px;font-weight:700}
+#card.styler .cost .no{color:#8f1d08}#card.styler .cost span{white-space:nowrap}#card.styler .cost i{box-shadow:0 0 0 1px #0006}
+#card.styler [data-key]::after{content:attr(data-key);margin-left:9px;padding:2px 7px;border-radius:5px;font-size:12px;font-weight:700;color:#0b2f3a;background:#d9ecea}@media(pointer:coarse){#card.styler [data-key]::after{display:none}}
+.styling :is(#tools,#goal,#aim,#hand,#fillTip,#under,#home){display:none!important}
+.styling #dock{bottom:var(--styler,300px)}
+@media(min-width:1001px) and (max-width:1400px){.styler .styles{gap:3px}.styler .hole{width:66px;height:66px}#card.styler .styles button{font-size:13.5px}}
+@media(max-width:1000px){#card.styler{grid-template-columns:1fr 1fr;padding:40px 14px 12px;gap:6px 14px}.styler .things{grid-row:3;grid-column:1/-1;max-height:78px}.styler .styles{overflow-x:auto;justify-content:safe center}#card.styler .styles button{flex:none;width:78px;font-size:13px}.styler .hole{width:56px;height:56px}#card.styler .styles .step{display:none}#card.styler p{font-size:13.5px}}
+@media(prefers-reduced-motion:reduce){.styler .things span{animation:none}}

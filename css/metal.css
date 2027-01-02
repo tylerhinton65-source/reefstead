@@ -125,7 +125,7 @@ body.has-note:not(#_) #goal{visibility:hidden}
 /* what PAM says also shows over the open map: she explains waypoints there */
 body.has-map:not(#_) #dock{z-index:7;pointer-events:none}body.has-map:not(#_) #dock>:not(#vox){display:none!important}
 #wmap[hidden]{display:none}
-#wmap canvas{touch-action:none}
+#wmap canvas{touch-action:none}#wmap canvas.pull{cursor:grabbing!important}
 #wmap>canvas{position:static;width:min(94vw,calc(100dvh - 90px));height:auto;aspect-ratio:1}
 #wmapX,#wmapZ{position:absolute;top:12px;padding:0 18px}#wmapZ{left:12px}#wmapX{right:12px}
 #wmap{background:#021a24f0}#wmap>canvas{border-radius:50%;box-shadow:0 0 0 2px #02141c,0 0 0 11px #9fb3b8,0 0 0 12.5px #02141c,0 0 0 14px #5ff0dc4d,0 0 70px #2fd6c540}
@@ -177,17 +177,7 @@ body.has-map:not(#_) #dock{z-index:7;pointer-events:none}body.has-map:not(#_) #d
 @media(max-height:480px){#wside ul,#wside h4{display:none}}
 
 /* the elevator's panel: brushed steel, a dark display on top, a round button and an engraved label for each floor */
-/* Fill this room: two buttons side by side, each with its price */
-#card.fill .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#card.fill .row button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;line-height:1.2}
-#card.fill .row button:last-child{grid-column:1/-1;min-height:42px}
-#card.fill .cost{margin:0;gap:1px 9px;flex-wrap:wrap;font-weight:600}
-#card.fill .cost span{white-space:nowrap}
 #card .go .cost .no{color:#ffd0c4;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:2px}
-@media(min-width:900px){#card.look{position:fixed;left:14px;top:92px;z-index:6;max-height:calc(100vh - 220px);overflow:auto}}
-#card.look .row .go{grid-column:1/-1}
-.inside #card.fill{width:min(440px,100%)}
-.inside #card.fill p{display:block}
 /* Walls, floor and light: swatches at the side, while you see the room change */
 #card.paint{max-height:min(74vh,640px);display:flex;flex-direction:column;overflow:hidden}#card.paint[hidden]{display:none}
 #card.paint{width:min(372px,100%)}#card.paint p{display:block;margin:2px 0 8px}
