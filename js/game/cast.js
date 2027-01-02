@@ -9,7 +9,7 @@
    CAST.rig(id) gives a body, CAST.pose(c,dt,clock) moves it by the same c.pose, c.says, c.mood, c.you and c.wave as FOLK.pose.
    The pictures are inside the .js files because the Windows app opens the game from disk, where a picture file can't go on a model. */
 const CAST=(()=>{
-const VERSION=13,SEX={jerry:'m',nora:'f'}; // raise VERSION whenever a file in people/ changes, or browsers keep the old one
+const VERSION=14,SEX={jerry:'m',nora:'f'}; // raise VERSION whenever a file in people/ changes, or browsers keep the old one
 const all={};
 let clips=null,names=null;
 
@@ -29,19 +29,20 @@ function paint(map,normalMap,u=plain(),dye=0){
     s.vertexShader='uniform float uDry;uniform vec4 uDome;\n'+s.vertexShader
       .replace('#include <skinning_vertex>','if(uDry<.5&&abs(mk.y-60.)>.5&&transformed.y>uDome.y-.13){vec3 dm=transformed-uDome.xyz;transformed=uDome.xyz+dm*min(1.,uDome.w/length(dm));}\n#include <skinning_vertex>')
       .replace('vU=uv;vO=position;','vMk.z=uDry>.5?-1.:0.;vU=uv;vO=position;');
-    s.fragmentShader='uniform float uDye;uniform vec3 uSuit,uTrim,uSkin;float gBare;\n'+s.fragmentShader
+    s.fragmentShader='uniform float uDye;uniform vec3 uSuit,uTrim,uSkin;\n'+s.fragmentShader
       // how solid a dot on the suit's picture is says what it is: 1 as painted, .85 the suit, .7 the trim, .55 skin
-      .replace('#include <alphatest_fragment>',`{gBare=0.;float dA=diffuseColor.a,dw=fwidth(dA)*.6+.004;
+      .replace('#include <alphatest_fragment>',`float bare=0.;{float dA=diffuseColor.a,dw=fwidth(dA)*.6+.004;
         // the head's neck ends somewhere on the neck the clothes bring: towards there it takes the same tone, or you see a ragged edge
         if(abs(vMk.y-61.)<.5&&uDye<-.5)diffuseColor.rgb=mix(diffuseColor.rgb,uSkin*1.07,smoothstep(.515,.455,vO.y+uDye));
-        if(uDye>.5){gBare=1.-smoothstep(.6,.65,dA);float dg=diffuseColor.g/.343;vec3 q=uSkin*dg*.95;
+        if(uDye>.5){float dg=diffuseColor.g/.343;vec3 q=uSkin*dg*.95;bare=1.-smoothstep(.6,.65,dA);
           q=mix(q,uTrim*dg,smoothstep(.625-dw,.625+dw,dA));q=mix(q,uSuit*dg,smoothstep(.775-dw,.775+dw,dA));diffuseColor.rgb=mix(q,diffuseColor.rgb,smoothstep(.925-dw,.925+dw,dA));diffuseColor.a=1.;if(abs(vMk.y-65.)<.5)diffuseColor.rgb=vColor.rgb;}}
         #include <alphatest_fragment>`)
       .replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
-        roughnessFactor=kd(60.)?.86:kd(61.)?.62:kd(62.)?.12:kd(64.)?.55:.9;`.replace(/kd\((\d+)\.\)/g,'(abs(vMk.y-$1.)<.5)'))
+        roughnessFactor=kd(60.)?mix(.86,.62,bare):kd(61.)?.62:kd(62.)?.12:kd(64.)?.55:.9;`.replace(/kd\((\d+)\.\)/g,'(abs(vMk.y-$1.)<.5)'))
       .replace('float rm=1.-abs(dot(normal,normalize(vViewPosition)));',`float rm=1.-abs(dot(normal,normalize(vViewPosition)));
         {float K=vMk.y;vec3 Lk=normalize((viewMatrix*vec4(.35,.8,.45,0.)).xyz);float wr=dot(normal,Lk);
-          if(abs(K-61.)<.5||gBare>.5)outgoingLight+=diffuseColor.rgb*vec3(1.,.42,.3)*smoothstep(.06,.2,diffuseColor.r)*(.11*smoothstep(-.6,.2,wr)*smoothstep(.8,.1,wr)+.12*rm*rm);
+          float sk=abs(K-61.)<.5?1.:abs(K-60.)<.5?bare:0.; // arms and legs are lit like the face, or the neck shows where they meet
+          if(sk>0.)outgoingLight+=sk*diffuseColor.rgb*vec3(1.,.42,.3)*smoothstep(.06,.2,diffuseColor.r)*(.11*smoothstep(-.6,.2,wr)*smoothstep(.8,.1,wr)+.12*rm*rm);
           else if(abs(K-62.)<.5){vec3 h=normalize(normalize(vViewPosition)+normalize((viewMatrix*vec4(.3,.8,.25,0.)).xyz+vec3(0.,0.,.9)));outgoingLight=outgoingLight*.82+vec3(.8)*smoothstep(.986,.994,dot(normal,h));}
           else if(abs(K-63.)<.5)outgoingLight=diffuseColor.rgb*.42;                       // no lamp reaches in there
           else if(abs(K-64.)<.5)outgoingLight+=diffuseColor.rgb*.35*rm*rm;
@@ -81,7 +82,7 @@ function get(id){
     a.head=a.geo;
     a.geo=dressed(n,'suit',a.head,b.geo,a.H,b.H,!!own);
     const u=a.u=plain();
-    a.mats=[paint(a.pics[0],a.pics[1],u,a.sex=='m'?-1.04:-1),paint(p.pics[2],p.pics[3],u,1),paint(a.pics[4],flat,u)];
+    a.mats=[paint(a.pics[0],a.pics[1],u,own?0:a.sex=='m'?-1.04:-1),paint(p.pics[2],p.pics[3],u,1),paint(a.pics[4],flat,u)];
     a.fits={suit:{geo:a.geo,mats:a.mats}}
   }
   return 1
@@ -382,7 +383,7 @@ function skin(id){
   const eye=['LEye','REye'].map(n=>({b:J[n],q:J[n].quaternion.clone()}));
   return{g,j:J,body,id,cast:true,moves:clips[a.sex],drive:names.map(n=>J[n]),wt:{idle:1},t:{},eye}
 }
-const WEAR={ada:{suit:'#1f6f63',trim:'#17343f'}}; // the colors of what somebody wears who is no colonist but has clothes of theirs
+const WEAR={ada:{suit:'#1f6f63',trim:'#17343f'},barnaby:{suit:'#e9dfc8',trim:'#4a5a52'}}; // the colors of what somebody wears who is no colonist but has clothes of theirs
 function rig(id){
   const r=skin(id),a=all[id];
   if(a.mats&&a.u){
@@ -441,6 +442,10 @@ function pose(c,dt,clock){
   let yaw=0,pit=0;
   const J=r.j,to=c.you?vA.set(c.you.p.x,cam.position.y,c.you.p.z):null;
   J.Head.updateWorldMatrix(true,false);
+  if(c.scrub>.01){
+    scrub(r,c.scrub,clock);
+    if(!to)pit=.5*c.scrub
+  }
   if(to){
     vB.setFromMatrixPosition(J.Head.matrixWorld);
     vB.y+=.08;
@@ -448,7 +453,7 @@ function pose(c,dt,clock){
     yaw=clamp(angle(Math.atan2(to.x,to.z)-c.yaw),-1.1,1.1);
     pit=clamp(-Math.atan2(to.y,Math.hypot(to.x,to.z)),-.6,.6)
   }
-  const see=to?1:0,s=1-Math.exp(-dt*5);
+  const see=to?1:c.scrub||0,s=1-Math.exp(-dt*5);
   r.see=mix(r.see||0,see,s);
   // where the recording holds the head, seen from the front: mostly undone while they look at you
   J.Head.getWorldQuaternion(qA).premultiply(r.back).multiply(r.head0||(r.head0=headRest(r)));
@@ -461,6 +466,14 @@ function pose(c,dt,clock){
   features(r,c,dt,clock,to?yaw-r.turn[0]*.85:0,to?pit-r.turn[1]*.8:0)
 }
 const headRest=r=>new T.Quaternion(...all[r.id].H.b.find(b=>b[0]=='Head')[3]).invert();
+// washing something in a tub on a table: the left hand holds it, the right one goes round and round. k: how much
+function scrub(r,k,clock){
+  const J=r.j,a=clock*5.2,rest=.5+.5*Math.sin(clock*.37),m=ss(.12,.3,rest);
+  aim(r,J.L_UpperArm,J.L_Forearm,.2,-.86,.46,k);
+  aim(r,J.L_Forearm,J.L_Hand,-.34,-.22,.91,k);
+  aim(r,J.R_UpperArm,J.R_Forearm,-.24+.04*Math.cos(a)*m,-.84,.48+.05*Math.sin(a)*m,k);
+  aim(r,J.R_Forearm,J.R_Hand,.36+.13*Math.cos(a)*m,-.2+.07*Math.sin(a)*m,.9,k)
+}
 function wave(r,k,clock){
   const J=r.j,m=Math.sin(clock*8.5);
   aim(r,J.R_UpperArm,J.R_Forearm,-.62,-.62,.42,k);

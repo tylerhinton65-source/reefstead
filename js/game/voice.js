@@ -10,11 +10,11 @@ const VOICE=(()=>{
 const QUIET=50; // seconds between small talk
 const WHEN={
   air60:[3,60],airlast:[3,40],airend:[3,40],leak:[3,60],seam:[3,60],patched:[2,60],mended:[2,60],battery:[3,200],
-  fusewarn:[3,60],fuse:[3,60],currentwarn:[3,60],current:[3,60],stormwarn:[3,60],storm:[3,60],stormout:[3,60],stormpower:[3,60],stormover:[2,60],stormfind:[2,60],air:[3,60],blackout:[3,5],nopower:[3,600],
+  fusewarn:[3,60],fuse:[3,60],currentwarn:[3,60],stormwarn:[3,60],storm:[3,60],stormout:[3,60],stormpower:[3,60],stormover:[2,60],stormfind:[2,60],air:[3,60],blackout:[3,5],nopower:[3,600],
   thirsty:[2,300],waterlow:[2,300],hungry:[2,300],thin:[2,900],nofood:[2,900],power:[2,60],
   hungrybread:[2,300],hungrygrapes:[2,300],map:[2,60],maptouch:[2,60],waypoint:[2,60],waypointtouch:[2,60],coldzone:[2,60],
   start:[2,60],startboat:[2,60],nightdive:[2,60],colonists:[2,60],alive:[2,60],
-  join:[2,60],train:[1,1200],station:[2,300],dock:[2,300],
+  movein:[2,60],moveintouch:[2,60],join:[2,60],train:[1,1200],station:[2,300],dock:[2,300],
   mine:[2,240],sub:[2,60],whale:[1,900],ripe:[1,900],
   chilly:[2,60],cold:[2,240],colder:[3,90],coldcamp:[2,240],coldercamp:[3,90],coldlava:[2,240],colderlava:[3,90],warmed:[2,600],dusk:[2,300],shark:[3,45],sharkbump:[3,30],trapfull:[2,240],
   pony:[3,60],heatoff:[2,600],chillybase:[2,600],hurt:[2,300],fainted:[2,5],dropped:[2,5],gotback:[2,30],
@@ -28,11 +28,11 @@ const JOKES=new Set(['enter','long','night','gasp','dark','pod','boat','idle','r
   'station','train','dock','join','patched','mended','power']);
 // said once in a whole game. G.said remembers it in the save
 const ONCE={chilly:1,dusk:1,whale:1,iron:1,mine:1,sub:1,station:1,train:1,dock:1,ripe:1,join:1,start:1,startboat:1,nightdive:1,
-  map:1,maptouch:1,waypoint:1,waypointtouch:1,coldzone:1,chillybase:1};
+  map:1,maptouch:1,waypoint:1,waypointtouch:1,coldzone:1,chillybase:1,movein:1,moveintouch:1};
 const BREATH=()=>GUIDE.early?.35:1.5; // seconds of quiet between two lines. On the boat, before the first dive, one follows the other quickly (Tyler, Dec 31 2026)
 const AFTER=30; // and how long jokes stay away after a step of the tutorial
 const LESSON=/^(goal|signal|moveit)/;
-const PATIENT=/^(windows$|minesalso$|minewire$|company$|alive$|relic$|parts|heatoff$|chillybase$)/; // these wait as long as it takes, one after the other
+const PATIENT=/^(windows$|minesalso$|minewire$|company$|athome$|silkhome$|alive$|relic$|parts|heatoff$|chillybase$)/; // these wait as long as it takes, one after the other
 const NAMES={on:'on',text:'words only',off:'off'},KEY='reefstead-voice';
 let mode='on',now=0,free=0,lastTalk=-99,lastJoke=-REST,queue=null,lesson=null,lastLesson=-99,greet=null,bags={},told={},was=null,game=null,rank=0,speaking=null,later=[],cur='';
 try{const v=localStorage.getItem(KEY);if(NAMES[v])mode=v}catch(e){}
