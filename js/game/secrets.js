@@ -122,12 +122,12 @@ const open=()=>!!G.craft&&!!G.story&&!G.dev&&TECH.opened('galleon')&&!got()&&!G.
 let to=null,quiet=0,first=0;
 const lead=()=>open()&&G.said.oldtold&&to?{x:to.x,y:NOOKS.floor(to)+9,z:to.z,n:NOOKS.state.s.includes(to.id)?to.name:'An old place'}:null;
 GUIDE.side({id:'oldplace',far:true,
-  when:()=>!!lead()&&!TECH.hunt(),
+  when:()=>!!lead()&&!TECH.busy(),
   say:()=>'Find a hidden furniture plan',
   tip:()=>here&&here.id==to.id?'It is somewhere right here':`${NOOKS.state.s.includes(to.id)?to.name:'An old place'}${D.in||D.dry?'':LEAKS.way(to.x,to.z)}`});
 function talk(dt){
   if(first>0&&!menuUp&&(first-=dt)<=0&&G.story&&!G.said.planfound){G.said.planfound=1;VOICE.say('planfound')}
-  if(!open()||G.said.oldtold||!GUIDE.home(140)||menuUp||TECH.hunt()){quiet=0;return}
+  if(!open()||G.said.oldtold||!GUIDE.home(140)||menuUp||TECH.busy()){quiet=0;return}
   quiet=VOICE.quiet()&&!GUIDE.planting?quiet+dt:0;
   if(quiet<9)return;
   G.said.oldtold=1;
@@ -152,6 +152,6 @@ function step(dt){
   if(G.story&&D.on)talk(dt);
   shine()
 }
-const pins=()=>{const q=lead();return q&&!TECH.hunt()?[{id:'oldplace',kind:'side',n:q.n,x:q.x,y:q.y,z:q.z,near:24}]:[]};
+const pins=()=>{const q=lead();return q&&!TECH.busy()?[{id:'oldplace',kind:'side',n:q.n,x:q.x,y:q.y,z:q.z,near:24}]:[]};
 return{step,found,fresh,lead,pins,ada,CLUES,get here(){return here}}
 })();
