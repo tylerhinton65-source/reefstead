@@ -253,7 +253,7 @@ function hush(){
 
 /* ---- the new blueprints ---- a small panel with pictures that goes away by itself. No letter, no button (Tyler: "its too wordy") */
 // the best of each pack go first, whatever else js/game/tech.js puts in it
-const BEST={galleon:['round','lift','depot','solarbig','batbig','pylon'],wreck:['tadpole','pad','turbine','minnow','dormC','bar','stop'],atlantis:['grand','bridge','pool','cinema','everout','hottub'],
+const BEST={galleon:['depot','lift','pylon','tank','tv','juke','round','solarbig'],wreck:['pad','minnow','turbine','round','solarbig','batbig','tadpole','stop'],atlantis:['grand','bridge','oval','pool','cinema','everout','hottub'],
   harbor:['manatee','stop','shops','fishfarm','workshop','bill','tvt'],babylon:['twist','spire','pyr','mpos','upool','edentree'],cave:['capout','gemout','capin','axotank']};
 const css=document.createElement('style');
 css.textContent=`#plans{position:fixed;right:max(14px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);z-index:3;width:min(350px,calc(100vw - 28px));box-sizing:border-box;padding:12px 14px 13px;pointer-events:none;transition:opacity .6s}
