@@ -140,11 +140,24 @@ ITEMS.aid={n:'First aid station',w:1.1,d:.55,h:1.95,craft:1,act:'First aid',mk(k
     k.rb(.2,.05,.13,.012,.34,.925,.14,CORAL,0,.2,21)
   })
 }};
-// what you carry: one roll of kelp bandage
-ITEMS.bandage={n:'Kelp bandage',w:.5,d:.4,h:.5,mk(k){
-  roll(k,0,.2,0,.2,.26,.5);
-  k.at(0,0,0,.5,()=>k.pipe([[0,.012,.02],[0,.012,.2],[0,.02,.34],[0,.012,.42]],.012,WHITE));
-  leaf(k,.02,.2,.215,.1,LEAF)
+/* what you carry: a first aid kit, a green case with a white cross, the sign for first aid (a red cross on white belongs to the Red Cross).
+   Until Jan 2 2027 it was a roll of bandage, and its name in the code still is */
+ITEMS.bandage={n:'First aid kit',w:.62,d:.4,h:.5,mk(k){
+  const G='#1f9a6a',D='#146c4a';
+  k.at(0,0,0,.42,()=>{
+    for(const[y,h]of[[.095,.19],[.29,.19]])smooth(k,.56,h,.22,.045,0,y+.01,0,G,21,2);
+    k.rb(.555,.02,.215,.04,0,.2,0,D);
+    // the cross on the lid, standing a little proud
+    k.rb(.2,.066,.014,.006,0,.2,.114,WHITE,0,0,21);
+    k.rb(.066,.2,.014,.006,0,.2,.114,WHITE,0,0,21);
+    for(const s of[-1,1]){
+      k.rb(.05,.075,.022,.008,s*.2,.2,.113,STEEL);
+      k.rb(.03,.02,.012,.004,s*.2,.215,.127,INK);
+      // the corners
+      for(const y of[.03,.37])k.rb(.06,.04,.235,.014,s*.255,y,0,D)
+    }
+    k.pipe([[-.11,.385,0],[-.11,.44,0],[-.085,.465,0],[.085,.465,0],[.11,.44,0],[.11,.385,0]],.017,INK)
+  })
 }};
 
 // a pony tank: small and round-shouldered, with a clip, a gauge and its own mouthpiece on a short hose

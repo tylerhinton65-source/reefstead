@@ -1,7 +1,7 @@
 /* ---------- The first aid station: how many bandages? ----------
    Tyler, Jan 1 2027: "lets make sure the first aid station has a menu to choose how many bandages to make instead of just making 3 by
    default". E patches you up when you are hurt. If you have kelp for a bandage and room for it, three pictures follow: one, two or three.
-   A click or the keys 1 to 3 make them. What a bandage costs, and how many you can carry, is in warm.js (TUNE.kelp, TUNE.most).
+   Since Jan 2 2027 they are first aid kits ("so it makes more sense to heal me when im cold"). A click or the keys 1 to 3 make them. What a bandage costs, and how many you can carry, is in warm.js (TUNE.kelp, TUNE.most).
    AID.open  the menu is up.  AID.toggle(true)  opens it */
 const AID=(()=>{
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
@@ -48,7 +48,7 @@ function costs(n){
 function draw(healed){
   const{TUNE,S}=WARM,k=Math.floor(GEAR.S.kelp);
   pic=pic||partThumb('bandage',[240,190]);
-  text.textContent=`${healed?'Patched up, good as new. ':''}How many bandages? Each one is half a health bar. `+
+  text.textContent=`${healed?'Patched up, good as new. ':''}How many first aid kits? Each one is half a health bar. `+
     `You carry ${S.aid||'none'}${S.aid?` of ${TUNE.most}`:''}, and have ${k} kelp.`;
   all.replaceChildren(...Array.from({length:TUNE.most},(_,i)=>{
     const n=i+1,b=el('button'),s=el('span','scene');
@@ -91,7 +91,7 @@ ITEMS.aid.use=()=>{
   const healed=WARM.patch();
   if(WARM.can())return toggle(true,healed);
   if(healed)return;
-  say(S.aid>=TUNE.most?`You carry ${TUNE.most} bandages, which is all you can.`:`A bandage takes ${TUNE.kelp} kelp. Pick some from the tall plants outside.`);
+  say(S.aid>=TUNE.most?`You carry ${TUNE.most} first aid kits, which is all you can.`:`A first aid kit takes ${TUNE.kelp} kelp. Pick some from the tall plants outside.`);
   GUIDE.note('aid')
 };
 return{toggle,get open(){return !win.hidden}}
