@@ -297,8 +297,10 @@ function dolphin(hi){
   return k
 }
 /* ---------- sharks, built 3.4 long ---------- kind: 'hammer' a scalloped hammerhead, 'reef' a blacktip reef shark, 'bull' a stocky, grumpy one
-   with a heavy brow, a mouth that turns down and an old scratch or two (js/game/grumpy.js) */
-function shark(kind,hi){
+   with a heavy brow, a mouth that turns down and an old scratch or two (js/game/grumpy.js). bite: its mouth can open. Then k.bite says for every
+   corner how far it turns with the jaws (ang, on MAW [height, z]) and how far its tooth comes out (off); `gape` moves them */
+const MAW=[-.03,1];
+function shark(kind,hi,bite){
   const k=new Kit,H=kind=='hammer',G=kind=='bull',nose=H?1.42:1.68;
   const P=[[-1.32,.075,.004,.004],[-1.24,.07,.034,.05],[-1.05,.055,.062,.08],[-.75,.035,.112,.14],[-.35,.01,.178,.215],[.1,0,.23,.272],[.5,-.004,.24,.272],[.85,0,.212,.228]];
   if(G)for(const p of P){const f=sst(-1.1,-.2,p[0]);p[2]*=1+.24*f;p[3]*=1+.24*f}
@@ -324,6 +326,17 @@ function shark(kind,hi){
   };
   sheet(k,hi?72:28,hi?104:36,(u,v)=>B.skin(u*TAU,v),skin,24);
   cut(k,0,shade);
+  // a mouth that opens: the skin is slit along the line of the mouth, and what lies behind it belongs to the lower jaw
+  const WIDE=1.02,slit=q=>1.235+.145*(1-q*q),drop=(q,z)=>.74*sst(0,.5,1-Math.abs(q))*sst(.84,1.24,z),J=new Map;
+  if(bite){
+    const A=k.cur,of=u=>(u*TAU-PI)/WIDE;
+    const f=(x,y,z,u)=>{const q=of(u);return Math.min(slit(q)-z,z-.8,(1-Math.abs(q))*.4)};
+    cut(k,0,f);
+    for(let n=0;n<A.i.length;n+=3){
+      const t=[0,1,2].map(i=>A.i[n+i]),m=(a,w,o)=>t.reduce((e,i)=>e+a[i*w+o],0)/3;
+      if(f(0,0,m(A.p,3,2),m(A.u,2,0))>0)for(const i of t)J.set(i,drop(of(A.u[i*2]),A.p[i*3+2]))
+    }
+  }
   if(G)for(const[a,b,w]of SCARS)limb(k,[0,1,2,3,4,5,6].map(n=>{
     const t=n/6,z=mix(a[1],b[1],t),[x,y]=B.on(B.aOf(mix(a[0],b[0],t),z,1),z);
     return[x-w*.45,y,z,w*.62*Math.sqrt(Math.max(.02,S(t*PI)))]
@@ -394,8 +407,68 @@ function shark(kind,hi){
   // a mouth that turns up at the corners, or down, for the grumpy one
   const mz=H?1.12:G?1.26:1.36,mw=H?.1:.1,pts=[];
   for(let i=0;i<=8;i++){const t=i/4-1,z=mz+(1-t*t)*.1,a=PI-(G?1.5*t-.95*t*t*t:t*(H?.75:.95));pts.push(B.on(a,z).map((q,j)=>j==1?q-.001:q))}
-  k.pipe(pts,G?.0085:.0065,'#3a2f2d');
+  if(!bite){
+    k.pipe(pts,G?.0085:.0065,'#3a2f2d');
+    return k
+  }
+  const A=k.cur,out=new Map,count=()=>A.p.length/3,onLip=q=>B.on(PI+q*WIDE,slit(q)),GUM=K('#a8666a'),THROAT=K('#1c0f12'),TOOTH=K('#fffdf4');
+  // the lips
+  for(const low of[0,1]){
+    const from=count(),L=[];
+    for(let i=-8;i<=8;i++)L.push([...onLip(i/8),.0095]);
+    limb(k,L,hi?8:5,hi?3:2,()=>K('#4a4344'));
+    if(low)for(let i=from;i<count();i++)J.set(i,drop(A.u[i*2+1]*2-1,A.p[i*3+2]))
+  }
+  k.sp(.007,0,.004,1.594,TOP.getStyle(),0,1,1,1,8); // the tip of the nose, which now shows from below
+  // inside: from the upper lip back along the roof to the throat, and out again over the floor to the lower lip
+  const from=count();
+  for(const back of[false,true])sheet(k,hi?30:14,hi?20:12,(u,v)=>{
+    const q=u*2-1,[x,y,z]=onLip(q),d=S(v*PI),low=v>.5;
+    return[x*(1-.45*d*d),y+(low?.045*d*d:.062*S(Math.min(1,d*1.6)*PI/2))*(1-q*q*.6)+.02*d,mix(z,Math.min(z,1.03),d)]
+  },(u,v)=>GUM.clone().lerp(THROAT,sst(.25,.85,S(v*PI))),24,0,back);
+  for(let i=from;i<count();i++)if(A.u[i*2+1]>.5)J.set(i,(1-.06*S(A.u[i*2+1]*PI))*drop(A.u[i*2]*2-1,A.p[i*3+2])*sst(.5,.6,A.u[i*2+1]));
+  // the teeth stay in the gums until the mouth opens
+  for(const low of[0,1])for(const row of hi?[0,1]:[0]){
+    const n=low?17:19;
+    for(let i=0;i<n;i++){
+      const q=((i+.5+row*.5)/n*2-1)*.86,[x,y,z]=onLip(q),from=count(),l=(low?.046:.056)*(1-.45*q*q)*(1-.25*row),w=(low?.0095:.0155)*(1-.3*q*q),a=q*1.15;
+      if(Math.abs(q)>.88)continue;
+      sheet(k,5,3,(u,v)=>{
+        const e=u*TAU,c=w*(1-v)+.0004,X=C(e)*c,Z=S(e)*c*.5;
+        return[x*(.95-.07*row)+X*C(a)+Z*S(a),y+.008,z-.012-.02*row-X*S(a)+Z*C(a)]
+      },()=>TOOTH,24,0,!low);
+      for(let j=from;j<count();j++){
+        const v=A.u[j*2+1],e=A.u[j*2]*TAU,X=C(e)*.5,Z=S(e);
+        A.n.splice(j*3,3,...new T.Vector3(X*C(a)+Z*S(a),(low?1:-1)*.25,-X*S(a)+Z*C(a)).normalize().toArray()); // it is still flat here
+        out.set(j,[0,(low?1:-1)*l*v,-.012*v]);
+        if(low)J.set(j,drop(q,z))
+      }
+    }
+  }
+  const ang=new Float32Array(count()),off=new Float32Array(count()*3);
+  for(let i=0;i<ang.length;i++){
+    const j=J.get(i)||0;
+    ang[i]=j-.26*sst(1,1.3,A.p[i*3+2])*(1-Math.min(1,j/.74));
+    if(out.has(i))off.set(out.get(i),i*3)
+  }
+  k.bite={ang,off};
   return k
+}
+// opens the mouth of a shark that was made with bite: g from 0, shut, to 1
+function gape(geo,b,g){
+  const P=geo.attributes.position,N=geo.attributes.normal;
+  b.p||=P.array.slice();
+  b.n||=N.array.slice();
+  b.L||=[...b.ang.keys()].filter(i=>b.ang[i]||b.off[i*3+1]);
+  const t=sst(0,.35,g),p=P.array,n=N.array;
+  for(const i of b.L){
+    const a=b.ang[i]*g,c=C(a),s=S(a),j=i*3,y=b.p[j+1]+b.off[j+1]*t-MAW[0],z=b.p[j+2]+b.off[j+2]*t-MAW[1],u=b.n[j+1],w=b.n[j+2];
+    p[j+1]=MAW[0]+y*c-z*s;
+    p[j+2]=MAW[1]+y*s+z*c;
+    n[j+1]=u*c-w*s;
+    n[j+2]=u*s+w*c
+  }
+  P.needsUpdate=N.needsUpdate=true
 }
 /* ---------- crab, shell .37 wide ----------
    A rock crab with a grooved shell, jointed legs and one claw bigger than the other. geo.lg tells the graphics card what
@@ -881,4 +954,4 @@ function octopus(hi,slit){
   },()=>.1,false,v=>v>.72?1+1.5*sst(.72,.95,v):0);
   return k
 }
-return{turtle,manta,lobster,lionfish,grouper,GAPE,octopus,dolphin,shark,whale,crab,eel,jelly,sheet,cut,loft,fin,torso,nz,curve,egg,stroke,melt,limb}})();
+return{turtle,manta,lobster,lionfish,grouper,GAPE,octopus,dolphin,shark,gape,whale,crab,eel,jelly,sheet,cut,loft,fin,torso,nz,curve,egg,stroke,melt,limb}})();
