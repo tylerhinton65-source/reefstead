@@ -82,3 +82,8 @@
 .supbar{display:block;height:9px;border-radius:5px;background:#010f15;overflow:hidden;box-shadow:inset 0 1px 2px #000a}.supbar:after{content:'';display:block;height:100%;width:var(--v,0%);border-radius:5px;background:var(--c,#8fe3a0)}
 #folk .mine{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 22px;margin-top:10px}#folk .mine div{display:grid;grid-template-columns:96px 1fr;align-items:center;font-size:15px;color:var(--ink)}
 @media(max-width:900px){#crew .body{grid-template-columns:minmax(0,1fr)}#crew .tubes{grid-template-columns:repeat(5,minmax(96px,1fr));overflow-x:auto}}
+
+/* ---- the people button glows the first time somebody asks to come, until you have looked (PAM says so in `movein`, js/lines.js) ---- */
+#bCrew.hey{animation:crewhey 1.3s ease-in-out infinite}
+@keyframes crewhey{50%{box-shadow:0 0 0 1.5px #03161d,0 0 0 4px var(--gold),0 0 0 12px #f2cf8640,0 0 34px 8px #f2cf86b3}}
+@media(prefers-reduced-motion:reduce){#bCrew.hey{animation:none;box-shadow:0 0 0 4px var(--gold)}}
