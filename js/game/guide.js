@@ -351,7 +351,7 @@ const STEPS=[
     k:()=>COLONY.L.length/TOWN.TUNE.town,wait:3600,
     say:()=>`Grow your town: ${COLONY.L.length} of ${TOWN.TUNE.town} people`,tip:()=>TOWN.grow()[0]},
   {id:'carrier',in:11,done:()=>old()||G.dev||!MAGPIE.carrying()&&TECH.target()!='wreck'||TECH.count('wreck')>0||far(carrier())<130,k:()=>1-far(carrier())/700,wait:1200,
-    say:()=>'Swim to the next beacon'+LEAKS.way(carrier().x,carrier().z),
+    say:()=>'Follow the other strange hum'+LEAKS.way(carrier().x,carrier().z),
     // it lies deep, and nobody has a sub yet: a camp beside it is air, warmth and a bed (Dec 29 2026: the scripted player blacked out four times)
     tip:()=>fleet.length?`Take your ${fleet[0].d.name}. Its cabin keeps your air full`:!G.craft?'Something very big, far out on the sand':
       CAMP.carried()?'Set up your camp beside it, for air and warmth':'Take a camp from the workshop. It has air, warmth and a bed'},
@@ -512,7 +512,7 @@ function step(dt){
     asked=id;
     VOICE.say('goalpick')
   }
-  // not right behind the word about more mines, and Ada has only just put it on the map
+  // not right behind the word about more mines. It comes onto the map with this step (TECH.signal)
   if(id=='carrier'&&asked!=id&&shown>45){
     asked=id;
     VOICE.say('goalcarrier')

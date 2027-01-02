@@ -24,4 +24,4 @@ Then `node pack.js jerry=Business_Male_07_facial.fbx` writes `n/jerry.js` and `n
 
 **Statues.** `node statues/make.js` stands Jerry and a diver in their poses inside the game and writes `people/statues.js` (it needs playwright). The poses are in `statues/pose.js`.
 
-**Ada** (`ada`, on the boat of the Lost Cities Society) is `node pack.js ada=Female_Adult_04_facial.fbx`, with their own clothes, like Jerry and Nora.
+**Ada** (`ada`, on the boat of the Lost Cities Society) is a head from `node pack.js ada=Female_Adult_04_facial.fbx`, cut off with `onlyhead.py` and sewn onto `swimf`. The life jacket is made in code (`js/lifevest.js`).
