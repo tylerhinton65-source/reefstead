@@ -16,7 +16,7 @@ const KINDS=[
   {id:'tang',at:null,make:hi=>SEAKIT.tang(hi),groups:2,each:6,size:[.17,.07],coral:1,reach:2.2,pace:1.1,quick:3,rest:3,beat:[3,7],bend:.22},
   {id:'idol',at:'mesa',make:hi=>FISHKIT.idol(hi),groups:2,each:3,size:[.27,.06],coral:1,reach:2.6,pace:.8,quick:2.2,rest:3,beat:[3,6],bend:.2},
   {id:'emperor',at:'ember',make:hi=>FISHKIT.emperor(hi),groups:2,each:2,size:[.3,.07],coral:1,reach:2.4,pace:.7,quick:1.8,rest:4,beat:[2.6,6],bend:.2},
-  {id:'puffer',at:'sands',make:hi=>FISHKIT.puffer(hi),ball:hi=>FISHKIT.puffer(hi,true),fat:FISHKIT.FAT.puffer,groups:2,each:2,size:[.32,.08],lift:[.6,.9],reach:3.5,pace:.45,quick:1.5,rest:4,beat:[4,9],bend:.16},
+  {id:'puffer',at:'sands',make:hi=>FISHKIT.puffer(hi),ball:hi=>FISHKIT.puffer(hi,true),fat:FISHKIT.FAT.puffer,plain:1,groups:2,each:2,size:[.32,.08],lift:[.6,.9],reach:3.5,pace:.45,quick:1.5,rest:4,beat:[4,9],bend:.16},
   {id:'seahorse',at:'meadow',make:hi=>FISHKIT.seahorse(hi),groups:2,each:3,size:[.38,.1],lift:[1.15,.6],reach:1.9,pace:.14,quick:.7,rest:7,beat:[2,4],bend:.12,sway:.1},
   {id:'dragon',at:'kelp',make:hi=>FISHKIT.dragon(hi),groups:2,each:2,size:[.58,.14],lift:[1.7,1.1],reach:3,pace:.22,quick:.6,rest:5,beat:[1.6,3],bend:.14,sway:.16},
   {id:'angler',at:'deep',make:hi=>FISHKIT.angler(hi),fat:FISHKIT.FAT.angler,groups:2,each:1,size:[.5,.15],lift:[1.1,.7],reach:5,pace:.35,quick:.8,rest:6,beat:[2,6],bend:.3,stare:7},
@@ -28,19 +28,22 @@ const KINDS=[
   {id:'tusk',at:'ember',make:hi=>BRIGHTKIT.tusk(hi),groups:1,each:2,size:[.3,.08],coral:1,reach:2.6,pace:.8,quick:2.2,rest:4,beat:[2.8,6],bend:.2},
   {id:'gramma',at:'meadow',make:hi=>BRIGHTKIT.gramma(hi),groups:2,each:3,size:[.13,.04],coral:1,reach:1.2,pace:.5,quick:3.2,rest:3,beat:[4,9],bend:.2}
 ];
-const instanced=(k,n)=>{
+// plain: a simpler model for when they are further away
+const CLOSER=[9,9,5,2.8,0];
+const instanced=(k,n,plain)=>{
   const im=new T.InstancedMesh(k.geo(),mFish,n);
   im.frustumCulled=false;
   im.visible=false;
   scene.add(im);
-  return{im,beat:strokes(im,n),n:0}
+  const beat=strokes(im,n);
+  return{im,beat,n:0,best:im.geometry,plain:plain&&nearer(im,plain,beat),d:99}
 };
 KINDS.forEach((k,i)=>{
   if(coarse)k.groups=1;
   k.fat||=1;
   const n=k.groups*k.each;
-  k.calm=instanced(k.make(!coarse),n);
-  if(k.ball)k.round=instanced(k.ball(!coarse),n);
+  k.calm=instanced(k.make(!coarse),n,k.plain&&!coarse?k.make(false):null);
+  if(k.ball)k.round=instanced(k.ball(!coarse),n,k.plain&&!coarse?k.ball(false):null);
   k.G=Array.from({length:k.groups},(_,g)=>({
     home:new T.Vector3,on:false,bare:false,wait:1+g*3,tries:0,
     f:Array.from({length:k.each},(_,j)=>({
@@ -151,6 +154,7 @@ function put(k,f,t,big){
   o.beat.setXYZ(o.n,f.ph%(4*PI),k.bend+Math.min(.5,f.v*.4),clamp(-f.turn*.18,-.5,.5)*(ball?.2:1));
   // the slow ones rock with the water, like the plants they look like
   e.set(f.nod+clamp(-v.y*.35,-.35,.35)*(sway?.3:1)+sway*Math.sin(t*.9+f.s*60),f.yaw,-f.turn*.08+sway*Math.sin(t*.7+f.s*90)+(ball?.18*Math.sin(t*2+f.s*50):0));
+  o.d=Math.min(o.d,f.p.distanceTo(cam.position));
   o.im.setMatrixAt(o.n++,m.compose(f.p,q4.setFromEuler(e),size.set(s*wide,s,s)))
 }
 function step(dt,t){
@@ -161,7 +165,10 @@ function step(dt,t){
   }
   for(const k of KINDS){
     const here=water&&lives(k),all=[k.calm,k.round];
-    for(const o of all)if(o)o.n=0;
+    for(const o of all)if(o){
+      o.n=0;
+      o.d=99
+    }
     if(water)for(const g of k.G){
       if(g.tour){
         w.copy(g.home);
@@ -194,6 +201,7 @@ function step(dt,t){
     }
     for(const o of all)if(o){
       o.im.count=o.n;
+      if(o.plain)o.im.geometry=o.d<CLOSER[level]?o.best:o.plain;
       o.im.visible=o.n>0;
       if(o.n)o.im.instanceMatrix.needsUpdate=o.beat.needsUpdate=true
     }
