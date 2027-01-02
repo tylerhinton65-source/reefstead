@@ -26,10 +26,6 @@ Then `node pack.js jerry=Business_Male_07_facial.fbx` writes `n/jerry.js` and `n
 
 **Ada** (`ada`, on the boat of the Lost Cities Society) is a head from `node pack.js ada=Female_Adult_04_facial.fbx`, cut off with `onlyhead.py` and sewn onto `swimf`. The life jacket is made in code (`js/lifevest.js`). `blend.py neck` and `blend.py feet` then make the head run over into the body without an edge and soften the lines on the feet.
 
-<<<<<<< HEAD
-**Barnaby** (`barnaby`, the same boat) is made from `people/abel.js` by `blend.py barnaby`: gray hair and mustache, more sun. The clothes are `shortsm`.
+**Barnaby** (`barnaby`, the same boat) is made from `people/abel.js` by `blend.py barnaby`: gray hair and mustache, more sun, and a neck that runs over into `swimm`. The life jacket is made in code, like Ada's.
 
 **Detail on the women's clothes.** `SRC=folder/ OUT=people/ python3 tools/people/detail.py [names]` paints seams, folds, hems, pockets, a print, a watch and skin onto `tankf shortsf gymf dressf easyf logof activef teef hoodf bedf swimf`. Run it on the files as the steps above leave them (in git: the version before "People rest on things"), never on a file it has already painted. For `swimf` that is after `blend.py`. Raise `VERSION` in `js/game/cast.js` afterwards.
-=======
-**Barnaby** (`barnaby`, the same boat) is made from `people/abel.js` by `blend.py barnaby`: gray hair and mustache, more sun, and a neck that runs over into `swimm`. The life jacket is made in code, like Ada's.
->>>>>>> origin/main
