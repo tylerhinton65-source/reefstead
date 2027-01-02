@@ -411,7 +411,7 @@ goalmine:[
   'You\'re still gathering everything by hand. Place a mine on the iron deposit, and make sure it\'s connected to power. If it\'s too far away, place power pylons to connect the grid.'
 ],
 minewire:[ // a mine no cable reaches, each time you place one
-  'That mine isn\'t connected to our power yet. Place power pylons between it and the base, and it digs three times as fast.'
+  'That mine isn\'t connected to our power yet. Place power pylons between it and the base, and it\'ll start digging.'
 ],
 minesalso:[ // once the first one stands
   'You can also place mines on copper and sand nodes.'
