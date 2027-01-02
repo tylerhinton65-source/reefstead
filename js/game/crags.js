@@ -130,7 +130,10 @@ const beneath=new Map,spread=g=>{
 // f gets each thing: (which of L, matrix in the space of the shape, colour)
 function grow(id,L,size,f){
   const m=net(id)[0],o=CRAGS.L[id],n=m.p.length/3,area=m.i.length/3*Math.pow(!coarse&&o.fine||NET[0]*(o.r<14?.7:1),2)*.55*size*size/1000,E=o.hollow,beds=[];
-  L.forEach(([K,many,a,b,ok,up,cols],k)=>{
+  // the grass comes last, when the corals have their places
+  const turn=[...L.keys()].sort((i,j)=>(L[i][0].g==tuft)-(L[j][0].g==tuft));
+  turn.forEach(k=>{
+    const[K,many,a,b,ok,up,cols]=L[k];
     let left=Math.round(many*area*(coarse?.4:1)*(K.g==tuft?o.grass||1:o.lush??.4)*(E&&E[3]<6&&(ok==IN||ok==ROOF)?2.5:1));
     for(let t=0;t<left*14&&left>0;t++){
       const v=Math.floor(hash(t*1.7+k*31,n%97+k)*n),i=v*3,x=m.p[i],y=m.p[i+1],z=m.p[i+2];
@@ -146,7 +149,7 @@ function grow(id,L,size,f){
       // known which corals stay
       if(K.g==tuft){
         if(beds.some(q=>Math.hypot(q[0]-x,q[1]-y,q[2]-z)<q[3]+.2*s/size))continue
-      }else if(L==KELP&&up>=0)beds.push([x,y,z,spread(K.g)*s/size]);
+      }else if(L!=REEF&&up>=0)beds.push([x,y,z,spread(K.g)*s/size]);
       if(up==2)q1.identity();
       else if(up<0)q1.setFromAxisAngle(UP,Math.atan2(no.x,no.z)); // grows out of a wall
       else q1.setFromUnitVectors(UP,no.lerp(UP,up).normalize());
