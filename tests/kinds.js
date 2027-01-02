@@ -1,6 +1,6 @@
 /* Looks for the same kinds of mistakes in everything that is modelled, without a browser. Takes four minutes, or one for a part of it.
    node tests/kinds.js                all of it; fails on anything more than tests/kinds-known.json allows
-   node tests/kinds.js items          only some: items items2 rooms small boats galleon carrier harbor atlantis under babylon
+   node tests/kinds.js items          only some: items items2 rooms opening small boats galleon carrier harbor atlantis under babylon
    node tests/kinds.js items only=sofa           only pieces with that in their name
    node tests/kinds.js items all                 also list what is known already
    node tests/kinds.js accept                    take today's list as known. Look at each new line first!
@@ -12,7 +12,7 @@
    open      a back, an end or an inside that is see-through (front of the sub, back of the boat) */
 const fs=require('fs'),vm=require('vm'),path=require('path'),{spawn}=require('child_process');
 const ROOT=path.join(__dirname,'..'),KNOWN=path.join(__dirname,'kinds-known.json');
-const WHERE=['items','items2','rooms','small','boats','galleon','carrier','harbor','atlantis','under','babylon'];
+const WHERE=['items','items2','rooms','opening','small','boats','galleon','carrier','harbor','atlantis','under','babylon'];
 const A=process.argv.slice(2),has=q=>A.includes(q);
 const only=(A.find(a=>a.startsWith('only='))||'').slice(5);
 
@@ -140,6 +140,20 @@ function*list(w){
   if(w=='rooms'){ // each kind of room as it stands in the two ready-made cities. tests/rooms.json: FATHOM.base.m[..].j
     const L=JSON.parse(fs.readFileSync(path.join(__dirname,'rooms.json'),'utf8'));
     for(const t in L)for(const[i,sp]of L[t].entries())yield[t+(i?' '+(i+1):''),function*(){yield{n:t,kit:G('ROOMS').buildModule(sp)}}]
+  }
+  if(w=='opening'){ // the office, the bank and the boat dealer, and what else is a model of its own
+    const kit=(f,o={indoor:true})=>made('it',f,o),set=q=>function*(){
+      yield kit(k=>{q.rooms(k);if(q.ceiling)q.ceiling(k)});
+      for(const n in q.parts){const p=q.parts[n];yield{...made(n,p.mk,{indoor:true}),at:p.at,turn:1}}
+    };
+    yield['office',set(G('OFFICE'))];
+    yield['bank',set(G('ERRANDS').bank||G('ERRANDS'))];
+    yield['dealer',set(G('MARINA'))];
+    const C=G('CAMPKIT'),B=G('BELLKIT'),Q=G('CABKIT'),S=G('SCOOTKIT'),K=G('GEARKIT');
+    yield['camp',function*(){yield kit(k=>{C.shell(k);C.inside(k)})}];
+    for(const[n,o,l]of[['bell',B,['pad','bell','door','boat','suitcase']],['train',Q,['cab','coach']],['gear',K,['builder','tank','fins']],['camp',C,['bag']]])
+      for(const f of l)yield[n+' '+f,function*(){yield kit(k=>o[f](k,0))}];
+    yield['scooter',function*(){yield kit(k=>S.body(k,true))}]
   }
   if(w=='small'){
     for(const b of G('NOOKKIT').L){b.floor=()=>0;yield[b.id||b.n,function*(){yield*G('NOOKKIT').parts(b,false)},{above:(x,y)=>y}]}
